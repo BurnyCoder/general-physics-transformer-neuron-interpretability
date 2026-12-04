@@ -109,8 +109,8 @@ def _plot_steered_neuron_card(
     delta_loc = loc_f - base_f0
     dlim = max(float(np.percentile(np.abs(delta_pos), 99)), float(np.percentile(np.abs(delta_ctrl), 99)), 1e-4)
 
-    fig = plt.figure(figsize=(15.5, 9.2), facecolor="#ffffff")
-    gs = fig.add_gridspec(2, 4, hspace=0.34, wspace=0.25)
+    fig = plt.figure(figsize=(18.5, 9.6), facecolor="#ffffff", layout="constrained")
+    gs = fig.add_gridspec(2, 4, wspace=0.08, hspace=0.14)
 
     # Row 0: Ground Truth, Base Prediction, Steered +2σ, Steered -2σ
     panels = [
@@ -183,7 +183,6 @@ def _plot_steered_neuron_card(
         f"GPhyT-{main_variant} Causal Single-Neuron Steering: Layer {layer}, Neuron {neuron} → {obs} ({meta['dataset']} | {flabel})",
         fontsize=12.5,
         fontweight="bold",
-        y=0.98,
     )
     out_png.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(out_png, dpi=170, bbox_inches="tight")

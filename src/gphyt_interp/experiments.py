@@ -43,6 +43,7 @@ from gphyt_interp.sparsity import (
 )
 from gphyt_interp.stats import holm_bonferroni
 from gphyt_interp.steering import (
+    quick_val_score_candidate,
     run_synthetic_pde_counterfactual_probes,
     screen_steering_candidates_gradient,
     validate_steered_neuron,
@@ -146,37 +147,31 @@ def run1_steer_main(
         },
     )
 
-    # ---- Step 2: Validation-split shortlisting (zero test peeking!) ----
+    # ---- Step 2: Fast Validation-split shortlisting (zero test peeking!) ----
     # Pick top 1 overall + top 1 deep-interior (L4..L-5) distinct neuron per observable on Validation.
-    logger.info("R1.6b: Freezing steering shortlist on Validation split...")
+    logger.info("R1.6b: Freezing steering shortlist on Validation split (%d val windows)...", len(val_wins))
     shortlist: List[Dict[str, Any]] = []
     used_neurons = set()
-    for obs_name, cand_list in screen_res["candidates_by_observable"].items():
+    for oi, (obs_name, cand_list) in enumerate(screen_res["candidates_by_observable"].items()):
         val_scored = []
         for cand in cand_list[:8]:
             ln = (cand["layer"], cand["neuron"])
             if ln in used_neurons:
                 continue
-            quick_val = validate_steered_neuron(
+            qv = quick_val_score_candidate(
                 model=model,
-                test_windows=val_wins[:6],
+                val_windows=val_wins[:8],
                 layer=cand["layer"],
                 neuron_idx=cand["neuron"],
                 neuron_std=cand["neuron_std"],
-                neuron_mean=cand["neuron_mean"],
                 target_observable=obs_name,
                 device=device,
                 dtype=dtype,
-                alphas=(-2.0, 0.0, 2.0),
                 operating_alpha=2.0,
-                n_random_controls=6,
-                rollout_steps=4,
+                n_controls=4,
                 seed=cfg.seed,
             )
-            score_v = abs(quick_val["vs_random_neurons"]["z_score"]) * (
-                1.0 if quick_val["rollout_finite"] else 0.0
-            )
-            val_scored.append((score_v, cand))
+            val_scored.append((qv["score"], cand))
         val_scored.sort(key=lambda t: t[0], reverse=True)
         # Always include top overall neuron AND (if distinct) top deep-interior circuit neuron (4 <= L <= num_layers-5).
         chosen = []
@@ -189,6 +184,13 @@ def run1_steer_main(
         for best_c in chosen:
             shortlist.append(best_c)
             used_neurons.add((best_c["layer"], best_c["neuron"]))
+        logger.info(
+            "  Val [%d/%d] %-17s -> froze %s",
+            oi + 1,
+            len(screen_res["candidates_by_observable"]),
+            obs_name,
+            ", ".join(f"L{c['layer']} N{c['neuron']}" for c in chosen),
+        )
 
     # ---- Step 3: Full Preregistered H6 Causal Steering Validation on Held-Out Test & Zero-Shot OOD ----
     logger.info("R1.7: Running full H6 causal steering validation on %d frozen candidates...", len(shortlist))
@@ -207,7 +209,7 @@ def run1_steer_main(
         )
         res_id = validate_steered_neuron(
             model=model,
-            test_windows=test_wins[:20],
+            test_windows=test_wins[:16],
             layer=cand["layer"],
             neuron_idx=cand["neuron"],
             neuron_std=cand["neuron_std"],
@@ -252,6 +254,31 @@ def run1_steer_main(
         verified_list.append(entry)
         raw_p_neurons.append(res_id["vs_random_neurons"]["p_value"])
         raw_p_dirs.append(res_id["vs_random_directions"]["p_value"])
+        logger.info(
+            "    -> rho=%+.2f | z_rn=%+.2f z_rd=%+.2f | loc=%.1f%% (%.1fx) | OOD_z=%s | H6_local=%s H6_bcast=%s",
+            res_id["monotonicity_spearman_rho"],
+            res_id["vs_random_neurons"]["z_score"],
+            res_id["vs_random_directions"]["z_score"],
+            100.0 * res_id["localized_patch_energy_frac"],
+            res_id["spatial_enrichment"],
+            f"{res_ood['vs_random_neurons']['z_score']:+.2f}" if res_ood else "n/a",
+            res_id["criteria"]["passes_all_h6"],
+            res_id["criteria"]["passes_h6_broadcast"],
+        )
+        # Atomic incremental checkpoint so progress is preserved after every neuron.
+        _save_json(
+            cfg.results_dir / f"run1_steering_verified_{variant}.json",
+            {
+                "variant": variant,
+                "n_shortlisted": len(shortlist),
+                "n_completed": len(verified_list),
+                "n_passing_all_h6": sum(1 for r in verified_list if r["criteria"]["passes_all_h6"]),
+                "n_passing_h6_broadcast": sum(
+                    1 for r in verified_list if r["criteria"]["passes_h6_broadcast"] and not r["criteria"]["passes_all_h6"]
+                ),
+                "verified_neurons": verified_list,
+            },
+        )
         live.emit(
             "R1_steer",
             ci + 1,

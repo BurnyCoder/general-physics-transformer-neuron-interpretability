@@ -59,10 +59,10 @@ def load_curated_splits(
     use_existing_only: bool = True,
 ) -> Dict[str, List[TrajectoryWindow]]:
     """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets."""
-    out: Dict[str, List[TrajectoryWindow]] = {"discovery": [], "val": [], "test": []}
+    per_ds: Dict[str, Dict[str, List[TrajectoryWindow]]] = {"discovery": {}, "val": {}, "test": {}}
     for ds_name in datasets:
         test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
         if use_existing_only and existing_h5:
             files = existing_h5
         else:
@@ -83,8 +83,17 @@ def load_curated_splits(
                 stats_path=stats_path,
                 max_windows_per_traj=max_windows_per_traj,
             )
-            for i in range(len(ds)):
-                out[split].append(ds[i])
+            per_ds[split][ds_name] = [ds[i] for i in range(len(ds))]
+
+    # Round-robin interleave across datasets so every prefix slice (e.g. [:32]) is balanced across physics domains.
+    out: Dict[str, List[TrajectoryWindow]] = {"discovery": [], "val": [], "test": []}
+    for split in ("discovery", "val", "test"):
+        buckets = [per_ds[split][d] for d in datasets if per_ds[split].get(d)]
+        max_len = max((len(b) for b in buckets), default=0)
+        for i in range(max_len):
+            for b in buckets:
+                if i < len(b):
+                    out[split].append(b[i])
     return out
 
 
@@ -100,7 +109,7 @@ def load_ood_all_windows(
     wins: List[TrajectoryWindow] = []
     for ds_name in ood_datasets:
         test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
         if not existing_h5:
             continue
         stats_path = cfg.data_dir / ds_name / "stats.yaml"

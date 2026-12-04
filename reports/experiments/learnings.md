@@ -24,3 +24,21 @@ This log records insights gained from literature review, architectural audits, d
 
 5. **Physics Mech-Interp Literature Tension (Goodfire Optimism vs. Walrus Skepticism)**:
    - Goodfire (Oct/Nov 2026) found native neurons remarkably clean in LLMs/vision, whereas Rosenfeld & Sonnewald ([arXiv:2606.11657](https://arxiv.org/abs/2606.11657)) documented "murky physics" challenges (intermittent recruitment, solver-emulator divergence) in the Walrus continuum-dynamics model. Designing strong null controls (random orthogonal rotations, PCA, BatchTopK SAEs, norm-matched steering controls) ensures our findings are scientifically trustworthy whether GPhyT turns out "already clean," partially clean (dials in early layers, detectors in late layers), or predominantly distributed.
+
+
+---
+
+## Run 0 & Experiment 1A Learnings (Hardware Lock, Preprocessing, & Causal Steering)
+
+6. **`gphyt-XL` Fits Comfortably on 8 GB VRAM (2.334 GB Peak Attribution)**:
+   - Freezing parameter gradients while keeping input `requires_grad_(True)` and calling `out.retain_grad()` on post-GELU activations ran full 32-layer exact gradient attribution across all 163,840 `gphyt-XL` neurons at just 2.334 GB peak VRAM in `bfloat16` (89 seconds across 16 windows).
+7. **Spatial Axis Orientation & `zscore` Normalization Are Critical**:
+   - `zscore` (`stats.yaml`) is mandatory (`instance` norm diverged to 10-step MSE `769.7` vs `0.0154` on `rayleigh_benard`).
+   - Aligning wider native grids (`dim1 < dim2` $\to$ transpose + swap `vel_x <-> vel_y`) reduced `shear_flow` 1-step MSE by **20×** (`0.000486 -> 0.000025`) and 10-step MSE by **22×** (`0.07462 -> 0.00333`).
+8. **Depth-of-Locality Law in 2D Physics Transformers (Early Global Dials vs. Late Local Writers)**:
+   - Confirmatory Experiment 1A (`run1_steering_verified_XL.json`, 21 frozen candidates across L0–L31) revealed a sharp spatial-localization transition with depth:
+     - **L0–L24** (`L8 N1368`, `L9 N4765`, `L9 N1899`, `L17 N3336`, `L24 N1108`): $2\times 2$ patch steering broadcasts domain-wide (`loc = 6.8%–16.6%`) across downstream global attention blocks—matching global dials such as the **Layer-9 simulation-clock / $\Delta t$ pair (`L9 N4765`, `L9 N1899`)** where `L9 N4765` tracks analytical $\Delta t \in \{1,2,4,8\}$ with $\rho = +1.00$ and transfers zero-shot OOD at `OOD_z = +7.08`.
+     - **L26–L27** (`L26 N3317`, `L27 N792`, `L26 N3787`, `L26 N886`): semi-local to local deep circuits (`loc = 49.5%–78.8%`, `4.0×–6.3×` enrichment) passing strict H6 criteria 4–5 layers before the output and transferring zero-shot at `OOD_z = -10.43` to `-13.48`.
+     - **L31** (`L31 N213`, `L31 N445`): 100.0% spatially confined patch writers (`Direct Field Lens` 96% pure `vel_y` Gaussian stamp for `L31 N213`), transferring zero-shot OOD at up to **`OOD_z = +64.71`**.
+9. **GPU-Accelerated Orthogonal QR & PCA (`eigh`) Eliminated Compute Bottlenecks**:
+   - Moving Haar-random QR (`hooks.py`) and PCA covariance `eigh` (`sparsity.py`) to CUDA and hoisting orthogonal basis generation outside the `k_fractions` loop accelerated `d_mlp = 5120` 32-layer orthogonal controls by >400× (from ~56 min CPU down to ~8 seconds GPU) while preserving exact float32 orthogonality.

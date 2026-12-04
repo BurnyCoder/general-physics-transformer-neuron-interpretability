@@ -37,6 +37,15 @@ def random_orthogonal_matrix(dim: int, seed: int, device: torch.device, dtype: t
     """
     gen = torch.Generator(device="cpu").manual_seed(seed)
     mat = torch.randn((dim, dim), generator=gen, dtype=torch.float32)
+    if torch.cuda.is_available() and dim >= 512:
+        mat_gpu = mat.to("cuda")
+        q, r = torch.linalg.qr(mat_gpu)
+        signs = torch.sign(torch.diag(r))
+        signs[signs == 0] = 1.0
+        q = q * signs.unsqueeze(0)
+        res = q.to(device=device, dtype=dtype)
+        del mat_gpu, q, r, signs
+        return res
     q, r = torch.linalg.qr(mat)
     signs = torch.sign(torch.diag(r))
     signs[signs == 0] = 1.0
