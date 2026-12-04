@@ -60,40 +60,39 @@ STEERING_TARGET_OBSERVABLES: Tuple[str, ...] = (
 )
 
 
-def _central_diff_hw(field: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Compute central spatial finite differences `(df/dy, df/dx)` on `(..., H, W)`.
+def _central_diff_xy(field: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Compute central spatial finite differences `(df/dx, df/dy)` on `(..., X, Y)`.
 
     Local explanation:
-        Uses replicate padding at domain boundaries and unit grid spacing
-        (`dx = dy = 1` in pixel coordinates, matching GPhyT's internal
-        `FiniteDifference` layer) with factor `0.5` for exact central slope.
+        Per `FloWsnr/General-Physics-Transformer/gphyt/data/phys_dataset.py`
+        lines 233-242 and The Well specification, tensor axis -2 (length 256)
+        is the x-axis (aligned with `vel_x`, channel 3) and axis -1 (length
+        128) is the y-axis (aligned with `vel_y`, channel 4). Uses replicate
+        padding at domain edges and 0.5 central slope.
     """
-    # Height (y) axis is -2; width (x) axis is -1.
     orig_shape = field.shape
     f4 = field.reshape(-1, 1, orig_shape[-2], orig_shape[-1])
-    fy = 0.5 * (
-        F.pad(f4, (0, 0, 1, 1), mode="replicate")[..., 2:, :]
-        - F.pad(f4, (0, 0, 1, 1), mode="replicate")[..., :-2, :]
-    )
-    fx = 0.5 * (
-        F.pad(f4, (1, 1, 0, 0), mode="replicate")[..., :, 2:]
-        - F.pad(f4, (1, 1, 0, 0), mode="replicate")[..., :, :-2]
-    )
-    return fy.reshape(orig_shape), fx.reshape(orig_shape)
+    # x-axis is dim -2 (first spatial dim, size 256 in GPhyT).
+    px = F.pad(f4, (0, 0, 1, 1), mode="replicate")
+    fx = 0.5 * (px[..., 2:, :] - px[..., :-2, :])
+    # y-axis is dim -1 (second spatial dim, size 128 in GPhyT).
+    py = F.pad(f4, (1, 1, 0, 0), mode="replicate")
+    fy = 0.5 * (py[..., :, 2:] - py[..., :, :-2])
+    return fx.reshape(orig_shape), fy.reshape(orig_shape)
 
 
 def compute_pixel_observables(
     x: torch.Tensor,
     prev_frame: Optional[torch.Tensor] = None,
 ) -> Dict[str, torch.Tensor]:
-    """Compute per-pixel physical observable maps `(B, T, H, W)` from `(B, T, H, W, 5)`.
+    """Compute per-pixel physical observable maps `(B, T, X, Y)` from `(B, T, X, Y, 5)`.
 
     Global context:
-        Channel convention verbatim from GPhyT (`model_eval.py`):
-        `0=pressure, 1=density, 2=temperature, 3=vel_x (along W), 4=vel_y (along H)`.
+        Channel & axis convention verbatim from GPhyT (`phys_dataset.py`, `model_eval.py`):
+        `0=pressure, 1=density, 2=temperature, 3=vel_x (along dim -2), 4=vel_y (along dim -1)`.
     """
     x_f = x.float()
-    b, t, h, w, _ = x_f.shape
+    b, t, nx, ny, _ = x_f.shape
     p = x_f[..., 0]
     rho = x_f[..., 1]
     temp = x_f[..., 2]
@@ -103,12 +102,12 @@ def compute_pixel_observables(
     speed = torch.sqrt(ux.pow(2) + uy.pow(2) + 1e-12)
     ke = 0.5 * (ux.pow(2) + uy.pow(2))
 
-    dux_dy, dux_dx = _central_diff_hw(ux)
-    duy_dy, duy_dx = _central_diff_hw(uy)
-    dp_dy, dp_dx = _central_diff_hw(p)
-    drho_dy, drho_dx = _central_diff_hw(rho)
+    dux_dx, dux_dy = _central_diff_xy(ux)
+    duy_dx, duy_dy = _central_diff_xy(uy)
+    dp_dx, dp_dy = _central_diff_xy(p)
+    drho_dx, drho_dy = _central_diff_xy(rho)
 
-    # Fluid-mechanics differential invariants.
+    # Fluid-mechanics differential invariants on exact (X, Y) coordinates.
     vorticity = duy_dx - dux_dy
     abs_vorticity = vorticity.abs()
     enstrophy = 0.5 * vorticity.pow(2)
@@ -140,7 +139,7 @@ def compute_pixel_observables(
         dt_diff = x_f - prev_frame.float()
         temporal_rate = torch.sqrt(dt_diff.pow(2).mean(dim=-1) + 1e-12)
     else:
-        temporal_rate = torch.zeros(b, t, h, w, device=x_f.device, dtype=x_f.dtype)
+        temporal_rate = torch.zeros(b, t, nx, ny, device=x_f.device, dtype=x_f.dtype)
 
     # Local high-frequency Laplacian roughness energy (pixelwise proxy for spectral energy).
     lap_ux = _laplacian_2d(ux)
@@ -149,12 +148,12 @@ def compute_pixel_observables(
     high_freq_energy = lap_ux.pow(2) + lap_uy.pow(2) + lap_p.pow(2)
 
     # Spatial coordinates & wall/boundary proximity (1 at boundary, 0 at center).
-    yy = torch.linspace(0.0, 1.0, h, device=x_f.device, dtype=x_f.dtype).view(1, 1, h, 1).expand(b, t, h, w)
-    xx = torch.linspace(0.0, 1.0, w, device=x_f.device, dtype=x_f.dtype).view(1, 1, 1, w).expand(b, t, h, w)
-    dist_y = torch.minimum(yy, 1.0 - yy) * 2.0
+    xx = torch.linspace(0.0, 1.0, nx, device=x_f.device, dtype=x_f.dtype).view(1, 1, nx, 1).expand(b, t, nx, ny)
+    yy = torch.linspace(0.0, 1.0, ny, device=x_f.device, dtype=x_f.dtype).view(1, 1, 1, ny).expand(b, t, nx, ny)
     dist_x = torch.minimum(xx, 1.0 - xx) * 2.0
-    boundary_proximity = 1.0 - torch.minimum(dist_y, dist_x)
-    coord_t = torch.linspace(0.0, 1.0, max(t, 1), device=x_f.device, dtype=x_f.dtype).view(1, t, 1, 1).expand(b, t, h, w)
+    dist_y = torch.minimum(yy, 1.0 - yy) * 2.0
+    boundary_proximity = 1.0 - torch.minimum(dist_x, dist_y)
+    coord_t = torch.linspace(0.0, 1.0, max(t, 1), device=x_f.device, dtype=x_f.dtype).view(1, t, 1, 1).expand(b, t, nx, ny)
 
     return {
         "pressure": p,
