@@ -1,0 +1,711 @@
+{
+  "variant": "M",
+  "dtype": "bfloat16",
+  "num_params": 111597317,
+  "num_layers": 12,
+  "d_mlp": 3072,
+  "total_mlp_neurons": 36864,
+  "sparsity": {
+    "d_mlp": 3072,
+    "layers": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "rollout_steps": 1,
+    "use_mean_baseline": true,
+    "intact": {
+      "trajectory_ids": [
+        "rayleigh_benard:1",
+        "rayleigh_benard:12",
+        "rayleigh_benard:13",
+        "rayleigh_benard:8",
+        "shear_flow:0",
+        "shear_flow:5",
+        "turbulent_radiative_layer_2D:1",
+        "turbulent_radiative_layer_2D:5",
+        "turbulent_radiative_layer_2D:8"
+      ],
+      "traj_nmse": [
+        0.005455044716654811,
+        4.889815318165347e-05,
+        4.304688536649337e-05,
+        0.0015911088994471356,
+        0.0001371267594549863,
+        2.450091642458574e-05,
+        0.21787168830633163,
+        0.07395420223474503,
+        0.06722062267363071
+      ],
+      "traj_mse": [
+        0.0048978970444295555,
+        4.567416817735648e-05,
+        4.5889386456110515e-05,
+        0.0011914259484910872,
+        6.216562815097859e-05,
+        1.1343473261149484e-05,
+        0.3120498303323984,
+        0.04272608272731304,
+        0.04895289987325668
+      ],
+      "traj_vrmse": [
+        0.05935779633000493,
+        0.006976540666073561,
+        0.006422299891710281,
+        0.031923723872751,
+        0.009996425360441208,
+        0.004733244888484478,
+        0.45544426143169403,
+        0.27325212210416794,
+        0.2758767902851105
+      ],
+      "nmse_ci": {
+        "mean": 0.04070513772724856,
+        "ci_low": 0.007676288532027483,
+        "ci_high": 0.08953647684644213,
+        "std": 0.07295207961241446,
+        "n": 9
+      },
+      "mse_ci": {
+        "mean": 0.045553689842437156,
+        "ci_low": 0.004789648330668367,
+        "ci_high": 0.11504929871680798,
+        "std": 0.10182470863805969,
+        "n": 9
+      },
+      "vrmse_ci": {
+        "mean": 0.12488702275893754,
+        "ci_low": 0.036921424916686714,
+        "ci_high": 0.23449158813390467,
+        "std": 0.1668037796165634,
+        "n": 9
+      },
+      "n_windows": 18,
+      "n_trajectories": 9
+    },
+    "topk_sweep": [
+      {
+        "k_fraction": 0.05,
+        "k_neurons": 154,
+        "ablated_pct": 94.99,
+        "native_nmse": {
+          "mean": 0.21856560309727988,
+          "ci_low": 0.13261838826454353,
+          "ci_high": 0.3198700901120901,
+          "std": 0.1525364470292427,
+          "n": 9
+        },
+        "native_ratio": 5.369484426310371,
+        "complement_nmse": {
+          "mean": 0.6602939301066928,
+          "ci_low": 0.42966984940899744,
+          "ci_high": 0.9137804689092768,
+          "std": 0.3938354941996202,
+          "n": 9
+        },
+        "complement_ratio": 16.2213903937901,
+        "random_k_nmse": {
+          "mean": 7.363819983270433,
+          "ci_low": 5.189326684011354,
+          "ci_high": 9.683183269699413,
+          "std": 3.6409252184621654,
+          "n": 9
+        },
+        "random_k_ratio": 180.90640136419424,
+        "orth_q_nmse": {
+          "mean": 1.4697260624832578,
+          "ci_low": 1.2209847445289295,
+          "ci_high": 1.725632167317801,
+          "std": 0.4049757210129333,
+          "n": 9
+        },
+        "orth_q_ratio": 36.106647576809536,
+        "pca_nmse": null,
+        "pca_ratio": null,
+        "stat_orth_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 3.5191653729116106,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        },
+        "stat_rand_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 1.9791756329488475,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        }
+      },
+      {
+        "k_fraction": 0.1,
+        "k_neurons": 307,
+        "ablated_pct": 90.01,
+        "native_nmse": {
+          "mean": 0.09322656784206629,
+          "ci_low": 0.05194162313515942,
+          "ci_high": 0.14654545444581243,
+          "std": 0.07777927290154474,
+          "n": 9
+        },
+        "native_ratio": 2.2902899498030487,
+        "complement_nmse": {
+          "mean": 3.6526152624024286,
+          "ci_low": 2.17313796662622,
+          "ci_high": 5.634324643678131,
+          "std": 2.894588093498778,
+          "n": 9
+        },
+        "complement_ratio": 89.73351931339417,
+        "random_k_nmse": {
+          "mean": 4.9285127189424305,
+          "ci_low": 3.431897253129218,
+          "ci_high": 6.595435598492622,
+          "std": 2.5843748344603914,
+          "n": 9
+        },
+        "random_k_ratio": 121.0783943777991,
+        "orth_q_nmse": {
+          "mean": 0.6173814949062135,
+          "ci_low": 0.4464767085802224,
+          "ci_high": 0.7932947219245963,
+          "std": 0.27810552516014647,
+          "n": 9
+        },
+        "orth_q_ratio": 15.167163885873062,
+        "pca_nmse": null,
+        "pca_ratio": null,
+        "stat_orth_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 2.3608273362034957,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        },
+        "stat_rand_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 1.873038027288065,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        }
+      },
+      {
+        "k_fraction": 0.2,
+        "k_neurons": 614,
+        "ablated_pct": 80.01,
+        "native_nmse": {
+          "mean": 0.04967694426886737,
+          "ci_low": 0.017233882383960817,
+          "ci_high": 0.09577595241975763,
+          "std": 0.0666185957306889,
+          "n": 9
+        },
+        "native_ratio": 1.220409683950362,
+        "complement_nmse": {
+          "mean": 6.557595610618591,
+          "ci_low": 4.079904116193454,
+          "ci_high": 9.257936437593564,
+          "std": 4.20320688338622,
+          "n": 9
+        },
+        "complement_ratio": 161.09994896857577,
+        "random_k_nmse": {
+          "mean": 1.9055086804760828,
+          "ci_low": 1.511459704902437,
+          "ci_high": 2.284132438815302,
+          "std": 0.6283140197557991,
+          "n": 9
+        },
+        "random_k_ratio": 46.812485766397735,
+        "orth_q_nmse": {
+          "mean": 0.23424741584393713,
+          "ci_low": 0.1508015652342389,
+          "ci_high": 0.3225021395521859,
+          "std": 0.1390392402512319,
+          "n": 9
+        },
+        "orth_q_ratio": 5.754738318625779,
+        "pca_nmse": null,
+        "pca_ratio": null,
+        "stat_orth_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 2.015083177490508,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        },
+        "stat_rand_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 3.016839850246336,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        }
+      },
+      {
+        "k_fraction": 0.5,
+        "k_neurons": 1536,
+        "ablated_pct": 50.0,
+        "native_nmse": {
+          "mean": 0.04111314426861807,
+          "ci_low": 0.008257523822087227,
+          "ci_high": 0.08915416571051335,
+          "std": 0.07133165267854959,
+          "n": 9
+        },
+        "native_ratio": 1.0100234654431934,
+        "complement_nmse": {
+          "mean": 11.325941046079,
+          "ci_low": 7.059667401843601,
+          "ci_high": 15.914773954285515,
+          "std": 7.13721235568835,
+          "n": 9
+        },
+        "complement_ratio": 278.24352596397836,
+        "random_k_nmse": {
+          "mean": 0.3278108520640267,
+          "ci_low": 0.2032558369346792,
+          "ci_high": 0.4623850342507163,
+          "std": 0.2111360313049408,
+          "n": 9
+        },
+        "random_k_ratio": 8.053304088063207,
+        "orth_q_nmse": {
+          "mean": 0.05863775209420257,
+          "ci_low": 0.020426070864131264,
+          "ci_high": 0.11104042485304591,
+          "std": 0.07651053656325786,
+          "n": 9
+        },
+        "orth_q_ratio": 1.4405491632804297,
+        "pca_nmse": null,
+        "pca_ratio": null,
+        "stat_orth_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 1.8115385568298565,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        },
+        "stat_rand_minus_native": {
+          "statistic": 45.0,
+          "p_value": 0.001953125,
+          "cohens_d": 1.8309037685515142,
+          "rank_biserial": 1.0,
+          "n": 9,
+          "p_adj_holm": 0.0078125
+        }
+      }
+    ],
+    "percentile_bands": [
+      {
+        "band": "p25-p75",
+        "ablated_pct_nominal": 50.0,
+        "nmse": {
+          "mean": 0.05211543337726551,
+          "ci_low": 0.011985306432244318,
+          "ci_high": 0.10726653324398082,
+          "std": 0.08039356063258238,
+          "n": 9
+        },
+        "nmse_ratio": 1.2803158590562573
+      },
+      {
+        "band": "p10-p90",
+        "ablated_pct_nominal": 80.0,
+        "nmse": {
+          "mean": 0.09175909708978401,
+          "ci_low": 0.03882794408903768,
+          "ci_high": 0.1584943432567848,
+          "std": 0.0982454027294639,
+          "n": 9
+        },
+        "nmse_ratio": 2.25423870825916
+      },
+      {
+        "band": "p5-p95",
+        "ablated_pct_nominal": 90.0,
+        "nmse": {
+          "mean": 0.13987782711370123,
+          "ci_low": 0.07238905445103433,
+          "ci_high": 0.21672493926145964,
+          "std": 0.11803224647525752,
+          "n": 9
+        },
+        "nmse_ratio": 3.436367862233399
+      },
+      {
+        "band": "p3-p97",
+        "ablated_pct_nominal": 94.0,
+        "nmse": {
+          "mean": 0.17745087875260246,
+          "ci_low": 0.09989000056456361,
+          "ci_high": 0.26443221840179626,
+          "std": 0.13465479568454294,
+          "n": 9
+        },
+        "nmse_ratio": 4.359422143259682
+      },
+      {
+        "band": "p1-p99",
+        "ablated_pct_nominal": 98.0,
+        "nmse": {
+          "mean": 0.2703551799058914,
+          "ci_low": 0.16028007121963644,
+          "ci_high": 0.39205199493509196,
+          "std": 0.1902503010074463,
+          "n": 9
+        },
+        "nmse_ratio": 6.641794992009376
+      }
+    ]
+  },
+  "census": {
+    "n_tokens": 12288,
+    "d_mlp": 3072,
+    "n_random_dirs_per_layer": 512,
+    "observable_names": [
+      "pressure",
+      "density",
+      "temperature",
+      "vel_x",
+      "vel_y",
+      "speed",
+      "kinetic_energy",
+      "vorticity",
+      "abs_vorticity",
+      "enstrophy",
+      "divergence",
+      "abs_divergence",
+      "shear_strain",
+      "q_criterion",
+      "grad_pressure",
+      "grad_density",
+      "compression",
+      "shock_index",
+      "buoyancy_flux",
+      "vertical_strat",
+      "temporal_rate",
+      "high_freq_energy",
+      "boundary_proximity",
+      "coord_y",
+      "coord_t"
+    ],
+    "dataset_names": [
+      "rayleigh_benard",
+      "shear_flow",
+      "turbulent_radiative_layer_2D"
+    ],
+    "layer_summaries": [
+      {
+        "layer": 0,
+        "native_kurtosis_median": 140.60400390625,
+        "random_kurtosis_median": 5.094793319702148,
+        "native_kurtosis_mean": 517.7822265625,
+        "random_kurtosis_mean": 5.811259746551514,
+        "native_max_abs_corr_mean": 0.3935340940952301,
+        "random_max_abs_corr_mean": 0.4355418086051941,
+        "native_max_abs_corr_p90": 0.6046209931373596,
+        "random_max_abs_corr_p90": 0.5896748304367065,
+        "native_pos_active_rate_mean": 0.08118242770433426,
+        "native_neg_dip_rate_mean": 0.6345453858375549,
+        "regime_specificity_mean": 0.4671369791030884,
+        "field_lens_dom_channel_frac_mean": 0.36863604187965393,
+        "field_lens_dom_channel_counts": {
+          "pressure": 804,
+          "density": 1291,
+          "temperature": 0,
+          "vel_x": 147,
+          "vel_y": 830
+        }
+      },
+      {
+        "layer": 1,
+        "native_kurtosis_median": 45.83832550048828,
+        "random_kurtosis_median": 1.527726650238037,
+        "native_kurtosis_mean": 148.6840057373047,
+        "random_kurtosis_mean": 2.062077522277832,
+        "native_max_abs_corr_mean": 0.3847728669643402,
+        "random_max_abs_corr_mean": 0.3857898712158203,
+        "native_max_abs_corr_p90": 0.5418524742126465,
+        "random_max_abs_corr_p90": 0.5119849443435669,
+        "native_pos_active_rate_mean": 0.09101305156946182,
+        "native_neg_dip_rate_mean": 0.7542721629142761,
+        "regime_specificity_mean": 0.44190216064453125,
+        "field_lens_dom_channel_frac_mean": 0.35576653480529785,
+        "field_lens_dom_channel_counts": {
+          "pressure": 697,
+          "density": 1357,
+          "temperature": 0,
+          "vel_x": 147,
+          "vel_y": 871
+        }
+      },
+      {
+        "layer": 2,
+        "native_kurtosis_median": 30.191482543945312,
+        "random_kurtosis_median": 1.3419098854064941,
+        "native_kurtosis_mean": 132.57916259765625,
+        "random_kurtosis_mean": 1.9427053928375244,
+        "native_max_abs_corr_mean": 0.3825835883617401,
+        "random_max_abs_corr_mean": 0.39272797107696533,
+        "native_max_abs_corr_p90": 0.5308083891868591,
+        "random_max_abs_corr_p90": 0.5110040903091431,
+        "native_pos_active_rate_mean": 0.10531840473413467,
+        "native_neg_dip_rate_mean": 0.7429790496826172,
+        "regime_specificity_mean": 0.4365398585796356,
+        "field_lens_dom_channel_frac_mean": 0.3586649000644684,
+        "field_lens_dom_channel_counts": {
+          "pressure": 554,
+          "density": 1532,
+          "temperature": 0,
+          "vel_x": 173,
+          "vel_y": 813
+        }
+      },
+      {
+        "layer": 3,
+        "native_kurtosis_median": 22.67414093017578,
+        "random_kurtosis_median": 0.7438247203826904,
+        "native_kurtosis_mean": 88.84503936767578,
+        "random_kurtosis_mean": 0.9955757856369019,
+        "native_max_abs_corr_mean": 0.3710145950317383,
+        "random_max_abs_corr_mean": 0.3917153477668762,
+        "native_max_abs_corr_p90": 0.5284215807914734,
+        "random_max_abs_corr_p90": 0.5113179683685303,
+        "native_pos_active_rate_mean": 0.12525556981563568,
+        "native_neg_dip_rate_mean": 0.715324878692627,
+        "regime_specificity_mean": 0.45174774527549744,
+        "field_lens_dom_channel_frac_mean": 0.3676513731479645,
+        "field_lens_dom_channel_counts": {
+          "pressure": 617,
+          "density": 1408,
+          "temperature": 0,
+          "vel_x": 214,
+          "vel_y": 833
+        }
+      },
+      {
+        "layer": 4,
+        "native_kurtosis_median": 15.781610488891602,
+        "random_kurtosis_median": 0.9432860612869263,
+        "native_kurtosis_mean": 70.20895385742188,
+        "random_kurtosis_mean": 1.120187759399414,
+        "native_max_abs_corr_mean": 0.37195637822151184,
+        "random_max_abs_corr_mean": 0.3928202986717224,
+        "native_max_abs_corr_p90": 0.5237340331077576,
+        "random_max_abs_corr_p90": 0.5122338533401489,
+        "native_pos_active_rate_mean": 0.10865861177444458,
+        "native_neg_dip_rate_mean": 0.7429667115211487,
+        "regime_specificity_mean": 0.44067659974098206,
+        "field_lens_dom_channel_frac_mean": 0.3795625865459442,
+        "field_lens_dom_channel_counts": {
+          "pressure": 576,
+          "density": 1262,
+          "temperature": 0,
+          "vel_x": 237,
+          "vel_y": 997
+        }
+      },
+      {
+        "layer": 5,
+        "native_kurtosis_median": 10.336610794067383,
+        "random_kurtosis_median": 0.9312273263931274,
+        "native_kurtosis_mean": 44.53031539916992,
+        "random_kurtosis_mean": 1.0764267444610596,
+        "native_max_abs_corr_mean": 0.38269686698913574,
+        "random_max_abs_corr_mean": 0.3920323848724365,
+        "native_max_abs_corr_p90": 0.5363200902938843,
+        "random_max_abs_corr_p90": 0.5123201608657837,
+        "native_pos_active_rate_mean": 0.12441852688789368,
+        "native_neg_dip_rate_mean": 0.7594724297523499,
+        "regime_specificity_mean": 0.4265882968902588,
+        "field_lens_dom_channel_frac_mean": 0.38963139057159424,
+        "field_lens_dom_channel_counts": {
+          "pressure": 615,
+          "density": 1216,
+          "temperature": 0,
+          "vel_x": 222,
+          "vel_y": 1019
+        }
+      },
+      {
+        "layer": 6,
+        "native_kurtosis_median": 11.160783767700195,
+        "random_kurtosis_median": 0.6860777735710144,
+        "native_kurtosis_mean": 39.93899917602539,
+        "random_kurtosis_mean": 0.8410937786102295,
+        "native_max_abs_corr_mean": 0.3778879642486572,
+        "random_max_abs_corr_mean": 0.3887203335762024,
+        "native_max_abs_corr_p90": 0.5298264026641846,
+        "random_max_abs_corr_p90": 0.5053571462631226,
+        "native_pos_active_rate_mean": 0.16479822993278503,
+        "native_neg_dip_rate_mean": 0.7404961585998535,
+        "regime_specificity_mean": 0.4226464331150055,
+        "field_lens_dom_channel_frac_mean": 0.4023405611515045,
+        "field_lens_dom_channel_counts": {
+          "pressure": 562,
+          "density": 1257,
+          "temperature": 0,
+          "vel_x": 243,
+          "vel_y": 1010
+        }
+      },
+      {
+        "layer": 7,
+        "native_kurtosis_median": 10.35547924041748,
+        "random_kurtosis_median": 0.6907514333724976,
+        "native_kurtosis_mean": 34.910762786865234,
+        "random_kurtosis_mean": 0.7950564622879028,
+        "native_max_abs_corr_mean": 0.36878475546836853,
+        "random_max_abs_corr_mean": 0.3899930715560913,
+        "native_max_abs_corr_p90": 0.5155248641967773,
+        "random_max_abs_corr_p90": 0.5135401487350464,
+        "native_pos_active_rate_mean": 0.1393866091966629,
+        "native_neg_dip_rate_mean": 0.7633735537528992,
+        "regime_specificity_mean": 0.41562604904174805,
+        "field_lens_dom_channel_frac_mean": 0.4333459436893463,
+        "field_lens_dom_channel_counts": {
+          "pressure": 534,
+          "density": 1262,
+          "temperature": 0,
+          "vel_x": 249,
+          "vel_y": 1027
+        }
+      },
+      {
+        "layer": 8,
+        "native_kurtosis_median": 5.420047760009766,
+        "random_kurtosis_median": 0.5958686470985413,
+        "native_kurtosis_mean": 22.86530113220215,
+        "random_kurtosis_mean": 0.6626887321472168,
+        "native_max_abs_corr_mean": 0.3793044090270996,
+        "random_max_abs_corr_mean": 0.38782957196235657,
+        "native_max_abs_corr_p90": 0.5271886587142944,
+        "random_max_abs_corr_p90": 0.5046314001083374,
+        "native_pos_active_rate_mean": 0.18065758049488068,
+        "native_neg_dip_rate_mean": 0.7197210192680359,
+        "regime_specificity_mean": 0.4215402901172638,
+        "field_lens_dom_channel_frac_mean": 0.44117093086242676,
+        "field_lens_dom_channel_counts": {
+          "pressure": 519,
+          "density": 1195,
+          "temperature": 0,
+          "vel_x": 282,
+          "vel_y": 1076
+        }
+      },
+      {
+        "layer": 9,
+        "native_kurtosis_median": 5.767125606536865,
+        "random_kurtosis_median": 0.9126319885253906,
+        "native_kurtosis_mean": 28.885847091674805,
+        "random_kurtosis_mean": 1.0987155437469482,
+        "native_max_abs_corr_mean": 0.37779852747917175,
+        "random_max_abs_corr_mean": 0.38617393374443054,
+        "native_max_abs_corr_p90": 0.5154744386672974,
+        "random_max_abs_corr_p90": 0.5073106288909912,
+        "native_pos_active_rate_mean": 0.19145159423351288,
+        "native_neg_dip_rate_mean": 0.7119598984718323,
+        "regime_specificity_mean": 0.4143095314502716,
+        "field_lens_dom_channel_frac_mean": 0.4599686861038208,
+        "field_lens_dom_channel_counts": {
+          "pressure": 609,
+          "density": 1170,
+          "temperature": 0,
+          "vel_x": 277,
+          "vel_y": 1016
+        }
+      },
+      {
+        "layer": 10,
+        "native_kurtosis_median": 3.1956348419189453,
+        "random_kurtosis_median": 1.172600507736206,
+        "native_kurtosis_mean": 35.20318603515625,
+        "random_kurtosis_mean": 1.3364436626434326,
+        "native_max_abs_corr_mean": 0.39593255519866943,
+        "random_max_abs_corr_mean": 0.4021989703178406,
+        "native_max_abs_corr_p90": 0.5319728255271912,
+        "random_max_abs_corr_p90": 0.5414757132530212,
+        "native_pos_active_rate_mean": 0.3438388407230377,
+        "native_neg_dip_rate_mean": 0.586368978023529,
+        "regime_specificity_mean": 0.405482679605484,
+        "field_lens_dom_channel_frac_mean": 0.5155494809150696,
+        "field_lens_dom_channel_counts": {
+          "pressure": 556,
+          "density": 1218,
+          "temperature": 0,
+          "vel_x": 367,
+          "vel_y": 931
+        }
+      },
+      {
+        "layer": 11,
+        "native_kurtosis_median": 5.8923258781433105,
+        "random_kurtosis_median": 3.7398805618286133,
+        "native_kurtosis_mean": 95.64122772216797,
+        "random_kurtosis_mean": 4.492790222167969,
+        "native_max_abs_corr_mean": 0.43430018424987793,
+        "random_max_abs_corr_mean": 0.4463579058647156,
+        "native_max_abs_corr_p90": 0.5826200246810913,
+        "random_max_abs_corr_p90": 0.600013017654419,
+        "native_pos_active_rate_mean": 0.3681781589984894,
+        "native_neg_dip_rate_mean": 0.5572777390480042,
+        "regime_specificity_mean": 0.40449705719947815,
+        "field_lens_dom_channel_frac_mean": 0.7352589964866638,
+        "field_lens_dom_channel_counts": {
+          "pressure": 885,
+          "density": 834,
+          "temperature": 0,
+          "vel_x": 441,
+          "vel_y": 912
+        }
+      }
+    ],
+    "overall_selectivity_stat": {
+      "statistic": 0.0,
+      "p_value": 1.0,
+      "cohens_d": -1.3299046869252074,
+      "rank_biserial": -1.0,
+      "n": 12
+    },
+    "overall_kurtosis_stat": {
+      "statistic": 78.0,
+      "p_value": 0.000244140625,
+      "cohens_d": 0.6463516132823275,
+      "rank_biserial": 1.0,
+      "n": 12
+    },
+    "overall_native_corr_ci": {
+      "mean": 0.38504723211129505,
+      "ci_low": 0.37711378609140717,
+      "ci_high": 0.39568614897628623,
+      "std": 0.017574702299466328,
+      "n": 12
+    },
+    "overall_random_corr_ci": {
+      "mean": 0.39932512243588764,
+      "ci_low": 0.39002382482091585,
+      "ci_high": 0.41155950414637726,
+      "std": 0.02003807987624677,
+      "n": 12
+    }
+  }
+}

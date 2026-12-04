@@ -33,6 +33,7 @@ from gphyt_interp.observables import (
 )
 from gphyt_interp.sae_baseline import (
     evaluate_sae_goodfire_audit,
+    evaluate_sae_vs_native_head_to_head,
     run_sparse_linear_probes,
     train_batchtopk_sae,
 )
@@ -768,7 +769,31 @@ def run3_sae_and_probe_baselines(
                 device=device,
                 dtype=dtype,
             )
-            seed_audits.append({"seed": s, "train": tr_meta["final"], "audit": audit})
+            h2h = None
+            if s == seeds[0]:
+                h2h = evaluate_sae_vs_native_head_to_head(
+                    model=model,
+                    sae=sae,
+                    layer=l,
+                    disc_acts=tr_acts,
+                    disc_obs=tr_obs,
+                    test_windows=splits["test"][:12],
+                    device=device,
+                    dtype=dtype,
+                )
+            logger.info(
+                "  L%d seed=%d | val_fvu=%.4f dead=%.1f%% | near_copy(>0.8)=%.1f%% mass=%.1f%% | full=%.3fx keep_aligned=%.3fx keep_unique=%.3fx",
+                l,
+                s,
+                tr_meta["final"].get("val_fvu", 0.0),
+                100.0 * tr_meta["final"].get("dead_latent_frac", 0.0),
+                100.0 * audit["near_copy_atom_frac_gt_08"],
+                100.0 * audit["near_copy_activity_mass_frac_gt_08"],
+                audit["full_sae_ratio"],
+                audit["ablate_unique_keep_aligned_ratio"],
+                audit["ablate_aligned_keep_unique_ratio"],
+            )
+            seed_audits.append({"seed": s, "train": tr_meta["final"], "audit": audit, "head_to_head": h2h})
             del sae
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
