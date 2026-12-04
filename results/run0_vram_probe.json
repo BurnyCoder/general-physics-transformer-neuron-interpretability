@@ -1,0 +1,19 @@
+{
+  "locked_main_variant": "XL",
+  "locked_main_dtype": "bfloat16",
+  "vram_limit_gb": 7.2,
+  "device_name": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "probes": {
+    "XL": {
+      "variant": "XL",
+      "dtype": "torch.bfloat16",
+      "fits_all": true,
+      "forward_cache_gb": 1.527,
+      "rollout_25_gb": 1.539,
+      "grad_attr_gb": 2.334,
+      "num_params": 795813125,
+      "error": null,
+      "peak_overall_gb": 2.334
+    }
+  }
+}

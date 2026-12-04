@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import os
-import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -66,12 +65,19 @@ def _download_chunk(
             req_headers = {**headers, "Range": f"bytes={cur_start}-{end}"}
             req = urllib.request.Request(url, headers=req_headers)
             mode = "ab" if existing > 0 else "wb"
-            with urllib.request.urlopen(req, timeout=25) as resp, chunk_path.open(mode) as f:
+            with urllib.request.urlopen(req, timeout=20) as resp, chunk_path.open(mode) as f:
+                t_start = time.time()
+                got = 0
                 while True:
                     buf = resp.read(256 * 1024)
                     if not buf:
                         break
                     f.write(buf)
+                    got += len(buf)
+                    elapsed = time.time() - t_start
+                    # Reconnect immediately if a single chunk throttles below 60 KB/s after 20s.
+                    if elapsed > 20.0 and (got / elapsed) < 60_000:
+                        raise TimeoutError(f"Chunk throttled at {got / elapsed / 1024:.1f} KB/s")
             if chunk_path.stat().st_size == expected:
                 return expected
         except Exception as exc:

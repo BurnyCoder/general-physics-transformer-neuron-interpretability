@@ -11,7 +11,7 @@ Global context:
 
 from __future__ import annotations
 
-from typing import Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
 from scipy import stats
@@ -92,16 +92,27 @@ def permutation_test_against_controls(
     control_effects: Sequence[float],
     two_sided: bool = True,
 ) -> Dict[str, float]:
-    """Exact Monte Carlo p-value and standardized z-score/Cohen's d against M norm-matched controls.
+    """Exact Monte Carlo p-value, prediction-interval Student-t p-value, and z-score vs M controls.
 
     Local explanation:
-        Follows Phipson & Smyth (2010): `p = (1 + #{|ctrl| >= |target|}) / (M + 1)`
-        preventing exact zero p-values when finite control count `M=30` is used.
+        Computes both (1) Phipson & Smyth (2010) non-parametric permutation
+        p-value `p = (1 + #{|ctrl| >= |target|}) / (M + 1)` and (2) parametric
+        prediction-interval Student-t p-value (`df = M - 1`,
+        `t = (target - c_mean) / (c_std * sqrt(1 + 1/M))`) so finite-M runs
+        (e.g., M=30 where non-parametric p >= 1/31) retain resolution in the
+        extreme tail while preserving exact distribution-free inference.
     """
     ctrl = np.asarray(control_effects, dtype=np.float64)
     m = len(ctrl)
     if m == 0:
-        return {"p_value": 1.0, "z_score": 0.0, "control_mean": float("nan"), "control_std": float("nan"), "m": 0}
+        return {
+            "p_value": 1.0,
+            "p_value_t": 1.0,
+            "z_score": 0.0,
+            "control_mean": float("nan"),
+            "control_std": float("nan"),
+            "m": 0,
+        }
     c_mean = float(ctrl.mean())
     c_std = float(ctrl.std(ddof=1)) if m > 1 else 0.0
     if two_sided:
@@ -110,8 +121,14 @@ def permutation_test_against_controls(
         n_extreme = int(np.sum(ctrl >= target_effect))
     p_val = float((n_extreme + 1) / (m + 1))
     z_score = float((target_effect - c_mean) / c_std) if c_std > 1e-12 else 0.0
+    if m > 1 and c_std > 1e-12:
+        t_stat = (target_effect - c_mean) / (c_std * np.sqrt(1.0 + 1.0 / m))
+        p_t = float(2.0 * stats.t.sf(abs(t_stat), df=m - 1)) if two_sided else float(stats.t.sf(t_stat, df=m - 1))
+    else:
+        p_t = p_val
     return {
         "p_value": p_val,
+        "p_value_t": p_t,
         "z_score": z_score,
         "control_mean": c_mean,
         "control_std": c_std,
@@ -148,12 +165,12 @@ def gini_coefficient(values: Sequence[float]) -> float:
 
 def aggregate_by_trajectory(
     values: Sequence[float],
-    trajectory_ids: Sequence[int],
-) -> Tuple[List[int], List[float]]:
+    trajectory_ids: Sequence[Any],
+) -> Tuple[List[Any], List[float]]:
     """Collapse per-window metrics into independent per-trajectory means before hypothesis testing."""
-    buckets: Dict[int, List[float]] = {}
+    buckets: Dict[Any, List[float]] = {}
     for v, tid in zip(values, trajectory_ids):
-        buckets.setdefault(int(tid), []).append(float(v))
-    sorted_ids = sorted(buckets.keys())
+        buckets.setdefault(tid, []).append(float(v))
+    sorted_ids = sorted(buckets.keys(), key=str)
     means = [float(np.mean(buckets[tid])) for tid in sorted_ids]
     return sorted_ids, means
