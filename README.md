@@ -1,6 +1,6 @@
 # Native Neuron Interpretability & Causal Steering in the General Physics Transformer (GPhyT)
 
-> **Status: Run 0 & Experiment 1A COMPLETE (`H6 CONFIRMED` on `gphyt-XL`, 795.8M params)** — Explore the live interactive [**Neuron Atlas & Steering Lab (GitHub Pages)**](https://burnycoder.github.io/general-physics-transformer-neuron-interpretability/). Experiment 1B (`Already-Clean` pillars), Cross-Scale (`S/M/L/XL`), BatchTopK SAEs, and final arXiv/NeurIPS PDF are actively running next.
+> **Status: Phase 1 COMPLETE on `gphyt-XL` (795.8M params) — Run 0, Experiment 1A (`H6 CONFIRMED`), and Experiment 1B (`Already-Clean` pillars audited)** — Explore the live interactive [**Neuron Atlas & Steering Lab (GitHub Pages)**](https://burnycoder.github.io/general-physics-transformer-neuron-interpretability/). Cross-Scale (`S/M/L/XL`), 3-seed BatchTopK SAEs, Ablations, and LaTeX PDF paper are running next.
 
 ## Key Empirical Highlights (Experiment 1A: Causal Single-Neuron Steering on `gphyt-XL`)
 
@@ -42,7 +42,19 @@ Screening all **163,840 native GELU neurons** across all 32 layers of locked Mai
 | `L26 N886` | `vorticity` | -1.00 | -16.09 | -11.10 | 1.1 / 1.1 | 78.8% (6.3×) | -13.48 | Partial (tied C3 p95) |
 | `L24 N1574` | `abs_divergence` | -0.75 | -0.72 | -0.83 | 0.0 / 0.1 | 16.6% (1.3×) | +15.89 | Negative (ID fail) |
 
-*(Full 21-neuron table in [reports/tables/generated_tables.md](reports/tables/generated_tables.md) and [reports/experiments/run1a_steering/experiment.md](reports/experiments/run1a_steering/experiment.md).)*
+### Experiment 1B Highlights: "Already Clean" Population Audit on `gphyt-XL` (All 163,840 Neurons)
+
+Testing Goodfire's population-level cleanliness pillars across all 32 Well trajectories ([full report](reports/experiments/run1b_clean/experiment.md), [Phase-1 red-team audit](reports/reviews/audit-phase1.md)):
+- **Confirmed Positive (H1 & Causal Privileged Basis Over Random Rotations)**: Retaining only **Top-20%** native neurons yields **`1.002×`** 1-step NMSE (vs. `2.278×` random orthogonal $Q$, `12.095×` random-$K$, `21.37×` complement) and **reduces 10-step rollout error to `0.386×`** (**67× better** than random orthogonal $Q$ at `25.86×`!). At **Top-10%** retained, native holds **`1.476×`** vs. **`4.160×`** for random $Q$ (9/9 trajectories, $p_{\text{adj}} = 0.0137$). Native neurons exhibit **45×–78× higher excess kurtosis** (`L0: 215.6 vs 4.7`; `L15: 10.2 vs 0.13`), beat random directions on early held-out Detection AUROC (`L6: 0.781 vs 0.625`, $p=0.00052, d=+0.574$), and reach **`41.0%`** Causal Ablation-Damage Recovery in Layer 27 (vs. `25.5%` random).
+- **Important Negative / Nuanced Results (Reconciling Goodfire vs. *Murky Physics*)**: PCA beats native neurons at extreme sparsity $K \le 10\%$ (`1.021×` vs `1.476×`) due to low-rank fluid POD correlations; mean global linear correlation across all 163,840 neurons does **not** beat random directions (`0.3877` vs `0.4065`, $p=1.0$); downstream reader Gini (`0.62–0.67` vs `0.61–0.67`) and Leiden mode counts (`2.6–3.0` vs `2.7–2.8`) match random directions.
+
+| Functional Sparsity & Privileged Basis (1-Step & Weak-Band) | 32-Layer Selectivity & Heavy-Tail Kurtosis |
+| :---: | :---: |
+| ![Sparsity & Privileged Basis](reports/figures/fig1_sparsity_privileged_basis.png) | ![Census & Kurtosis Depth](reports/figures/fig2_census_depth.png) |
+
+![Subcircuits, Detection AUROC, and Causal Recovery](reports/figures/fig3_subcircuits_recovery.png)
+
+*(Full 21-neuron steering & sparsity tables in [reports/tables/generated_tables.md](reports/tables/generated_tables.md).)*
 
 ## Overview
 
@@ -86,8 +98,8 @@ All 6 falsifiable hypotheses (**H1–H6**) and exact statistical tests (trajecto
 | :--- | :--- | :--- | :--- | :--- |
 | **Sanity & Fit** | R0.1–R0.2 | **`gphyt-XL` (`bfloat16`, 2.33 GB VRAM)** | VRAM fit lock + 3-domain MSE beating persistence (`0.085×–0.850×`) | **Done** |
 | **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | **`gphyt-XL` (`bfloat16`)** | $M=30$ norm-matched random neurons & dirs, localized patching, counterfactual patching, zero-shot OOD, analytical PDEs | **Done (H6 Confirmed)** |
-| **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | **Next** |
-| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | Pending |
+| **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | **Done (Audited)** |
+| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | **Running Next** |
 | **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (+ `M`) | Multi-seed BatchTopK SAEs (early/mid/late) + Sparse Linear Probes | Pending |
 | **Ablations & Recovery FT** | R4.1–R4.2 | `gphyt-XL` (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |
 
@@ -146,7 +158,7 @@ uv run pytest tests/ -v
 - [x] Stage 2: Implement modular `src/gphyt_interp/` engine, live dashboard, artifact generator, and TDD test suite; push before running models.
 - [x] Stage 3A (Run 0): Download checkpoints (`S, M, L, XL`) & 32 Well trajectories; lock `gphyt-XL` (`bfloat16`, 2.33 GB peak VRAM) and verify 3-domain baseline MSE.
 - [x] Stage 3B-1 (Experiment 1A): Full 32-layer steering discovery & strict H6 causal validation on `gphyt-XL` + zero-shot OOD + analytical PDEs + independent red-team audit.
-- [ ] Stage 3B-2 (Experiment 1B): Already-Clean pillars on `gphyt-XL` (sparsity, privileged basis, Cayley rotation, 163,840-neuron census, Taylor subcircuits & Leiden modes, held-out recovery).
+- [x] Stage 3B-2 (Experiment 1B): Already-Clean pillars on `gphyt-XL` (sparsity, privileged basis, Cayley rotation, 163,840-neuron census, Taylor subcircuits & Leiden modes, held-out recovery) + Phase-1 red-team audit.
 - [ ] Stage 3C (Run 2): Cross-scale comparison (`S`, `M`, `L`, `XL`).
 - [ ] Stage 3D (Run 3): Multi-seed BatchTopK SAE baselines, Sparse Linear Probes, near-copy & unique-direction tests, HF collection upload.
 - [ ] Stage 3E (Run 4): Ablation suite & optional sparsity-recovery fine-tune.

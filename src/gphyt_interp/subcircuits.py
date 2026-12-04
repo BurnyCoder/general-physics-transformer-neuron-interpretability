@@ -92,12 +92,13 @@ def decompose_preactivation_exact(
     b_down_sum = 0.0
     for l in range(layer):
         _, _, _, down_l = get_mlp_modules(model, l)
-        w_down_l = down_l.weight.detach().float().to(v.device)  # (d_model, d_mlp)
+        w_dev = down_l.weight.device
+        v_w = v.to(device=w_dev, dtype=torch.float32)
         if down_l.bias is not None:
-            b_down_sum += float(torch.dot(v, down_l.bias.detach().float().to(v.device)).item())
-        a_l = writes["mlp_post"][l][b, t, hp, wp].float()  # (d_mlp,)
-        # Vectorized projection: c_{l,j} = a_{l,j} * (v^T W_down[:, j]).
-        proj = torch.matmul(v, w_down_l)  # (d_mlp,)
+            b_down_sum += float(torch.dot(v_w, down_l.bias.detach().float()).item())
+        a_l = writes["mlp_post"][l][b, t, hp, wp].float()  # (d_mlp,) on CPU
+        # Fast GPU matvec transferring only 5 KB vector in and 20 KB vector out (exact fp32).
+        proj = torch.matmul(v_w, down_l.weight.detach().float()).cpu()  # (d_mlp,)
         contrib_values.append(a_l * proj)
 
     all_c = torch.cat(contrib_values, dim=0)
@@ -141,12 +142,12 @@ def compute_downstream_reader_effects(
         h_pre = writes["pre_norm2"][l_next][b, t, hp, wp].float()
         z_next = writes["pre_gelu"][l_next][b, t, hp, wp].float()
 
+        w_dev = up_lin.weight.device
         gamma = norm2.weight.detach().float().cpu()
-        w_up = up_lin.weight.detach().float().cpu()  # (d_mlp, d_model)
         scale = torch.sqrt(h_pre.var(unbiased=False) + norm2.eps)
-        # Apply P = I - (1/d) 1 1^T to w_res, scale by gamma / scale, then W_up @ .
+        # Apply P = I - (1/d) 1 1^T to w_res, scale by gamma / scale, then W_up @ . on weight device.
         w_centered = (w_res - w_res.mean()) * (gamma / scale)
-        dz_next = torch.matmul(w_up, w_centered)
+        dz_next = torch.matmul(up_lin.weight.detach().float(), w_centered.to(device=w_dev, dtype=torch.float32)).cpu()
         # Exact derivative of Gaussian Error Linear Unit: Phi(z) + z * phi(z).
         phi = torch.exp(-0.5 * z_next.pow(2)) / np.sqrt(2.0 * np.pi)
         cdf = 0.5 * (1.0 + torch.erf(z_next / np.sqrt(2.0)))

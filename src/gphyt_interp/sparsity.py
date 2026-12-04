@@ -15,6 +15,7 @@ Global context:
 
 from __future__ import annotations
 
+import gc
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
@@ -36,7 +37,7 @@ def estimate_discovery_neuron_baselines(
     device: torch.device,
     dtype: torch.dtype,
     quantiles: Sequence[float] = (0.01, 0.03, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.97, 0.99),
-    max_tokens_for_quantiles: int = 8192,
+    max_tokens_for_quantiles: int = 2048,
 ) -> Dict[int, Dict[str, torch.Tensor]]:
     """Compute per-neuron Discovery means, stds, and percentile thresholds without test leakage.
 
@@ -184,18 +185,47 @@ def run_sparsity_and_privileged_basis_suite(
 
     # 1. Intact baseline on held-out test trajectories.
     intact = evaluate_model_on_windows(model, test_windows, device, dtype, hook_setup_fn=None, rollout_steps=rollout_steps)
+    print(f"  [sparsity r={rollout_steps}] intact NMSE={intact['nmse_ci']['mean']:.5f} across {intact['n_trajectories']} trajs ({intact['n_windows']} wins)", flush=True)
 
-    # Precompute PCA basis once per layer on CPU if requested.
-    pca_bases: Dict[int, torch.Tensor] = {}
+    # 2. Evaluate PCA-Top-K first (if requested), pinning `pca_bases` on `device` in `dtype` (~1.56 GB
+    # for XL bf16) during the sweep to eliminate 300+ GB of PCIe transfers, then freeing immediately.
+    pca_res_by_frac: Dict[float, Optional[Dict[str, Any]]] = {float(f): None for f in k_fractions}
     if include_pca:
+        pca_bases: Dict[int, torch.Tensor] = {}
         for l in layers:
-            pca_bases[l] = compute_pca_basis(disc_stats[l]["sample_matrix"], disc_stats[l]["mean"])
+            pca_bases[l] = compute_pca_basis(disc_stats[l]["sample_matrix"], disc_stats[l]["mean"]).to(device=device, dtype=dtype)
+            del disc_stats[l]["sample_matrix"]
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        for frac in k_fractions:
+            k = max(1, int(round(d_mlp * frac)))
 
-    # Pre-evaluate Haar-random orthogonal Q-Top-K across all `k_fractions` ONE seed at a time
-    # so each layer's QR matrix is generated once per seed (instead of once per k_fraction * seed).
+            def _pca_setup(hm: GPhyTNeuronHookManager, _k=k):
+                for l in layers:
+                    base = disc_stats[l]["mean"] if use_mean_baseline else None
+                    hm.intervene_rotated_topk(l, _k, basis_q=pca_bases[l], baseline=base)
+
+            pca_res_by_frac[float(frac)] = evaluate_model_on_windows(
+                model, test_windows, device, dtype, _pca_setup, rollout_steps=rollout_steps
+            )
+        del pca_bases
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(f"  [sparsity r={rollout_steps}] PCA basis sweep complete.", flush=True)
+    else:
+        for l in layers:
+            disc_stats[l].pop("sample_matrix", None)
+        gc.collect()
+
+    # 3. Evaluate Haar-random orthogonal Q-Top-K across all `k_fractions` ONE seed at a time,
+    # pinned directly on `device` in `dtype` (~1.56 GB for XL bf16) for zero PCIe overhead.
     orth_traj_by_frac: Dict[float, List[List[float]]] = {float(f): [] for f in k_fractions}
-    for s in orth_seeds:
-        q_per_layer = {l: random_orthogonal_matrix(d_mlp, seed=s + 31 * l, device=torch.device("cpu")) for l in layers}
+    for si, s in enumerate(orth_seeds):
+        q_per_layer = {
+            l: random_orthogonal_matrix(d_mlp, seed=s + 31 * l, device=device, dtype=dtype)
+            for l in layers
+        }
         for frac in k_fractions:
             k = max(1, int(round(d_mlp * frac)))
 
@@ -207,6 +237,10 @@ def run_sparsity_and_privileged_basis_suite(
             res_q = evaluate_model_on_windows(model, test_windows, device, dtype, _orth_setup, rollout_steps=rollout_steps)
             orth_traj_by_frac[float(frac)].append(res_q["traj_nmse"])
         del q_per_layer
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        print(f"  [sparsity r={rollout_steps}] Orth-Q seed {si + 1}/{len(orth_seeds)} complete.", flush=True)
 
     topk_results: List[Dict[str, Any]] = []
     raw_p_vs_rand: List[float] = []
@@ -239,16 +273,7 @@ def run_sparsity_and_privileged_basis_suite(
         res_rand = evaluate_model_on_windows(model, test_windows, device, dtype, _rand_setup, rollout_steps=rollout_steps)
 
         orth_mean_traj = np.mean(np.asarray(orth_traj_by_frac[float(frac)]), axis=0).tolist()
-
-        # PCA-Top-K control
-        res_pca = None
-        if include_pca:
-            def _pca_setup(hm: GPhyTNeuronHookManager, _k=k):
-                for l in layers:
-                    base = disc_stats[l]["mean"] if use_mean_baseline else None
-                    hm.intervene_rotated_topk(l, _k, basis_q=pca_bases[l], baseline=base)
-
-            res_pca = evaluate_model_on_windows(model, test_windows, device, dtype, _pca_setup, rollout_steps=rollout_steps)
+        res_pca = pca_res_by_frac[float(frac)]
 
         # Statistical tests (native vs random-K, native vs random-orthogonal).
         stat_vs_rand = paired_wilcoxon_and_effect(res_rand["traj_nmse"], res_native["traj_nmse"], alternative="greater")

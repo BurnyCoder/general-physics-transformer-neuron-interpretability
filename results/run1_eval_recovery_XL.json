@@ -1,0 +1,2801 @@
+{
+  "variant": "XL",
+  "layers": {
+    "L6": {
+      "layer": 6,
+      "intact_mse_mean": 0.07751710555170159,
+      "native_units": [
+        {
+          "unit_id": 371,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5795727142870152,
+          "ablation_damage_mse": 1.1882886042258178e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.46224639553180435
+        },
+        {
+          "unit_id": 4351,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7344359071442264,
+          "ablation_damage_mse": 0.00018751334141597908,
+          "simulation_recovery": 1.1328078122199543,
+          "r2_test": 0.40148210644037674
+        },
+        {
+          "unit_id": 1019,
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7522397865301431,
+          "ablation_damage_mse": 3.266279642843983e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.6150672932298412
+        },
+        {
+          "unit_id": 831,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9123933284813011,
+          "ablation_damage_mse": -2.774405731997831e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3978454936910757
+        },
+        {
+          "unit_id": 3315,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8876912653432638,
+          "ablation_damage_mse": -2.1947849859316193e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4293563676485893
+        },
+        {
+          "unit_id": 1814,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8062958471235454,
+          "ablation_damage_mse": 0.00010820819522905367,
+          "simulation_recovery": -0.1074798822815936,
+          "r2_test": 0.3497427056692807
+        },
+        {
+          "unit_id": 2826,
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7617952187640957,
+          "ablation_damage_mse": -6.885633047204465e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.544642559675131
+        },
+        {
+          "unit_id": 1084,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7732623286617195,
+          "ablation_damage_mse": 2.3903978103589907e-05,
+          "simulation_recovery": -0.3466660569500524,
+          "r2_test": 0.3949558366777324
+        },
+        {
+          "unit_id": 1588,
+          "rule_features": [
+            "buoyancy_flux",
+            "density"
+          ],
+          "detection_auroc": 0.8633305479699871,
+          "ablation_damage_mse": 3.559887409210205e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.5383391095620178
+        },
+        {
+          "unit_id": 4153,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9728134865739739,
+          "ablation_damage_mse": 1.2071106993971625e-06,
+          "simulation_recovery": 0.29882279457871824,
+          "r2_test": 0.3309811967133234
+        },
+        {
+          "unit_id": 1768,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9914255956809148,
+          "ablation_damage_mse": -2.151044702713989e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3902623673964166
+        },
+        {
+          "unit_id": 188,
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.8329399208055123,
+          "ablation_damage_mse": 0.0001484328925016598,
+          "simulation_recovery": 0.9331665244657877,
+          "r2_test": 0.5767934062821101
+        },
+        {
+          "unit_id": 2176,
+          "rule_features": [
+            "vel_x",
+            "speed"
+          ],
+          "detection_auroc": 0.9981568996748656,
+          "ablation_damage_mse": -7.558967126897187e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.400700558169682
+        },
+        {
+          "unit_id": 4000,
+          "rule_features": [
+            "buoyancy_flux",
+            "density"
+          ],
+          "detection_auroc": 0.9625616822429903,
+          "ablation_damage_mse": 0.00016758497804403305,
+          "simulation_recovery": 0.8726068810678937,
+          "r2_test": 0.6106661924328642
+        },
+        {
+          "unit_id": 3736,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8479483879150482,
+          "ablation_damage_mse": -0.00019474516966511146,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.44235585646271136
+        },
+        {
+          "unit_id": 5017,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.781206761861309,
+          "ablation_damage_mse": 3.123922965642123e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.3094581063385242
+        },
+        {
+          "unit_id": 422,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8969414051596512,
+          "ablation_damage_mse": 9.683327516540885e-05,
+          "simulation_recovery": 0.472350793438019,
+          "r2_test": 0.35784920229848116
+        },
+        {
+          "unit_id": 444,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8414332390053179,
+          "ablation_damage_mse": -2.553329181864683e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3440037868564605
+        },
+        {
+          "unit_id": 1638,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.9723443499105514,
+          "ablation_damage_mse": -5.358011731004808e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4060627972606714
+        },
+        {
+          "unit_id": 3835,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9673478031306151,
+          "ablation_damage_mse": 3.883616818711744e-05,
+          "simulation_recovery": 0.09241170634703408,
+          "r2_test": 0.42774636784454867
+        },
+        {
+          "unit_id": 3949,
+          "rule_features": [
+            "vel_y",
+            "grad_density"
+          ],
+          "detection_auroc": 0.947920810300793,
+          "ablation_damage_mse": -6.91395816829754e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.20154054764287488
+        },
+        {
+          "unit_id": 3669,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.5612178443004532,
+          "ablation_damage_mse": -3.0448262123172753e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.14635183938395813
+        },
+        {
+          "unit_id": 1031,
+          "rule_features": [
+            "grad_pressure",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8233370558002481,
+          "ablation_damage_mse": 1.9004650766873965e-05,
+          "simulation_recovery": 0.47678574406779495,
+          "r2_test": 0.06265293112000458
+        },
+        {
+          "unit_id": 4986,
+          "rule_features": [
+            "temporal_rate",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.35078872968201735,
+          "ablation_damage_mse": -4.689746481290058e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.08486137503829716
+        },
+        {
+          "unit_id": 4299,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8064476045006526,
+          "ablation_damage_mse": 1.7348153050988913e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.05227886589882602
+        },
+        {
+          "unit_id": 3893,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.5609923383834424,
+          "ablation_damage_mse": -1.7564501831657253e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.1627620003629041
+        },
+        {
+          "unit_id": 657,
+          "rule_features": [
+            "vel_x",
+            "speed"
+          ],
+          "detection_auroc": 0.9353916712561501,
+          "ablation_damage_mse": -0.00010032241561930277,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3007954053521539
+        },
+        {
+          "unit_id": 457,
+          "rule_features": [
+            "pressure",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.9357810234017768,
+          "ablation_damage_mse": 0.00011127901763074988,
+          "simulation_recovery": -0.26046793582444566,
+          "r2_test": 0.16264758668481394
+        },
+        {
+          "unit_id": 3341,
+          "rule_features": [
+            "vel_y",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9044901411123959,
+          "ablation_damage_mse": -1.8492490880817058e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.22452138534519883
+        },
+        {
+          "unit_id": 2627,
+          "rule_features": [
+            "abs_vorticity",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.5491957366315517,
+          "ablation_damage_mse": -9.19866956792248e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.13099186666987905
+        },
+        {
+          "unit_id": 2213,
+          "rule_features": [
+            "density",
+            "vel_y"
+          ],
+          "detection_auroc": 0.6865446097732647,
+          "ablation_damage_mse": 1.8839011318050325e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.10516437565291248
+        },
+        {
+          "unit_id": 440,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8110993276887551,
+          "ablation_damage_mse": -2.301306193430719e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.07591324760919449
+        },
+        {
+          "unit_id": 2308,
+          "rule_features": [
+            "vel_y",
+            "vel_x"
+          ],
+          "detection_auroc": 0.740713144688407,
+          "ablation_damage_mse": 1.4484091082067607e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.19633056359708456
+        },
+        {
+          "unit_id": 4385,
+          "rule_features": [
+            "abs_divergence",
+            "compression"
+          ],
+          "detection_auroc": 0.646670817015728,
+          "ablation_damage_mse": 5.4066819870968175e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": -0.002937395536469989
+        },
+        {
+          "unit_id": 483,
+          "rule_features": [
+            "vel_y",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6854991583808729,
+          "ablation_damage_mse": -9.586652396365025e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.10226166166858097
+        },
+        {
+          "unit_id": 3762,
+          "rule_features": [
+            "enstrophy",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.5777459844507159,
+          "ablation_damage_mse": -0.0001062608789652586,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.04679411199852368
+        },
+        {
+          "unit_id": 4022,
+          "rule_features": [
+            "grad_pressure",
+            "compression"
+          ],
+          "detection_auroc": 0.8001504203126327,
+          "ablation_damage_mse": -4.061345498485025e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.008540101107312958
+        },
+        {
+          "unit_id": 2243,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6428285428281547,
+          "ablation_damage_mse": -4.585815690916206e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.16858765816839194
+        },
+        {
+          "unit_id": 3562,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.38944324267368363,
+          "ablation_damage_mse": -3.618783375713974e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.23242930460171518
+        },
+        {
+          "unit_id": 2692,
+          "rule_features": [
+            "buoyancy_flux",
+            "pressure"
+          ],
+          "detection_auroc": 0.7311096906012104,
+          "ablation_damage_mse": -4.748208448290825e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3020944485021285
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "rule_features": [
+            "temporal_rate",
+            "compression"
+          ],
+          "detection_auroc": 0.3157229564073874,
+          "ablation_damage_mse": 0.0001624206071255685,
+          "simulation_recovery": 0.9480547748360205,
+          "r2_test": 0.022587867622751667
+        },
+        {
+          "unit_id": 1,
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7322820270979377,
+          "ablation_damage_mse": 8.684621730026265e-05,
+          "simulation_recovery": 0.4772799951097738,
+          "r2_test": 0.16868313514934796
+        },
+        {
+          "unit_id": 2,
+          "rule_features": [
+            "speed",
+            "vel_x"
+          ],
+          "detection_auroc": 0.40118153261848094,
+          "ablation_damage_mse": -4.774972694576718e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.00010266222468169328
+        },
+        {
+          "unit_id": 3,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.9057362683984056,
+          "ablation_damage_mse": 0.00022376337028617854,
+          "simulation_recovery": 0.6293123337356311,
+          "r2_test": 0.06474970647350953
+        },
+        {
+          "unit_id": 4,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.44646759038061307,
+          "ablation_damage_mse": -9.83591935437289e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.18544591769588514
+        },
+        {
+          "unit_id": 5,
+          "rule_features": [
+            "vel_y",
+            "vel_x"
+          ],
+          "detection_auroc": 0.7016028735772106,
+          "ablation_damage_mse": 4.8185941636802454e-05,
+          "simulation_recovery": 1.0237430479946203,
+          "r2_test": 0.1421056725011023
+        },
+        {
+          "unit_id": 6,
+          "rule_features": [
+            "buoyancy_flux",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.5565616180620885,
+          "ablation_damage_mse": 7.154809574672072e-05,
+          "simulation_recovery": 0.49004143829875746,
+          "r2_test": 0.18783959698381347
+        },
+        {
+          "unit_id": 7,
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.5422414818771476,
+          "ablation_damage_mse": -0.00012211996499900124,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.175570488455833
+        },
+        {
+          "unit_id": 8,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.552719482154966,
+          "ablation_damage_mse": 0.00012771524325216888,
+          "simulation_recovery": 1.3877401430143246,
+          "r2_test": 0.1148812757911476
+        },
+        {
+          "unit_id": 9,
+          "rule_features": [
+            "vel_y",
+            "pressure"
+          ],
+          "detection_auroc": 0.7555487554888924,
+          "ablation_damage_mse": 8.617236744612455e-05,
+          "simulation_recovery": -0.5081777575814121,
+          "r2_test": 0.18579591184575295
+        },
+        {
+          "unit_id": 10,
+          "rule_features": [
+            "pressure",
+            "vorticity"
+          ],
+          "detection_auroc": 0.6475207123117354,
+          "ablation_damage_mse": 1.94653533753808e-05,
+          "simulation_recovery": 1.1926268325070049,
+          "r2_test": 0.05284215898789224
+        },
+        {
+          "unit_id": 11,
+          "rule_features": [
+            "buoyancy_flux",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.650170860576378,
+          "ablation_damage_mse": -3.359707170602633e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.07663885227835066
+        },
+        {
+          "unit_id": 12,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.6740963056295067,
+          "ablation_damage_mse": 1.4630763871537056e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.06872875254717747
+        },
+        {
+          "unit_id": 13,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.5446114427214596,
+          "ablation_damage_mse": -6.026361927524704e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.01383855626898689
+        },
+        {
+          "unit_id": 14,
+          "rule_features": [
+            "shear_strain",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.5537080390427919,
+          "ablation_damage_mse": 3.0233423785830382e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.03924560592805515
+        },
+        {
+          "unit_id": 15,
+          "rule_features": [
+            "vorticity",
+            "coord_y"
+          ],
+          "detection_auroc": 0.5440357790675988,
+          "ablation_damage_mse": -0.0001531432499177754,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.029793108690753467
+        },
+        {
+          "unit_id": 16,
+          "rule_features": [
+            "pressure",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8677132202574281,
+          "ablation_damage_mse": -0.00020039785476910765,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.18944696791015536
+        },
+        {
+          "unit_id": 17,
+          "rule_features": [
+            "abs_vorticity",
+            "pressure"
+          ],
+          "detection_auroc": 0.8775574471126985,
+          "ablation_damage_mse": 1.2112606782466173e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.2946378914341319
+        },
+        {
+          "unit_id": 18,
+          "rule_features": [
+            "temporal_rate",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.15811643705722733,
+          "ablation_damage_mse": -2.9648334134435572e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.03769477433263613
+        },
+        {
+          "unit_id": 19,
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.5656744920292262,
+          "ablation_damage_mse": 4.963431547366781e-05,
+          "simulation_recovery": -0.3311857253373876,
+          "r2_test": 0.11731560931523732
+        },
+        {
+          "unit_id": 20,
+          "rule_features": [
+            "pressure",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.20966162597098958,
+          "ablation_damage_mse": -0.00011284847789738706,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.0324176245694171
+        },
+        {
+          "unit_id": 21,
+          "rule_features": [
+            "vertical_strat",
+            "vel_y"
+          ],
+          "detection_auroc": 0.8340763721080661,
+          "ablation_damage_mse": -7.4629702794482e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.17959119732784323
+        },
+        {
+          "unit_id": 22,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9308564217748143,
+          "ablation_damage_mse": 0.00010668246022760286,
+          "simulation_recovery": 0.2229989255925127,
+          "r2_test": 0.23361419344098522
+        },
+        {
+          "unit_id": 23,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.6585243609361338,
+          "ablation_damage_mse": 8.087663445621729e-05,
+          "simulation_recovery": 0.3895922847169743,
+          "r2_test": 0.04560920567464799
+        },
+        {
+          "unit_id": 24,
+          "rule_features": [
+            "pressure",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.6838109731406798,
+          "ablation_damage_mse": 3.32425306623918e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.03888042373635847
+        },
+        {
+          "unit_id": 25,
+          "rule_features": [
+            "density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6457943536464922,
+          "ablation_damage_mse": 7.145906295136228e-05,
+          "simulation_recovery": -0.9113968373119303,
+          "r2_test": 0.08683353522797743
+        },
+        {
+          "unit_id": 26,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.4171163457187419,
+          "ablation_damage_mse": 1.2193585121167416e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": -0.06975557157758039
+        },
+        {
+          "unit_id": 27,
+          "rule_features": [
+            "pressure",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6278967525432235,
+          "ablation_damage_mse": 4.197259545435372e-05,
+          "simulation_recovery": 0.920877152854357,
+          "r2_test": -0.026922835413596635
+        },
+        {
+          "unit_id": 28,
+          "rule_features": [
+            "vertical_strat",
+            "pressure"
+          ],
+          "detection_auroc": 0.5778689012896044,
+          "ablation_damage_mse": 6.681174158984504e-05,
+          "simulation_recovery": 0.7533578814950651,
+          "r2_test": 0.1043863481383338
+        },
+        {
+          "unit_id": 29,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7789013481492677,
+          "ablation_damage_mse": 0.00017193489804867568,
+          "simulation_recovery": 0.6772319542886375,
+          "r2_test": 0.200983051235316
+        },
+        {
+          "unit_id": 30,
+          "rule_features": [
+            "temporal_rate",
+            "grad_density"
+          ],
+          "detection_auroc": 0.21219277341368653,
+          "ablation_damage_mse": -9.624648055250873e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.06485541212034884
+        },
+        {
+          "unit_id": 31,
+          "rule_features": [
+            "abs_divergence",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7153595838420986,
+          "ablation_damage_mse": -4.199383158720593e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.038429891911125114
+        },
+        {
+          "unit_id": 32,
+          "rule_features": [
+            "buoyancy_flux",
+            "density"
+          ],
+          "detection_auroc": 0.6967492199280834,
+          "ablation_damage_mse": 6.868864818443399e-05,
+          "simulation_recovery": -0.6511989267698346,
+          "r2_test": 0.17172517240076934
+        },
+        {
+          "unit_id": 33,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.7569704788917924,
+          "ablation_damage_mse": 9.141473697127367e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.1776652772396229
+        },
+        {
+          "unit_id": 34,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9501377274436599,
+          "ablation_damage_mse": 9.601085912436247e-05,
+          "simulation_recovery": 0.5080808558468438,
+          "r2_test": 0.2001492785341643
+        },
+        {
+          "unit_id": 35,
+          "rule_features": [
+            "temporal_rate",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.2848995717902581,
+          "ablation_damage_mse": 6.594136357307434e-05,
+          "simulation_recovery": 0.1955954112761991,
+          "r2_test": -0.07090061051753915
+        },
+        {
+          "unit_id": 36,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.862143601348845,
+          "ablation_damage_mse": 4.436442395672202e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.21048565487855464
+        },
+        {
+          "unit_id": 37,
+          "rule_features": [
+            "density",
+            "vel_y"
+          ],
+          "detection_auroc": 0.7757039982144514,
+          "ablation_damage_mse": -7.95657674643735e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.14757914121351468
+        },
+        {
+          "unit_id": 38,
+          "rule_features": [
+            "speed",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6942707636082925,
+          "ablation_damage_mse": 8.043608750085696e-05,
+          "simulation_recovery": 0.4499881903537233,
+          "r2_test": 0.058447738835357255
+        },
+        {
+          "unit_id": 39,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.696794105670269,
+          "ablation_damage_mse": 9.186285296891583e-05,
+          "simulation_recovery": 0.19737664569148186,
+          "r2_test": 0.22231936149882892
+        }
+      ],
+      "summary": {
+        "native_auroc_ci": {
+          "mean": 0.7805876092512238,
+          "ci_low": 0.7286509780067789,
+          "ci_high": 0.8290507554867212,
+          "std": 0.16179456899341718,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.6250749650324657,
+          "ci_low": 0.5633390475369326,
+          "ci_high": 0.6853200904580257,
+          "std": 0.2005628901797902,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.20160845952822778,
+          "ci_low": 0.008763490071611623,
+          "ci_high": 0.40460484504238403,
+          "std": 0.6462416980993351,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": 0.15154846551528406,
+          "ci_low": -0.060411900848333366,
+          "ci_high": 0.3631686434223013,
+          "std": 0.6975512586292099,
+          "n": 40
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 647.0,
+          "p_value": 0.0005243565419732477,
+          "cohens_d": 0.5741174813726415,
+          "rank_biserial": 0.5780487804878048,
+          "n": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 297.0,
+          "p_value": 0.3840120393854556,
+          "cohens_d": 0.052911625184727314,
+          "rank_biserial": 0.058823529411764705,
+          "n": 40
+        }
+      }
+    },
+    "L16": {
+      "layer": 16,
+      "intact_mse_mean": 0.07751710555170159,
+      "native_units": [
+        {
+          "unit_id": 1494,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9433301467828153,
+          "ablation_damage_mse": 1.93573362139432e-06,
+          "simulation_recovery": 1.0861436669626103,
+          "r2_test": 0.5867064572367064
+        },
+        {
+          "unit_id": 3110,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8811926748992052,
+          "ablation_damage_mse": -1.5288221675291425e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.612479004779909
+        },
+        {
+          "unit_id": 1511,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6736485755980446,
+          "ablation_damage_mse": -2.3279451511371008e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.49659227040107023
+        },
+        {
+          "unit_id": 1084,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8777296324718709,
+          "ablation_damage_mse": 8.88414797373116e-05,
+          "simulation_recovery": 0.36757797527984615,
+          "r2_test": 0.5526647346309275
+        },
+        {
+          "unit_id": 3252,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6958787229909128,
+          "ablation_damage_mse": 1.88959272691136e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.46553635845123387
+        },
+        {
+          "unit_id": 3017,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7749310023075432,
+          "ablation_damage_mse": -1.3956599445918982e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4154103839452583
+        },
+        {
+          "unit_id": 2016,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.9386719701274454,
+          "ablation_damage_mse": 4.77079302072525e-05,
+          "simulation_recovery": -0.9310896810213564,
+          "r2_test": 0.6353936954998218
+        },
+        {
+          "unit_id": 5097,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6038746850608008,
+          "ablation_damage_mse": 7.17945215455984e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.488259340643869
+        },
+        {
+          "unit_id": 2076,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.7601924623850473,
+          "ablation_damage_mse": 7.268870831467211e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.48886941603928136
+        },
+        {
+          "unit_id": 4779,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.5315775082438212,
+          "ablation_damage_mse": 7.490688813049928e-05,
+          "simulation_recovery": 0.66860255068921,
+          "r2_test": 0.5232381440472622
+        },
+        {
+          "unit_id": 2855,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9186162772450135,
+          "ablation_damage_mse": -4.5681794290430844e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4696380827746022
+        },
+        {
+          "unit_id": 4518,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9258616469259895,
+          "ablation_damage_mse": 9.588097236701287e-05,
+          "simulation_recovery": -0.14326324480438873,
+          "r2_test": 0.5501946617151028
+        },
+        {
+          "unit_id": 2435,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.8299734589119998,
+          "ablation_damage_mse": 8.111914576147683e-05,
+          "simulation_recovery": 0.3597786632986904,
+          "r2_test": 0.446070323678609
+        },
+        {
+          "unit_id": 3050,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9707889215396475,
+          "ablation_damage_mse": 1.1318341194055392e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.394509440300052
+        },
+        {
+          "unit_id": 3632,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.655300513859578,
+          "ablation_damage_mse": 2.616122890231054e-05,
+          "simulation_recovery": 0.9341423486944138,
+          "r2_test": 0.3425911615604199
+        },
+        {
+          "unit_id": 1547,
+          "rule_features": [
+            "high_freq_energy",
+            "enstrophy"
+          ],
+          "detection_auroc": 0.7442331991597423,
+          "ablation_damage_mse": 5.733396744744823e-05,
+          "simulation_recovery": 1.2569314413945616,
+          "r2_test": 0.33174588973159336
+        },
+        {
+          "unit_id": 5,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6387852702056432,
+          "ablation_damage_mse": 5.819838906973018e-05,
+          "simulation_recovery": 1.1194304946746556,
+          "r2_test": 0.43973080796384756
+        },
+        {
+          "unit_id": 788,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9175443860175493,
+          "ablation_damage_mse": -4.1791999024098914e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.419393815717378
+        },
+        {
+          "unit_id": 4223,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5274319254871075,
+          "ablation_damage_mse": 1.2273818015273719e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.33010659167704526
+        },
+        {
+          "unit_id": 1307,
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.9644430450620679,
+          "ablation_damage_mse": 2.5185331651300658e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.5877098847972075
+        },
+        {
+          "unit_id": 3465,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7038619047516742,
+          "ablation_damage_mse": 6.379284604918212e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": -0.08862224565933552
+        },
+        {
+          "unit_id": 3869,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.628049875241818,
+          "ablation_damage_mse": -1.2166395890744752e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.10972980254621656
+        },
+        {
+          "unit_id": 346,
+          "rule_features": [
+            "temporal_rate",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.7812099755707713,
+          "ablation_damage_mse": -1.2940710661268895e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.04164243569986237
+        },
+        {
+          "unit_id": 4563,
+          "rule_features": [
+            "temporal_rate",
+            "pressure"
+          ],
+          "detection_auroc": 0.8603875260654623,
+          "ablation_damage_mse": 0.00010220663000382046,
+          "simulation_recovery": 0.9243222831129742,
+          "r2_test": 0.0771442305918022
+        },
+        {
+          "unit_id": 2386,
+          "rule_features": [
+            "vel_y",
+            "vel_x"
+          ],
+          "detection_auroc": 0.8403814827009648,
+          "ablation_damage_mse": 9.268302531495465e-05,
+          "simulation_recovery": 1.3482569612012192,
+          "r2_test": 0.3002429797351466
+        },
+        {
+          "unit_id": 3978,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7104100743496974,
+          "ablation_damage_mse": 2.8441575068427483e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.16544117298107142
+        },
+        {
+          "unit_id": 3576,
+          "rule_features": [
+            "speed",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8215875566540741,
+          "ablation_damage_mse": 9.742268957779743e-05,
+          "simulation_recovery": 1.0294667868090126,
+          "r2_test": 0.0919899570198589
+        },
+        {
+          "unit_id": 841,
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.9817374136229022,
+          "ablation_damage_mse": 9.996082030738762e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.016149927909846262
+        },
+        {
+          "unit_id": 2276,
+          "rule_features": [
+            "buoyancy_flux",
+            "density"
+          ],
+          "detection_auroc": 0.647153088725113,
+          "ablation_damage_mse": 5.804118700325489e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.34632146860231816
+        },
+        {
+          "unit_id": 993,
+          "rule_features": [
+            "vel_x",
+            "density"
+          ],
+          "detection_auroc": 0.7833205335094826,
+          "ablation_damage_mse": 6.000686937568389e-06,
+          "simulation_recovery": 0.2803805394165829,
+          "r2_test": 0.21732663044984757
+        },
+        {
+          "unit_id": 3223,
+          "rule_features": [
+            "speed",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8467109040754502,
+          "ablation_damage_mse": -2.969328488688916e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.06562233831476527
+        },
+        {
+          "unit_id": 787,
+          "rule_features": [
+            "shock_index",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.530690864036066,
+          "ablation_damage_mse": 7.065324325594702e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": -0.21263789963731883
+        },
+        {
+          "unit_id": 3885,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.774759135784367,
+          "ablation_damage_mse": 8.535907545592636e-05,
+          "simulation_recovery": 0.5803825579018557,
+          "r2_test": 0.10067603823162974
+        },
+        {
+          "unit_id": 1809,
+          "rule_features": [
+            "grad_density",
+            "density"
+          ],
+          "detection_auroc": 0.7210571031811982,
+          "ablation_damage_mse": 0.00012920049994136207,
+          "simulation_recovery": 0.7503305071246807,
+          "r2_test": 0.08024404913370675
+        },
+        {
+          "unit_id": 224,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.4349227478074011,
+          "ablation_damage_mse": -3.106673716501973e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2388869360841901
+        },
+        {
+          "unit_id": 2546,
+          "rule_features": [
+            "high_freq_energy",
+            "vel_x"
+          ],
+          "detection_auroc": 0.3921386816385363,
+          "ablation_damage_mse": 4.0297685700352304e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": -0.008543585085301286
+        },
+        {
+          "unit_id": 4956,
+          "rule_features": [
+            "vel_x",
+            "speed"
+          ],
+          "detection_auroc": 0.7031838999918607,
+          "ablation_damage_mse": 3.500901118513866e-05,
+          "simulation_recovery": 0.3420306510189975,
+          "r2_test": 0.1273185928468401
+        },
+        {
+          "unit_id": 3807,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.9503600439413249,
+          "ablation_damage_mse": -3.650097642093897e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3151381623582261
+        },
+        {
+          "unit_id": 2796,
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.5618714432141447,
+          "ablation_damage_mse": 9.992640116252005e-06,
+          "simulation_recovery": 0.1079178492738343,
+          "r2_test": 0.03620673384858519
+        },
+        {
+          "unit_id": 1860,
+          "rule_features": [
+            "speed",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6132268410010073,
+          "ablation_damage_mse": 0.00010892486650959654,
+          "simulation_recovery": 0.0790594492329164,
+          "r2_test": -0.007548533412982339
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "rule_features": [
+            "buoyancy_flux",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.633480833349619,
+          "ablation_damage_mse": -8.135447853874211e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.23201091918851657
+        },
+        {
+          "unit_id": 1,
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.81629083494155,
+          "ablation_damage_mse": 6.231219572327973e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.09842852888914622
+        },
+        {
+          "unit_id": 2,
+          "rule_features": [
+            "pressure",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.8645028941763684,
+          "ablation_damage_mse": 5.183196049074468e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.09064113810107
+        },
+        {
+          "unit_id": 3,
+          "rule_features": [
+            "pressure",
+            "vel_y"
+          ],
+          "detection_auroc": 0.9421793042605713,
+          "ablation_damage_mse": -3.154154182993807e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.234696566927865
+        },
+        {
+          "unit_id": 4,
+          "rule_features": [
+            "buoyancy_flux",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.575314219234094,
+          "ablation_damage_mse": -9.422570656170137e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2013528745958696
+        },
+        {
+          "unit_id": 5,
+          "rule_features": [
+            "vertical_strat",
+            "speed"
+          ],
+          "detection_auroc": 0.6823796437899468,
+          "ablation_damage_mse": 7.489174140573596e-05,
+          "simulation_recovery": 0.04725112832739246,
+          "r2_test": 0.08905558967558835
+        },
+        {
+          "unit_id": 6,
+          "rule_features": [
+            "vel_y",
+            "pressure"
+          ],
+          "detection_auroc": 0.865115959455717,
+          "ablation_damage_mse": 0.0001589546573086409,
+          "simulation_recovery": -0.08835876013190039,
+          "r2_test": 0.10330005072171089
+        },
+        {
+          "unit_id": 7,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8466424557430352,
+          "ablation_damage_mse": 0.0001157775113824755,
+          "simulation_recovery": 0.6634731284022337,
+          "r2_test": 0.1444156697477429
+        },
+        {
+          "unit_id": 8,
+          "rule_features": [
+            "speed",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.722703118491642,
+          "ablation_damage_mse": 7.477768212993396e-05,
+          "simulation_recovery": 0.23825565641324137,
+          "r2_test": 0.2792013547168274
+        },
+        {
+          "unit_id": 9,
+          "rule_features": [
+            "vertical_strat",
+            "speed"
+          ],
+          "detection_auroc": 0.6679364215615413,
+          "ablation_damage_mse": -2.4216486622208322e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.1019190519694182
+        },
+        {
+          "unit_id": 10,
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.594377192423769,
+          "ablation_damage_mse": 5.15179991111836e-05,
+          "simulation_recovery": 0.16926895967014088,
+          "r2_test": 0.09952348687602552
+        },
+        {
+          "unit_id": 11,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7000186879939618,
+          "ablation_damage_mse": 0.00014612313941597677,
+          "simulation_recovery": -0.3073034668550357,
+          "r2_test": 0.23141344573384326
+        },
+        {
+          "unit_id": 12,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.8362468344840659,
+          "ablation_damage_mse": 8.719534753254266e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.3978733512955377
+        },
+        {
+          "unit_id": 13,
+          "rule_features": [
+            "shear_strain",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.38592630640774045,
+          "ablation_damage_mse": 7.02572577324645e-05,
+          "simulation_recovery": -0.7694861386326312,
+          "r2_test": 0.0498941901220491
+        },
+        {
+          "unit_id": 14,
+          "rule_features": [
+            "pressure",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8482860986154144,
+          "ablation_damage_mse": 5.104975662106881e-05,
+          "simulation_recovery": -0.8060088971275704,
+          "r2_test": 0.08442890341345799
+        },
+        {
+          "unit_id": 15,
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9596618196965675,
+          "ablation_damage_mse": 4.789209754108015e-05,
+          "simulation_recovery": 0.04859702426756356,
+          "r2_test": 0.4338303424504947
+        },
+        {
+          "unit_id": 16,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.8445130010292845,
+          "ablation_damage_mse": 5.7434670452494174e-05,
+          "simulation_recovery": -0.17550909826127242,
+          "r2_test": 0.1573557522196224
+        },
+        {
+          "unit_id": 17,
+          "rule_features": [
+            "speed",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5782683934502049,
+          "ablation_damage_mse": 0.00011939393004922749,
+          "simulation_recovery": 0.561114481500509,
+          "r2_test": 0.10476457146200213
+        },
+        {
+          "unit_id": 18,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.9914584966954184,
+          "ablation_damage_mse": 4.133034963160753e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.2509006624373302
+        },
+        {
+          "unit_id": 19,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.5598273607816654,
+          "ablation_damage_mse": 3.5381322504690615e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.15638228024472545
+        },
+        {
+          "unit_id": 20,
+          "rule_features": [
+            "pressure",
+            "speed"
+          ],
+          "detection_auroc": 0.9757401085679109,
+          "ablation_damage_mse": 0.00012552412704280869,
+          "simulation_recovery": 1.0458565979822638,
+          "r2_test": 0.11073210400419187
+        },
+        {
+          "unit_id": 21,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9160631846335829,
+          "ablation_damage_mse": 5.10147656314075e-05,
+          "simulation_recovery": 0.3942130947586051,
+          "r2_test": 0.06530354411711059
+        },
+        {
+          "unit_id": 22,
+          "rule_features": [
+            "temporal_rate",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5955495195984787,
+          "ablation_damage_mse": 0.00014690473335576826,
+          "simulation_recovery": 1.0423137915644918,
+          "r2_test": -0.009075476188375564
+        },
+        {
+          "unit_id": 23,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9571943112521784,
+          "ablation_damage_mse": 4.3369321588215826e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.16438695058007424
+        },
+        {
+          "unit_id": 24,
+          "rule_features": [
+            "vel_y",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.7060173702805891,
+          "ablation_damage_mse": 2.6909942334896186e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.22836850634442285
+        },
+        {
+          "unit_id": 25,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7620111504067012,
+          "ablation_damage_mse": 2.405806856131676e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.14776978360547344
+        },
+        {
+          "unit_id": 26,
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.805565469240858,
+          "ablation_damage_mse": -6.226214463822544e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3761203644722606
+        },
+        {
+          "unit_id": 27,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6025382487489785,
+          "ablation_damage_mse": 0.00012327733929851092,
+          "simulation_recovery": 0.17106632358814206,
+          "r2_test": 0.19868230350283766
+        },
+        {
+          "unit_id": 28,
+          "rule_features": [
+            "pressure",
+            "vel_y"
+          ],
+          "detection_auroc": 0.8367820846788837,
+          "ablation_damage_mse": 5.043603539434116e-05,
+          "simulation_recovery": -0.5505734024573286,
+          "r2_test": 0.11540818511351458
+        },
+        {
+          "unit_id": 29,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9493204951415777,
+          "ablation_damage_mse": 0.00016330549442500342,
+          "simulation_recovery": 0.10224244998601831,
+          "r2_test": 0.08772648075591905
+        },
+        {
+          "unit_id": 30,
+          "rule_features": [
+            "vel_y",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.7341638416502533,
+          "ablation_damage_mse": 0.00015312337905015738,
+          "simulation_recovery": 1.0275459170759569,
+          "r2_test": 0.20380828361789494
+        },
+        {
+          "unit_id": 31,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.44406873459848195,
+          "ablation_damage_mse": -9.058327066213678e-07,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.04680835529076921
+        },
+        {
+          "unit_id": 32,
+          "rule_features": [
+            "vel_x",
+            "speed"
+          ],
+          "detection_auroc": 0.824407812530019,
+          "ablation_damage_mse": 9.955263703886885e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.14239052577951317
+        },
+        {
+          "unit_id": 33,
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6968540556918935,
+          "ablation_damage_mse": 9.513454449461278e-05,
+          "simulation_recovery": -0.1248149478987763,
+          "r2_test": 0.21040438506246006
+        },
+        {
+          "unit_id": 34,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.6068679537065164,
+          "ablation_damage_mse": 2.8450759600673337e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.15844954700142566
+        },
+        {
+          "unit_id": 35,
+          "rule_features": [
+            "grad_density",
+            "vel_x"
+          ],
+          "detection_auroc": 0.6418962357616671,
+          "ablation_damage_mse": 0.00012607065309566678,
+          "simulation_recovery": 0.9856115177460312,
+          "r2_test": 0.2005728685340894
+        },
+        {
+          "unit_id": 36,
+          "rule_features": [
+            "coord_t",
+            "vel_y"
+          ],
+          "detection_auroc": 0.8371993237633202,
+          "ablation_damage_mse": 7.695571321164607e-05,
+          "simulation_recovery": 0.13779170268304597,
+          "r2_test": 0.15881143224487082
+        },
+        {
+          "unit_id": 37,
+          "rule_features": [
+            "vel_y",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.709667960212287,
+          "ablation_damage_mse": -2.850224564099335e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.14793577206258535
+        },
+        {
+          "unit_id": 38,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5920194201471355,
+          "ablation_damage_mse": 7.459185053448891e-05,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.3219586662270636
+        },
+        {
+          "unit_id": 39,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7750498898266329,
+          "ablation_damage_mse": 9.371381969458525e-05,
+          "simulation_recovery": -0.9533186032608943,
+          "r2_test": 0.21554707412936647
+        }
+      ],
+      "summary": {
+        "native_auroc_ci": {
+          "mean": 0.751525678028629,
+          "ci_low": 0.7038051979076737,
+          "ci_high": 0.797443105655632,
+          "std": 0.15504361954224397,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.7471026761755031,
+          "ci_low": 0.6998097745872932,
+          "ci_high": 0.7917539308042397,
+          "std": 0.14976381916573744,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.0790100450065079,
+          "ci_low": -0.1690060814010833,
+          "ci_high": 0.32870411108232234,
+          "std": 0.8098744568549405,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": -0.07851928851649433,
+          "ci_low": -0.300243631308689,
+          "ci_high": 0.15123229945526462,
+          "std": 0.7359347979069735,
+          "n": 40
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 397.0,
+          "p_value": 0.5712088319178292,
+          "cohens_d": 0.019468439766567328,
+          "rank_biserial": -0.03170731707317073,
+          "n": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 386.5,
+          "p_value": 0.200273294414559,
+          "cohens_d": 0.13738831218145592,
+          "rank_biserial": 0.16066066066066065,
+          "n": 40
+        }
+      }
+    },
+    "L27": {
+      "layer": 27,
+      "intact_mse_mean": 0.07751710555170159,
+      "native_units": [
+        {
+          "unit_id": 2442,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6857039065696354,
+          "ablation_damage_mse": -2.247706788693904e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4700611468783199
+        },
+        {
+          "unit_id": 4894,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9740970269780878,
+          "ablation_damage_mse": 5.410620360635221e-06,
+          "simulation_recovery": -0.019840512082621733,
+          "r2_test": 0.4799569136678614
+        },
+        {
+          "unit_id": 4438,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7859866755767202,
+          "ablation_damage_mse": -1.4825159951215028e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.45190005184738247
+        },
+        {
+          "unit_id": 583,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9701055063527819,
+          "ablation_damage_mse": -1.0707444744184613e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.48355673287510037
+        },
+        {
+          "unit_id": 3341,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9036857098234613,
+          "ablation_damage_mse": -9.234208846464753e-07,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4274217069826023
+        },
+        {
+          "unit_id": 2415,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7017141521785097,
+          "ablation_damage_mse": -1.4216807926459296e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.5356671088170066
+        },
+        {
+          "unit_id": 3946,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9758006043480135,
+          "ablation_damage_mse": -2.422110378574871e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4619259223439378
+        },
+        {
+          "unit_id": 3251,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.8960466234078347,
+          "ablation_damage_mse": 2.4033943191170692e-05,
+          "simulation_recovery": 0.4172923225962703,
+          "r2_test": 0.5743245578426319
+        },
+        {
+          "unit_id": 1287,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.7743290548424737,
+          "ablation_damage_mse": 3.2926443964242935e-05,
+          "simulation_recovery": 0.9950925624743667,
+          "r2_test": 0.5269940369532028
+        },
+        {
+          "unit_id": 2492,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.8242605131860299,
+          "ablation_damage_mse": 1.3768207281827927e-05,
+          "simulation_recovery": 0.7383907734974803,
+          "r2_test": 0.5119912653507834
+        },
+        {
+          "unit_id": 1266,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7128527283893571,
+          "ablation_damage_mse": 2.4703011149540544e-05,
+          "simulation_recovery": 1.193363132651342,
+          "r2_test": 0.4290117456940594
+        },
+        {
+          "unit_id": 2435,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.869307179948742,
+          "ablation_damage_mse": -3.343071057315683e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4425860218480646
+        },
+        {
+          "unit_id": 215,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.727658371040724,
+          "ablation_damage_mse": 2.5278888642787933e-05,
+          "simulation_recovery": 0.46498176325387763,
+          "r2_test": 0.5219987525944629
+        },
+        {
+          "unit_id": 415,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9776085298759833,
+          "ablation_damage_mse": 2.165557589250966e-06,
+          "simulation_recovery": 1.4394527511588084,
+          "r2_test": 0.42195932784330137
+        },
+        {
+          "unit_id": 2374,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9760308125693744,
+          "ablation_damage_mse": -1.2713385331153404e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.40794813945739294
+        },
+        {
+          "unit_id": 3904,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6890468053341516,
+          "ablation_damage_mse": -7.6191026892047375e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.4012245057303552
+        },
+        {
+          "unit_id": 621,
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.9572809339866437,
+          "ablation_damage_mse": -4.202418494969606e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.380257413433601
+        },
+        {
+          "unit_id": 174,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5040981187575881,
+          "ablation_damage_mse": 4.734902177006006e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.49845862145057673
+        },
+        {
+          "unit_id": 3703,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.984643740977521,
+          "ablation_damage_mse": 8.871007594279945e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.3319478465135346
+        },
+        {
+          "unit_id": 3624,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6154364141276119,
+          "ablation_damage_mse": -2.8871534141217126e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.3877930655905887
+        },
+        {
+          "unit_id": 497,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.37172150277273464,
+          "ablation_damage_mse": -7.1539252530783415e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.20064000937053894
+        },
+        {
+          "unit_id": 1476,
+          "rule_features": [
+            "buoyancy_flux",
+            "speed"
+          ],
+          "detection_auroc": 0.5438544160997965,
+          "ablation_damage_mse": 1.4582183212041855e-06,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.15599262567756222
+        },
+        {
+          "unit_id": 3417,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8990298981267597,
+          "ablation_damage_mse": -3.0560995583073236e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.1682799357123892
+        },
+        {
+          "unit_id": 4117,
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9816652914855639,
+          "ablation_damage_mse": 2.350073759771476e-05,
+          "simulation_recovery": -0.31212707715176524,
+          "r2_test": 0.08060713216191018
+        },
+        {
+          "unit_id": 1981,
+          "rule_features": [
+            "buoyancy_flux",
+            "pressure"
+          ],
+          "detection_auroc": 0.8407665190273886,
+          "ablation_damage_mse": 4.908069968223572e-06,
+          "simulation_recovery": 0.9672675521821632,
+          "r2_test": 0.3825288446973124
+        },
+        {
+          "unit_id": 4596,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9626904925306022,
+          "ablation_damage_mse": 2.3176035028882325e-05,
+          "simulation_recovery": 1.0575275720578032,
+          "r2_test": 0.2847562658824446
+        },
+        {
+          "unit_id": 4253,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7799265210705771,
+          "ablation_damage_mse": -7.961454684846103e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.055864758107786905
+        },
+        {
+          "unit_id": 1226,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9137196615824559,
+          "ablation_damage_mse": 7.420749170705676e-07,
+          "simulation_recovery": 1.4108834199431317,
+          "r2_test": 0.21740082586136067
+        },
+        {
+          "unit_id": 3215,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.8752745993182223,
+          "ablation_damage_mse": -1.8061662558466196e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2592043343082293
+        },
+        {
+          "unit_id": 822,
+          "rule_features": [
+            "pressure",
+            "speed"
+          ],
+          "detection_auroc": 0.972811224489796,
+          "ablation_damage_mse": 1.8043191857941565e-05,
+          "simulation_recovery": 0.20605007659461344,
+          "r2_test": 0.14934777820876333
+        },
+        {
+          "unit_id": 3576,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.6540426893627846,
+          "ablation_damage_mse": 1.194450305774808e-05,
+          "simulation_recovery": 0.1676128749299481,
+          "r2_test": 0.031005323414261432
+        },
+        {
+          "unit_id": 1596,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8856446426794373,
+          "ablation_damage_mse": -4.6771601773798466e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.1091062789170818
+        },
+        {
+          "unit_id": 3926,
+          "rule_features": [
+            "vel_x",
+            "pressure"
+          ],
+          "detection_auroc": 0.5667502962958371,
+          "ablation_damage_mse": 1.9229216377425473e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.06483352233786788
+        },
+        {
+          "unit_id": 4255,
+          "rule_features": [
+            "pressure",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7185160493858794,
+          "ablation_damage_mse": 1.4934755654394394e-05,
+          "simulation_recovery": 0.7949065940967134,
+          "r2_test": 0.20694625822339252
+        },
+        {
+          "unit_id": 2880,
+          "rule_features": [
+            "shear_strain",
+            "speed"
+          ],
+          "detection_auroc": 0.9564169488984793,
+          "ablation_damage_mse": 3.1606729180566617e-06,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.061252834475536866
+        },
+        {
+          "unit_id": 3494,
+          "rule_features": [
+            "buoyancy_flux",
+            "pressure"
+          ],
+          "detection_auroc": 0.7784880621848943,
+          "ablation_damage_mse": 4.1892053559422493e-07,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.2262468727274889
+        },
+        {
+          "unit_id": 2229,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.4209500683110683,
+          "ablation_damage_mse": 1.4822173397988081e-05,
+          "simulation_recovery": 0.9595315795054252,
+          "r2_test": 0.2763357447756817
+        },
+        {
+          "unit_id": 4306,
+          "rule_features": [
+            "speed",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9678175037467247,
+          "ablation_damage_mse": 1.2466058251447976e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.19563167632645695
+        },
+        {
+          "unit_id": 4798,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5321064036642322,
+          "ablation_damage_mse": 4.173489287495613e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.21133634370535292
+        },
+        {
+          "unit_id": 2223,
+          "rule_features": [
+            "pressure",
+            "speed"
+          ],
+          "detection_auroc": 0.5070152482363168,
+          "ablation_damage_mse": 1.3436565041047288e-05,
+          "simulation_recovery": 1.4348888980418155,
+          "r2_test": 0.028659445053328847
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.7876093194033588,
+          "ablation_damage_mse": 9.478069841861725e-06,
+          "simulation_recovery": 0.6532868232288493,
+          "r2_test": 0.16355598665071103
+        },
+        {
+          "unit_id": 1,
+          "rule_features": [
+            "buoyancy_flux",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7744042934238651,
+          "ablation_damage_mse": 9.759620297700167e-06,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.1795547422755841
+        },
+        {
+          "unit_id": 2,
+          "rule_features": [
+            "speed",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.7573805917596044,
+          "ablation_damage_mse": -2.4227556423284113e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2246363536538244
+        },
+        {
+          "unit_id": 3,
+          "rule_features": [
+            "pressure",
+            "speed"
+          ],
+          "detection_auroc": 0.6917973783946839,
+          "ablation_damage_mse": -2.1254600142128766e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.17496050155894927
+        },
+        {
+          "unit_id": 4,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.8513131097535278,
+          "ablation_damage_mse": -7.108086720108986e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.20178876858107797
+        },
+        {
+          "unit_id": 5,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.946473422614185,
+          "ablation_damage_mse": -1.7725798443279928e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.32758763800701174
+        },
+        {
+          "unit_id": 6,
+          "rule_features": [
+            "pressure",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9202471273077716,
+          "ablation_damage_mse": 2.0415274775587022e-05,
+          "simulation_recovery": -0.1822076273391274,
+          "r2_test": 0.2335148961215846
+        },
+        {
+          "unit_id": 7,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9210166062427766,
+          "ablation_damage_mse": -4.467132384888828e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.21839234469843982
+        },
+        {
+          "unit_id": 8,
+          "rule_features": [
+            "pressure",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7235632934172939,
+          "ablation_damage_mse": -1.6404374036937952e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.007238004796372266
+        },
+        {
+          "unit_id": 9,
+          "rule_features": [
+            "pressure",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9166857111407362,
+          "ablation_damage_mse": 1.1043506674468517e-05,
+          "simulation_recovery": 0.9040550583473008,
+          "r2_test": 0.28270327996612754
+        },
+        {
+          "unit_id": 10,
+          "rule_features": [
+            "grad_density",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.5059241706161137,
+          "ablation_damage_mse": -1.8168080714531243e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2668655690266588
+        },
+        {
+          "unit_id": 11,
+          "rule_features": [
+            "speed",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.7052346728094825,
+          "ablation_damage_mse": -4.773144610226154e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.06622462733986323
+        },
+        {
+          "unit_id": 12,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5783204510902051,
+          "ablation_damage_mse": -1.965047704288736e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.41058210895403646
+        },
+        {
+          "unit_id": 13,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.7808251233954878,
+          "ablation_damage_mse": -1.750705996528268e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.11965834867993863
+        },
+        {
+          "unit_id": 14,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.5229155142561429,
+          "ablation_damage_mse": 1.3303944569997839e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.25471217075053265
+        },
+        {
+          "unit_id": 15,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9380939466140171,
+          "ablation_damage_mse": 1.2622913345694542e-06,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.2094814104706536
+        },
+        {
+          "unit_id": 16,
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8103628315206461,
+          "ablation_damage_mse": -9.452050107938703e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.0784636251544707
+        },
+        {
+          "unit_id": 17,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.556020088604134,
+          "ablation_damage_mse": 2.894178032875061e-05,
+          "simulation_recovery": 0.9125691852233234,
+          "r2_test": 0.10138472432466927
+        },
+        {
+          "unit_id": 18,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.49562930300920555,
+          "ablation_damage_mse": -2.5505491066724062e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2699117092250565
+        },
+        {
+          "unit_id": 19,
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8519519682615795,
+          "ablation_damage_mse": 1.1825875844806433e-05,
+          "simulation_recovery": -0.014672658453390561,
+          "r2_test": 0.05667994345442917
+        },
+        {
+          "unit_id": 20,
+          "rule_features": [
+            "grad_density",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.9097798413565911,
+          "ablation_damage_mse": -1.7515310901217163e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.28891948693624636
+        },
+        {
+          "unit_id": 21,
+          "rule_features": [
+            "abs_vorticity",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8418004339892191,
+          "ablation_damage_mse": -1.3946730177849531e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.04934993117262931
+        },
+        {
+          "unit_id": 22,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9225553835847443,
+          "ablation_damage_mse": 6.933183613000438e-06,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.2823880485520449
+        },
+        {
+          "unit_id": 23,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7856427930205442,
+          "ablation_damage_mse": -3.472352614153351e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2723902598623644
+        },
+        {
+          "unit_id": 24,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.5190290501482597,
+          "ablation_damage_mse": 5.30824763700366e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.2364277704351737
+        },
+        {
+          "unit_id": 25,
+          "rule_features": [
+            "buoyancy_flux",
+            "density"
+          ],
+          "detection_auroc": 0.6076342248113022,
+          "ablation_damage_mse": -3.286539140390232e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": -0.0075254310842913785
+        },
+        {
+          "unit_id": 26,
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9207315976340029,
+          "ablation_damage_mse": -6.637710612267256e-07,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.037962415628069235
+        },
+        {
+          "unit_id": 27,
+          "rule_features": [
+            "pressure",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6268605053119681,
+          "ablation_damage_mse": -1.4837713024462573e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.17530719294225283
+        },
+        {
+          "unit_id": 28,
+          "rule_features": [
+            "pressure",
+            "vel_x"
+          ],
+          "detection_auroc": 0.7764170368459264,
+          "ablation_damage_mse": -7.196562364697456e-06,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.20634774978984494
+        },
+        {
+          "unit_id": 29,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9578978978978978,
+          "ablation_damage_mse": 1.756646543071838e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.2795639489797481
+        },
+        {
+          "unit_id": 30,
+          "rule_features": [
+            "abs_vorticity",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8092092575332799,
+          "ablation_damage_mse": -3.577361349016428e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.11772668743229098
+        },
+        {
+          "unit_id": 31,
+          "rule_features": [
+            "pressure",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7139867313469495,
+          "ablation_damage_mse": 1.1147058103233576e-05,
+          "simulation_recovery": 0.9429988773139083,
+          "r2_test": 0.11474037390858882
+        },
+        {
+          "unit_id": 32,
+          "rule_features": [
+            "grad_density",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.9078262204250183,
+          "ablation_damage_mse": -4.7602225095033646e-07,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2024923407025374
+        },
+        {
+          "unit_id": 33,
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.35678996822834064,
+          "ablation_damage_mse": -1.4261735486797988e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.2576596199268082
+        },
+        {
+          "unit_id": 34,
+          "rule_features": [
+            "buoyancy_flux",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7134645163301456,
+          "ablation_damage_mse": -1.656317908782512e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.09617716727585068
+        },
+        {
+          "unit_id": 35,
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9661755503212661,
+          "ablation_damage_mse": 1.2079981388524175e-06,
+          "simulation_recovery": -1.0,
+          "r2_test": 0.2611434314498079
+        },
+        {
+          "unit_id": 36,
+          "rule_features": [
+            "grad_density",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 1.0,
+          "ablation_damage_mse": -2.138972922693938e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.29855029521527277
+        },
+        {
+          "unit_id": 37,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.8024246945094806,
+          "ablation_damage_mse": -4.8955989768728614e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.1184614127617446
+        },
+        {
+          "unit_id": 38,
+          "rule_features": [
+            "buoyancy_flux",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.801837597461224,
+          "ablation_damage_mse": -2.7620946639217436e-05,
+          "simulation_recovery": 0.0,
+          "r2_test": 0.08558249993543898
+        },
+        {
+          "unit_id": 39,
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.806238784543083,
+          "ablation_damage_mse": 1.5925032130326144e-05,
+          "simulation_recovery": 1.5,
+          "r2_test": 0.15735838200284524
+        }
+      ],
+      "summary": {
+        "native_auroc_ci": {
+          "mean": 0.7908725361885198,
+          "ci_low": 0.734729902876886,
+          "ci_high": 0.8443335293868421,
+          "std": 0.17663427456105285,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.7695517752233515,
+          "ci_low": 0.7198776102338013,
+          "ci_high": 0.8155977700355598,
+          "std": 0.15618862413497034,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.4103818570937343,
+          "ci_low": 0.18866641313781557,
+          "ci_high": 0.6289122430739864,
+          "std": 0.7295905838197985,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": 0.2554007414580216,
+          "ci_low": 0.06825819597695652,
+          "ci_high": 0.45681885767132235,
+          "std": 0.6383143261393907,
+          "n": 40
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 462.0,
+          "p_value": 0.24645501007216808,
+          "cohens_d": 0.08282774282953946,
+          "rank_biserial": 0.12682926829268293,
+          "n": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 289.0,
+          "p_value": 0.21053687137956678,
+          "cohens_d": 0.1433328911253925,
+          "rank_biserial": 0.16532258064516128,
+          "n": 40
+        }
+      }
+    }
+  }
+}

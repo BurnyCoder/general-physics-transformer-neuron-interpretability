@@ -1,0 +1,125 @@
+{
+  "variant": "XL",
+  "layers": {
+    "L6": {
+      "subspace_dim": 128,
+      "d_total": 5120,
+      "seed_runs": [
+        {
+          "seed": 0,
+          "init_kurtosis": 3.1577951908111572,
+          "final_kurtosis": 14.433685302734375,
+          "native_kurtosis": 5.132573127746582,
+          "mean_hungarian_cos": 0.2686002552509308,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 4.410743713378906e-06
+        },
+        {
+          "seed": 1,
+          "init_kurtosis": 3.148538827896118,
+          "final_kurtosis": 16.467304229736328,
+          "native_kurtosis": 5.132573127746582,
+          "mean_hungarian_cos": 0.2657395005226135,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 7.510185241699219e-06
+        },
+        {
+          "seed": 2,
+          "init_kurtosis": 3.031609296798706,
+          "final_kurtosis": 14.532716751098633,
+          "native_kurtosis": 5.132573127746582,
+          "mean_hungarian_cos": 0.26886337995529175,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 6.318092346191406e-06
+        }
+      ],
+      "mean_hungarian_cos": 0.2677343785762787,
+      "null_mean_cos": 0.24029312282800674,
+      "null_std_cos": 0.0022721156331806064,
+      "p_value_vs_null": 0.0196078431372549
+    },
+    "L16": {
+      "subspace_dim": 128,
+      "d_total": 5120,
+      "seed_runs": [
+        {
+          "seed": 0,
+          "init_kurtosis": 2.5782711505889893,
+          "final_kurtosis": 16.496376037597656,
+          "native_kurtosis": 3.3389084339141846,
+          "mean_hungarian_cos": 0.26683616638183594,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 1.2159347534179688e-05
+        },
+        {
+          "seed": 1,
+          "init_kurtosis": 2.527667999267578,
+          "final_kurtosis": 16.653043746948242,
+          "native_kurtosis": 3.3389084339141846,
+          "mean_hungarian_cos": 0.2683051526546478,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 6.794929504394531e-06
+        },
+        {
+          "seed": 2,
+          "init_kurtosis": 2.500701904296875,
+          "final_kurtosis": 15.751704216003418,
+          "native_kurtosis": 3.3389084339141846,
+          "mean_hungarian_cos": 0.27502453327178955,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 6.318092346191406e-06
+        }
+      ],
+      "mean_hungarian_cos": 0.27005528410275775,
+      "null_mean_cos": 0.24029312282800674,
+      "null_std_cos": 0.0022721156331806064,
+      "p_value_vs_null": 0.0196078431372549
+    },
+    "L27": {
+      "subspace_dim": 128,
+      "d_total": 5120,
+      "seed_runs": [
+        {
+          "seed": 0,
+          "init_kurtosis": 3.611417055130005,
+          "final_kurtosis": 8.176335334777832,
+          "native_kurtosis": 3.2337169647216797,
+          "mean_hungarian_cos": 0.23975111544132233,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 8.225440979003906e-06
+        },
+        {
+          "seed": 1,
+          "init_kurtosis": 3.5893068313598633,
+          "final_kurtosis": 7.970293045043945,
+          "native_kurtosis": 3.2337169647216797,
+          "mean_hungarian_cos": 0.24715490639209747,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 1.0967254638671875e-05
+        },
+        {
+          "seed": 2,
+          "init_kurtosis": 3.619518280029297,
+          "final_kurtosis": 7.872204303741455,
+          "native_kurtosis": 3.2337169647216797,
+          "mean_hungarian_cos": 0.24497225880622864,
+          "frac_aligned_gt_08": 0.0,
+          "frac_aligned_gt_095": 0.0,
+          "orthogonality_max_err": 1.0013580322265625e-05
+        }
+      ],
+      "mean_hungarian_cos": 0.2439594268798828,
+      "null_mean_cos": 0.24029312282800674,
+      "null_std_cos": 0.0022721156331806064,
+      "p_value_vs_null": 0.0784313725490196
+    }
+  }
+}
