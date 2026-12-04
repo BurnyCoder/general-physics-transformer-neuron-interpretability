@@ -54,7 +54,14 @@ Testing Goodfire's population-level cleanliness pillars across all 32 Well traje
 
 ![Subcircuits, Detection AUROC, and Causal Recovery](reports/figures/fig3_subcircuits_recovery.png)
 
-*(Full 21-neuron steering & sparsity tables in [reports/tables/generated_tables.md](reports/tables/generated_tables.md).)*
+### Run 2 Highlights: Cross-Scale Cleanliness (`gphyt-S` 8M $\to$ `M` 112M $\to$ `L` 385M $\to$ `XL` 796M)
+Across a **100× parameter span** on identical held-out splits ([full report](reports/experiments/run2_cross_scale/experiment.md)):
+- **Confirmed H3c (Functional Sparsity Scaling, $\rho = +1.000$)**: Top-10% degradation drops strictly monotonically from `3.365×` (`S`) $\to$ `2.290×` (`M`) $\to$ `1.585×` (`L`) $\to$ **`1.377×` (`XL`)**, and Top-20% drops from `1.608×` (`S`) to **`0.973×` (`XL`, beating intact!)**.
+- **Nuanced Counter-Finding**: Random orthogonal $Q$ also improves with width (`31.42× -> 3.99×`), narrowing the *relative* `Orth-Q / Native` gap from `9.34×` (`S`) to `2.90×` (`XL`, $\rho = -1.000$), while mean linear selectivity (`0.384–0.395`) remains scale-invariant.
+
+![Cross-Scale Cleanliness S to XL](reports/figures/fig4_cross_scale.png)
+
+*(Full 21-neuron steering, sparsity, & cross-scale tables in [reports/tables/generated_tables.md](reports/tables/generated_tables.md).)*
 
 ## Overview
 
@@ -99,8 +106,8 @@ All 6 falsifiable hypotheses (**H1–H6**) and exact statistical tests (trajecto
 | **Sanity & Fit** | R0.1–R0.2 | **`gphyt-XL` (`bfloat16`, 2.33 GB VRAM)** | VRAM fit lock + 3-domain MSE beating persistence (`0.085×–0.850×`) | **Done** |
 | **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | **`gphyt-XL` (`bfloat16`)** | $M=30$ norm-matched random neurons & dirs, localized patching, counterfactual patching, zero-shot OOD, analytical PDEs | **Done (H6 Confirmed)** |
 | **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | **Done (Audited)** |
-| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | **Running Next** |
-| **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (+ `M`) | Multi-seed BatchTopK SAEs (early/mid/late) + Sparse Linear Probes | Pending |
+| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | **Done** |
+| **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (`L6, L16, L27`) | 3-seed BatchTopK SAEs + Sparse Linear Probes + Head-to-Head Steering | **Running Next** |
 | **Ablations & Recovery FT** | R4.1–R4.2 | `gphyt-XL` (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |
 
 *(Quantitative results tables, side-by-side field comparisons, steering animations, and X/Twitter visual paper overview will be automatically inserted here once Run 1 completes.)*
@@ -159,7 +166,7 @@ uv run pytest tests/ -v
 - [x] Stage 3A (Run 0): Download checkpoints (`S, M, L, XL`) & 32 Well trajectories; lock `gphyt-XL` (`bfloat16`, 2.33 GB peak VRAM) and verify 3-domain baseline MSE.
 - [x] Stage 3B-1 (Experiment 1A): Full 32-layer steering discovery & strict H6 causal validation on `gphyt-XL` + zero-shot OOD + analytical PDEs + independent red-team audit.
 - [x] Stage 3B-2 (Experiment 1B): Already-Clean pillars on `gphyt-XL` (sparsity, privileged basis, Cayley rotation, 163,840-neuron census, Taylor subcircuits & Leiden modes, held-out recovery) + Phase-1 red-team audit.
-- [ ] Stage 3C (Run 2): Cross-scale comparison (`S`, `M`, `L`, `XL`).
+- [x] Stage 3C (Run 2): Cross-scale comparison (`S`, `M`, `L`, `XL` — 100× scale span, H3c verified).
 - [ ] Stage 3D (Run 3): Multi-seed BatchTopK SAE baselines, Sparse Linear Probes, near-copy & unique-direction tests, HF collection upload.
 - [ ] Stage 3E (Run 4): Ablation suite & optional sparsity-recovery fine-tune.
 - [ ] Stage 4: Final NeurIPS/arXiv paper (`reports/paper.pdf`), Twitter/X visual overview, interactive GitHub Pages Neuron Atlas, and final independent red-team audit.

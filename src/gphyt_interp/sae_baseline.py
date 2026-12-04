@@ -118,8 +118,9 @@ def train_batchtopk_sae(
     history: List[Dict[str, float]] = []
     if checkpoint_path is not None and checkpoint_path.exists():
         state = torch.load(checkpoint_path, map_location=dev, weights_only=False)
-        sae.load_state_dict(state["sae_state_dict"])
-        opt.load_state_dict(state["opt_state_dict"])
+        sae.load_state_dict({k_n: v.float() for k_n, v in state["sae_state_dict"].items()})
+        if "opt_state_dict" in state:
+            opt.load_state_dict(state["opt_state_dict"])
         start_step = int(state.get("step", 0))
         history = list(state.get("history", []))
 
@@ -163,12 +164,22 @@ def train_batchtopk_sae(
 
         if step == 1 or step % 25 == 0 or step == steps:
             with torch.no_grad():
-                va_hat, va_z = sae(x_va, use_batch_topk=False)
-                va_mse = float(F.mse_loss(va_hat, x_va).item())
+                # Chunk validation eval to keep peak VRAM safely under 6 GB for XL (d_sae=20,480).
+                va_mse_sum = 0.0
+                va_l0_sum = 0.0
+                va_fired = torch.zeros(d_sae, device=dev, dtype=torch.bool)
+                n_va = x_va.shape[0]
+                for vi in range(0, n_va, 1024):
+                    xv = x_va[vi : vi + 1024]
+                    vh, vz = sae(xv, use_batch_topk=False)
+                    va_mse_sum += float(F.mse_loss(vh, xv, reduction="sum").item())
+                    va_l0_sum += float((vz > 0).float().sum().item())
+                    va_fired |= (vz > 0).any(dim=0)
+                va_mse = va_mse_sum / max(n_va * d_in, 1)
                 va_var = float(x_va.var(unbiased=False).item()) + 1e-12
                 fvu = va_mse / va_var
-                l0 = float((va_z > 0).float().sum(dim=-1).mean().item())
-                dead_frac = float(((va_z > 0).sum(dim=0) == 0).float().mean().item())
+                l0 = va_l0_sum / max(n_va, 1)
+                dead_frac = float((~va_fired).float().mean().item())
             rec = {
                 "step": int(step),
                 "train_mse": float(mse_loss.item()),
@@ -180,17 +191,21 @@ def train_batchtopk_sae(
             history.append(rec)
             if metrics_writer is not None:
                 metrics_writer.emit(phase_label, step, rec)
-            if checkpoint_path is not None and (step % 200 == 0 or step == steps):
+            if checkpoint_path is not None and (step % 250 == 0 or step == steps):
                 checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-                torch.save(
-                    {
-                        "sae_state_dict": sae.state_dict(),
-                        "opt_state_dict": opt.state_dict(),
-                        "step": step,
-                        "history": history,
-                    },
-                    checkpoint_path,
-                )
+                # Save compact float16 weights-only at final step for clean HF upload; include opt state mid-run.
+                payload = {
+                    "sae_state_dict": {k_n: v.detach().to(torch.float16 if step == steps else torch.float32).cpu() for k_n, v in sae.state_dict().items()},
+                    "step": step,
+                    "d_in": d_in,
+                    "d_sae": d_sae,
+                    "k": k,
+                    "seed": seed,
+                    "history": history,
+                }
+                if step < steps:
+                    payload["opt_state_dict"] = opt.state_dict()
+                torch.save(payload, checkpoint_path)
 
     sae.eval()
     return sae, {
@@ -324,7 +339,23 @@ def run_sparse_linear_probes(
         "observable is decodable linearly across many neurons" vs. "observable
         is localized in a single native neuron".
     """
-    names = list(observable_subset or OBSERVABLE_NAMES[:12])
+    names = list(
+        observable_subset
+        or (
+            "pressure",
+            "density",
+            "vel_x",
+            "vel_y",
+            "speed",
+            "kinetic_energy",
+            "vorticity",
+            "enstrophy",
+            "divergence",
+            "grad_pressure",
+            "buoyancy_flux",
+            "temporal_rate",
+        )
+    )
     name_to_idx = {n: i for i, n in enumerate(OBSERVABLE_NAMES)}
 
     # Standardize inputs using Discovery statistics strictly.
@@ -362,3 +393,132 @@ def run_sparse_linear_probes(
             "probe_nonzero_neurons": nnz,
         }
     return results
+
+
+@torch.inference_mode()
+def evaluate_sae_vs_native_head_to_head(
+    model: nn.Module,
+    sae: BatchTopKSAE,
+    layer: int,
+    disc_acts: torch.Tensor,
+    disc_obs: np.ndarray,
+    test_windows: Sequence[TrajectoryWindow],
+    device: torch.device,
+    dtype: torch.dtype,
+    target_observables: Sequence[str] = ("vel_x", "vel_y", "vorticity", "kinetic_energy", "temporal_rate"),
+    operating_alpha: float = 2.0,
+) -> Dict[str, Any]:
+    """Head-to-head H4 comparison: BatchTopK SAE atoms vs. Native Neurons on selectivity & causal steering.
+
+    Local explanation:
+        1. Computes peak physical observable correlation `|r|` on Discovery tokens
+           for every native neuron and every active SAE latent.
+        2. For each physical target observable, picks the best Discovery native
+           neuron `n*` and best Discovery SAE latent `s*`, matches their EXACT
+           residual-stream write norm `||Delta h||_2` via `W_down`, steers both
+           on held-out test windows, and compares target shift & specificity ratio.
+    """
+    from gphyt_interp.hooks import get_mlp_modules
+    from gphyt_interp.observables import STEERING_TARGET_OBSERVABLES, compute_global_observable_scalars
+
+    sae = sae.to(device).eval()
+    _, _, _, down_lin = get_mlp_modules(model, layer)
+    w_down = down_lin.weight.detach().float().cpu()  # (d_model, d_mlp)
+
+    # Encode Discovery tokens in chunks to get SAE latents (N, d_sae).
+    n_tok = min(4096, disc_acts.shape[0])
+    x_d = disc_acts[:n_tok].float()
+    z_chunks = []
+    for i in range(0, n_tok, 1024):
+        z_chunks.append(sae.encode(x_d[i : i + 1024].to(device), use_batch_topk=False).cpu())
+    z_d = torch.cat(z_chunks, dim=0).numpy()  # (n_tok, d_sae)
+    a_d = x_d.numpy()  # (n_tok, d_mlp)
+    obs_d = disc_obs[:n_tok]  # (n_tok, 25)
+
+    obs_z = (obs_d - obs_d.mean(axis=0, keepdims=True)) / (obs_d.std(axis=0, keepdims=True) + 1e-8)
+
+    def _max_abs_corr(mat: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        mu = mat.mean(axis=0, keepdims=True)
+        sd = mat.std(axis=0, keepdims=True)
+        active = sd[0] > 1e-7
+        corr_mat = np.zeros((mat.shape[1], obs_z.shape[1]), dtype=np.float32)
+        if active.any():
+            mz = (mat[:, active] - mu[:, active]) / sd[:, active]
+            corr_mat[active] = np.abs((mz.T @ obs_z) / float(n_tok))
+        return corr_mat, active
+
+    nat_corrs, nat_active = _max_abs_corr(a_d)
+    sae_corrs, sae_active = _max_abs_corr(z_d)
+
+    nat_peak = nat_corrs[nat_active].max(axis=1)
+    sae_peak = sae_corrs[sae_active].max(axis=1) if sae_active.any() else np.zeros(1)
+
+    # Baseline held-out observables for exact matched steering test.
+    base_obs = []
+    for w in test_windows:
+        x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
+        y0 = model(x)
+        sc = compute_global_observable_scalars(y0, last_input_frame=x[:, -1:])
+        base_obs.append({k: float(v.item()) for k, v in sc.items()})
+
+    name_to_idx = {n: i for i, n in enumerate(OBSERVABLE_NAMES)}
+    w_dec = sae.decoder.weight.detach().float().cpu()  # (d_mlp, d_sae)
+    steering_pairs: Dict[str, Any] = {}
+
+    for obs_name in target_observables:
+        oi = name_to_idx[obs_name]
+        best_n = int(np.argmax(nat_corrs[:, oi]))
+        best_s = int(np.argmax(sae_corrs[:, oi]))
+        n_std = float(a_d[:, best_n].std()) + 1e-6
+        target_res_norm = operating_alpha * n_std * (float(w_down[:, best_n].norm().item()) + 1e-12)
+
+        # Native steering shift & specificity.
+        base_scale = abs(float(np.mean([b[obs_name] for b in base_obs]))) + 1e-3
+
+        def _eval_vec(vec_mlp: torch.Tensor, scale: float) -> Tuple[float, float]:
+            sh, co = [], []
+            with temporary_hooks(model) as hm:
+                hm.intervene_add_direction(layer, vec_mlp, scale=scale)
+                for wi, w in enumerate(test_windows):
+                    x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
+                    ys = model(x)
+                    sc = compute_global_observable_scalars(ys, last_input_frame=x[:, -1:])
+                    sh.append(float(sc[obs_name].item()) - base_obs[wi][obs_name])
+                    others = [
+                        abs(float(sc[k].item()) - base_obs[wi][k]) / (abs(base_obs[wi][k]) + 1e-3)
+                        for k in STEERING_TARGET_OBSERVABLES
+                        if k != obs_name
+                    ]
+                    co.append(float(np.mean(others)))
+            m_sh = float(np.mean(sh))
+            spec = (abs(m_sh) / base_scale) / (float(np.mean(co)) + 1e-6)
+            return m_sh, spec
+
+        e_n = torch.zeros(a_d.shape[1], dtype=torch.float32)
+        e_n[best_n] = 1.0
+        nat_shift, nat_spec = _eval_vec(e_n, scale=operating_alpha * n_std)
+
+        s_dir = w_dec[:, best_s]
+        s_res_norm = float(torch.matmul(w_down, s_dir).norm().item()) + 1e-12
+        sae_shift, sae_spec = _eval_vec(s_dir, scale=target_res_norm / s_res_norm)
+
+        steering_pairs[obs_name] = {
+            "best_native_neuron": best_n,
+            "best_native_corr": float(nat_corrs[best_n, oi]),
+            "native_shift": nat_shift,
+            "native_specificity": nat_spec,
+            "best_sae_atom": best_s,
+            "best_sae_corr": float(sae_corrs[best_s, oi]),
+            "best_sae_max_neuron_cos": float(s_dir.abs().max().item()),
+            "sae_shift": sae_shift,
+            "sae_specificity": sae_spec,
+        }
+
+    return {
+        "layer": int(layer),
+        "native_selectivity_mean": float(nat_peak.mean()),
+        "native_selectivity_p90": float(np.quantile(nat_peak, 0.90)),
+        "sae_selectivity_mean": float(sae_peak.mean()),
+        "sae_selectivity_p90": float(np.quantile(sae_peak, 0.90)),
+        "steering_head_to_head": steering_pairs,
+    }
