@@ -115,6 +115,11 @@ class TrajectoryWindow:
     dt_stride: int
     active_channels: Tuple[int, ...]
 
+    @property
+    def unique_traj_key(self) -> str:
+        """Globally unique trajectory identifier across multi-dataset pools (prevents ID collision)."""
+        return f"{self.dataset_name}:{self.trajectory_id}"
+
 
 class WellPhysicsSplitDataset:
     """Lightweight, random-access loader over trajectory-disjoint Well HDF5 files.
@@ -139,11 +144,12 @@ class WellPhysicsSplitDataset:
         n_steps_output: int = 1,
         dt_stride: int = 1,
         target_hw: Tuple[int, int] = (256, 128),
-        normalization: str = "instance",
+        normalization: str = "zscore",
         stats_path: Optional[Path] = None,
         max_windows_per_traj: Optional[int] = None,
+        transpose_if_wider: bool = True,
     ) -> None:
-        if split not in ("discovery", "val", "test"):
+        if split not in ("discovery", "val", "test", "all"):
             raise ValueError(f"Invalid split '{split}'")
         self.dataset_name = dataset_name
         self.hdf5_paths = [Path(p) for p in hdf5_paths]
@@ -153,6 +159,7 @@ class WellPhysicsSplitDataset:
         self.dt_stride = dt_stride
         self.target_hw = target_hw
         self.normalization = normalization
+        self.transpose_if_wider = transpose_if_wider
         self.active_channels = DATASET_FIELDS.get(dataset_name, (0, 1, 2, 3, 4))
         self.stats = self._load_stats(stats_path) if stats_path and stats_path.exists() else None
 
@@ -164,13 +171,16 @@ class WellPhysicsSplitDataset:
                 for local_idx in range(n_traj):
                     self._traj_catalog.append((p, local_idx, n_steps))
 
-        splits = partition_trajectories(len(self._traj_catalog), ratios=split_ratios, seed=seed)
-        self.trajectory_ids: List[int] = splits[split]
+        if split == "all":
+            self.trajectory_ids: List[int] = list(range(len(self._traj_catalog)))
+        else:
+            splits = partition_trajectories(len(self._traj_catalog), ratios=split_ratios, seed=seed)
+            self.trajectory_ids = splits[split]
 
         # Precompute valid `(global_traj_id, start_t)` windows strictly inside this split.
         total_span = (n_steps_input + n_steps_output - 1) * dt_stride + 1
         self.windows: List[Tuple[int, int]] = []
-        rng = np.random.default_rng(seed + {"discovery": 1, "val": 2, "test": 3}[split])
+        rng = np.random.default_rng(seed + {"discovery": 1, "val": 2, "test": 3, "all": 4}[split])
         for gid in self.trajectory_ids:
             _, _, n_steps = self._traj_catalog[gid]
             max_t0 = n_steps - total_span
@@ -236,6 +246,16 @@ class WellPhysicsSplitDataset:
         out[..., 4] = vel[..., 1]
 
         tensor = torch.from_numpy(np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0))
+        # Align long spatial axis with GPhyT dim 1 (256) when native grid has dim1 < dim2,
+        # swapping velocity components (vel_x <-> vel_y) to preserve physical vector orientation.
+        self._did_transpose = False
+        if self.transpose_if_wider and tensor.shape[1] < tensor.shape[2] and self.target_hw[0] > self.target_hw[1]:
+            tensor = tensor.permute(0, 2, 1, 3).contiguous()
+            vx = tensor[..., 3].clone()
+            vy = tensor[..., 4].clone()
+            tensor[..., 3] = vy
+            tensor[..., 4] = vx
+            self._did_transpose = True
         return _resize_fields(tensor, self.target_hw)
 
     def _normalize(self, x: torch.Tensor, y: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -278,10 +298,17 @@ class WellPhysicsSplitDataset:
             if "velocity" in means:
                 v_m = means["velocity"]
                 v_s = stds["velocity"]
-                c_mean[..., 3] = float(v_m[0] if isinstance(v_m, list) else v_m)
-                c_mean[..., 4] = float(v_m[1] if isinstance(v_m, list) else v_m)
-                c_std[..., 3] = max(float(v_s[0] if isinstance(v_s, list) else v_s), 1e-4)
-                c_std[..., 4] = max(float(v_s[1] if isinstance(v_s, list) else v_s), 1e-4)
+                vm0 = float(v_m[0] if isinstance(v_m, list) else v_m)
+                vm1 = float(v_m[1] if isinstance(v_m, list) else v_m)
+                vs0 = max(float(v_s[0] if isinstance(v_s, list) else v_s), 1e-4)
+                vs1 = max(float(v_s[1] if isinstance(v_s, list) else v_s), 1e-4)
+                if getattr(self, "_did_transpose", False):
+                    vm0, vm1 = vm1, vm0
+                    vs0, vs1 = vs1, vs0
+                c_mean[..., 3] = vm0
+                c_mean[..., 4] = vm1
+                c_std[..., 3] = vs0
+                c_std[..., 4] = vs1
 
             x_norm = (x - c_mean) / c_std
             y_norm = (y - c_mean) / c_std

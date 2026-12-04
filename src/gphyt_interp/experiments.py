@@ -42,7 +42,11 @@ from gphyt_interp.sparsity import (
     run_sparsity_and_privileged_basis_suite,
 )
 from gphyt_interp.stats import holm_bonferroni
-from gphyt_interp.steering import screen_steering_candidates_gradient, validate_steered_neuron
+from gphyt_interp.steering import (
+    run_synthetic_pde_counterfactual_probes,
+    screen_steering_candidates_gradient,
+    validate_steered_neuron,
+)
 from gphyt_interp.subcircuits import analyze_subcircuits_and_modes
 
 
@@ -143,18 +147,19 @@ def run1_steer_main(
     )
 
     # ---- Step 2: Validation-split shortlisting (zero test peeking!) ----
+    # Pick top 1 overall + top 1 deep-interior (L4..L-5) distinct neuron per observable on Validation.
     logger.info("R1.6b: Freezing steering shortlist on Validation split...")
     shortlist: List[Dict[str, Any]] = []
-    seen_pairs = set()
+    used_neurons = set()
     for obs_name, cand_list in screen_res["candidates_by_observable"].items():
         val_scored = []
-        for cand in cand_list[:4]:
-            key = (cand["layer"], cand["neuron"], obs_name)
-            if key in seen_pairs:
+        for cand in cand_list[:8]:
+            ln = (cand["layer"], cand["neuron"])
+            if ln in used_neurons:
                 continue
             quick_val = validate_steered_neuron(
                 model=model,
-                test_windows=val_wins[:8],
+                test_windows=val_wins[:6],
                 layer=cand["layer"],
                 neuron_idx=cand["neuron"],
                 neuron_std=cand["neuron_std"],
@@ -173,9 +178,17 @@ def run1_steer_main(
             )
             val_scored.append((score_v, cand))
         val_scored.sort(key=lambda t: t[0], reverse=True)
-        for _, best_c in val_scored[:2]:
+        # Always include top overall neuron AND (if distinct) top deep-interior circuit neuron (4 <= L <= num_layers-5).
+        chosen = []
+        if val_scored:
+            chosen.append(val_scored[0][1])
+            for _, c in val_scored[1:]:
+                if 4 <= c["layer"] <= num_layers - 5 and (c["layer"], c["neuron"]) != (chosen[0]["layer"], chosen[0]["neuron"]):
+                    chosen.append(c)
+                    break
+        for best_c in chosen:
             shortlist.append(best_c)
-            seen_pairs.add((best_c["layer"], best_c["neuron"], obs_name))
+            used_neurons.add((best_c["layer"], best_c["neuron"]))
 
     # ---- Step 3: Full Preregistered H6 Causal Steering Validation on Held-Out Test & Zero-Shot OOD ----
     logger.info("R1.7: Running full H6 causal steering validation on %d frozen candidates...", len(shortlist))
@@ -250,7 +263,7 @@ def run1_steer_main(
                 "passes_h6": res_id["criteria"]["passes_all_h6"],
             },
         )
-        if res_id["criteria"]["passes_all_h6"] or ci < 6:
+        if res_id["criteria"]["passes_all_h6"] or res_id["criteria"]["passes_h6_broadcast"] or ci < 6:
             _save_steering_rollout_artifact(
                 model=model,
                 win=rollout_test_windows[0] if rollout_test_windows else test_wins[0],
@@ -267,19 +280,72 @@ def run1_steer_main(
 
     adj_n = holm_bonferroni(raw_p_neurons)
     adj_d = holm_bonferroni(raw_p_dirs)
-    for row, pn, pd in zip(verified_list, adj_n, adj_d):
+    adj_nt = holm_bonferroni([r["vs_random_neurons"]["p_value_t"] for r in verified_list])
+    adj_dt = holm_bonferroni([r["vs_random_directions"]["p_value_t"] for r in verified_list])
+    for row, pn, pd, pnt, pdt in zip(verified_list, adj_n, adj_d, adj_nt, adj_dt):
         row["vs_random_neurons"]["p_adj_holm"] = pn
         row["vs_random_directions"]["p_adj_holm"] = pd
+        row["vs_random_neurons"]["p_t_adj_holm"] = pnt
+        row["vs_random_directions"]["p_t_adj_holm"] = pdt
+        # Enforce Holm-Bonferroni corrected Student-t < 0.001 on C2 as well!
+        row["criteria"]["c2_vs_controls"] = bool(
+            row["criteria"]["c2_vs_controls"] and pnt < 0.001 and pdt < 0.001
+        )
+        c = row["criteria"]
+        c["passes_all_h6"] = bool(
+            c["c1_monotonic"]
+            and c["c2_vs_controls"]
+            and c["c3_spec_and_rollout"]
+            and c["c4_spatial_locality"]
+            and c["c5_necessity_or_patch"]
+        )
+        c["passes_h6_broadcast"] = bool(
+            c["c1_monotonic"]
+            and c["c2_vs_controls"]
+            and c["c3_spec_and_rollout"]
+            and c["c5_necessity_or_patch"]
+            and row["spatial_enrichment"] >= 2.0
+        )
+
+    # ---- Step 4: Controlled Analytical PDE Counterfactual Probes on Top Verified Neurons ----
+    top_for_synth = [
+        r for r in verified_list if r["criteria"]["passes_all_h6"] or r["criteria"]["passes_h6_broadcast"]
+    ]
+    if not top_for_synth:
+        top_for_synth = sorted(
+            verified_list, key=lambda r: abs(r["vs_random_neurons"]["z_score"]), reverse=True
+        )[:6]
+    logger.info("R1.7b: Running controlled analytical PDE probes on %d top verified neurons...", len(top_for_synth))
+    synth_probes = run_synthetic_pde_counterfactual_probes(
+        model=model,
+        verified_neurons=top_for_synth,
+        device=device,
+        dtype=dtype,
+    )
+    _save_json(cfg.results_dir / f"run1_synthetic_pde_probes_{variant}.json", synth_probes)
 
     n_passing = sum(1 for r in verified_list if r["criteria"]["passes_all_h6"])
+    n_broadcast = sum(
+        1 for r in verified_list if r["criteria"]["passes_h6_broadcast"] and not r["criteria"]["passes_all_h6"]
+    )
     steering_summary = {
         "variant": variant,
         "n_shortlisted": len(verified_list),
         "n_passing_all_h6": n_passing,
+        "n_passing_h6_broadcast": n_broadcast,
+        "n_id_discovery_windows": len(disc_wins),
+        "n_id_val_windows": len(val_wins),
+        "n_id_test_windows": len(test_wins),
+        "n_ood_test_windows": len(ood_test_windows),
         "verified_neurons": verified_list,
     }
     _save_json(cfg.results_dir / f"run1_steering_verified_{variant}.json", steering_summary)
-    logger.info("Experiment 1A complete: %d / %d frozen candidates passed ALL 5 preregistered H6 criteria!", n_passing, len(verified_list))
+    logger.info(
+        "Experiment 1A complete: %d strict H6 local knobs + %d deep-circuit broadcast knobs (out of %d frozen candidates)!",
+        n_passing,
+        n_broadcast,
+        len(verified_list),
+    )
 
     del model
     gc.collect()

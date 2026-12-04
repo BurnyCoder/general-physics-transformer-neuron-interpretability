@@ -90,12 +90,26 @@ def estimate_discovery_neuron_baselines(
 
 
 def compute_pca_basis(sample_matrix: torch.Tensor, mean: torch.Tensor) -> torch.Tensor:
-    """Compute an exact orthonormal PCA basis `U` (`d_mlp x d_mlp`) from Discovery activations."""
+    """Compute an exact orthonormal PCA basis `U` (`d_mlp x d_mlp`) from Discovery activations.
+
+    Local explanation:
+        Uses symmetric eigendecomposition `eigh` of the empirical covariance
+        matrix (accelerated on CUDA when available), returning exact orthonormal
+        columns ordered by descending variance (`U^T U = I`) orders of magnitude
+        faster than full CPU SVD on `d_mlp = 5120`.
+    """
     centered = (sample_matrix.float() - mean.float().unsqueeze(0))
-    # Full SVD on covariance or direct SVD of centered matrix (rows=tokens, cols=d_mlp).
-    # For safety when n_tokens < d_mlp, complete with QR orthonormal vectors.
-    _, _, vh = torch.linalg.svd(centered, full_matrices=True)
-    return vh.T.contiguous()
+    n_tok = max(1, centered.shape[0])
+    if torch.cuda.is_available() and centered.shape[1] >= 1024:
+        c_gpu = centered.to("cuda", non_blocking=True)
+        cov = (c_gpu.T @ c_gpu) / float(n_tok)
+        _, evecs = torch.linalg.eigh(cov)
+        u = evecs.flip(dims=[1]).contiguous().cpu()
+        del c_gpu, cov, evecs
+        return u
+    cov = (centered.T @ centered) / float(n_tok)
+    _, evecs = torch.linalg.eigh(cov)
+    return evecs.flip(dims=[1]).contiguous()
 
 
 @torch.inference_mode()
@@ -111,7 +125,7 @@ def evaluate_model_on_windows(
     win_nmse: List[float] = []
     win_mse: List[float] = []
     win_vrmse: List[float] = []
-    traj_ids: List[int] = []
+    traj_ids: List[str] = []
     ds_names: List[str] = []
 
     with temporary_hooks(model) as hm:
@@ -132,7 +146,7 @@ def evaluate_model_on_windows(
             win_nmse.append(float(losses["nmse"].item()))
             win_mse.append(float(losses["mse"].item()))
             win_vrmse.append(float(losses["vrmse"].item()))
-            traj_ids.append(win.trajectory_id)
+            traj_ids.append(win.unique_traj_key)
             ds_names.append(win.dataset_name)
 
     t_ids, t_nmse = aggregate_by_trajectory(win_nmse, traj_ids)

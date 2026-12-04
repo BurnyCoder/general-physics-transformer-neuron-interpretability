@@ -55,12 +55,18 @@ def load_curated_splits(
     n_steps_output: int = 1,
     dt_stride: int = 1,
     max_windows_per_traj: int = 4,
-    normalization: str = "instance",
+    normalization: str = "zscore",
+    use_existing_only: bool = True,
 ) -> Dict[str, List[TrajectoryWindow]]:
     """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets."""
     out: Dict[str, List[TrajectoryWindow]] = {"discovery": [], "val": [], "test": []}
     for ds_name in datasets:
-        files = download_well_dataset_files(ds_name, cfg.data_dir)
+        test_dir = cfg.data_dir / ds_name / "data" / "test"
+        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        if use_existing_only and existing_h5:
+            files = existing_h5
+        else:
+            files = download_well_dataset_files(ds_name, cfg.data_dir)
         stats_path = cfg.data_dir / ds_name / "stats.yaml"
         for split in ("discovery", "val", "test"):
             ds = WellPhysicsSplitDataset(
@@ -80,6 +86,40 @@ def load_curated_splits(
             for i in range(len(ds)):
                 out[split].append(ds[i])
     return out
+
+
+def load_ood_all_windows(
+    cfg: InterpConfig,
+    ood_datasets: Sequence[str],
+    n_steps_output: int = 10,
+    dt_stride: int = 1,
+    max_windows_per_traj: int = 3,
+    normalization: str = "zscore",
+) -> List[TrajectoryWindow]:
+    """Load ALL trajectories of 100% held-out zero-shot OOD datasets (never used in Discovery/Val)."""
+    wins: List[TrajectoryWindow] = []
+    for ds_name in ood_datasets:
+        test_dir = cfg.data_dir / ds_name / "data" / "test"
+        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        if not existing_h5:
+            continue
+        stats_path = cfg.data_dir / ds_name / "stats.yaml"
+        ds = WellPhysicsSplitDataset(
+            dataset_name=ds_name,
+            hdf5_paths=existing_h5,
+            split="all",
+            seed=cfg.seed,
+            n_steps_input=4,
+            n_steps_output=n_steps_output,
+            dt_stride=dt_stride,
+            target_hw=(cfg.img_size[1], cfg.img_size[2]),
+            normalization=normalization,
+            stats_path=stats_path,
+            max_windows_per_traj=max_windows_per_traj,
+        )
+        for i in range(len(ds)):
+            wins.append(ds[i])
+    return wins
 
 
 def run0_vram_and_baseline(
@@ -197,7 +237,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     )
     parser.add_argument("--variant", type=str, default=None, help="Override GPhyT variant (S, M, L, XL)")
     parser.add_argument("--dtype", type=str, default=None, help="Override precision (bfloat16, float32)")
-    parser.add_argument("--norm", type=str, default="instance", choices=["instance", "zscore"])
+    parser.add_argument("--norm", type=str, default="zscore", choices=["instance", "zscore"])
     parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
     args = parser.parse_args(argv)
     cfg = InterpConfig()
@@ -227,9 +267,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if args.phase in ("run1_steer", "run1"):
         id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
         ood_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
-        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        # Strict zero-shot OOD guarantee: Discovery & Validation come EXCLUSIVELY from In-Distribution
+        # trajectories; OOD physics (`turbulent_radiative_layer_2D`) is 100% held-out!
+        splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=1, max_windows_per_traj=4, normalization=args.norm)
         roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
-        ood_splits = load_curated_splits(cfg, datasets=ood_ds, n_steps_output=10, max_windows_per_traj=2, normalization=args.norm) if ood_ds else {"test": []}
+        ood_test_wins = load_ood_all_windows(cfg, ood_ds, n_steps_output=10, max_windows_per_traj=3, normalization=args.norm) if ood_ds else []
         if args.phase == "run1_steer":
             run1_steer_main(
                 cfg=cfg,
@@ -237,7 +279,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 dtype_name=dtype_name,
                 splits=splits,
                 rollout_test_windows=roll_splits["test"],
-                ood_test_windows=ood_splits["test"],
+                ood_test_windows=ood_test_wins,
             )
         else:
             run1_main_interpretability(
@@ -246,7 +288,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 dtype_name=dtype_name,
                 splits=splits,
                 rollout_test_windows=roll_splits["test"],
-                ood_test_windows=ood_splits["test"],
+                ood_test_windows=ood_test_wins,
             )
     elif args.phase == "run1_clean":
         id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]

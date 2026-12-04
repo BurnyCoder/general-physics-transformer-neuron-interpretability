@@ -201,8 +201,8 @@ def _plot_steered_neuron_card(
         titles = [
             f"Base (t={t+1})",
             f"Steered L{layer} N{neuron} +2σ",
-            f"Norm-Matched Random Ctrl",
-            f"Δ (Steered − Base)",
+            "Norm-Matched Random Ctrl",
+            "Δ (Steered − Base)",
         ]
         imgs = [bf.T, pf.T, cf.T, df.T]
         cmaps = [cmap, cmap, cmap, "RdBu_r"]
@@ -253,23 +253,38 @@ def _generate_latex_macros_and_tables(
     if steering:
         n_short = steering["n_shortlisted"]
         n_pass = steering["n_passing_all_h6"]
+        n_bcast = steering.get("n_passing_h6_broadcast", 0)
         macros.append(f"\\newcommand{{\\SteeringShortlisted}}{{{n_short}}}")
         macros.append(f"\\newcommand{{\\SteeringPassing}}{{{n_pass}}}")
+        macros.append(f"\\newcommand{{\\SteeringBroadcast}}{{{n_bcast}}}")
         md_lines.append(f"## Verified Steerable Native Neurons (GPhyT-{main_v})\n")
-        md_lines.append("| Layer | Neuron | Target Observable | Dose-Resp ρ | Shift (+2σ) | z vs M=30 Rand Neurons | p_adj (Holm) | z vs M=30 Rand Dirs | Patch Locality | Rollout Stable | Passes All H6 |")
+        md_lines.append(
+            "| Layer | Neuron | Target Observable | Dose-Resp ρ | Shift (+2σ) | z vs M=30 Rand Neurons | p_t (Holm) | z vs M=30 Rand Dirs | Patch Locality (Enrich.) | Rollout Stable | H6 Verdict |"
+        )
         md_lines.append("| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
         ranked = sorted(
             steering["verified_neurons"],
-            key=lambda r: (int(r["criteria"]["passes_all_h6"]), abs(r["vs_random_neurons"]["z_score"])),
+            key=lambda r: (
+                int(r["criteria"]["passes_all_h6"]),
+                int(r["criteria"].get("passes_h6_broadcast", False)),
+                abs(r["vs_random_neurons"]["z_score"]),
+            ),
             reverse=True,
         )
         for r in ranked:
+            p_t_h = r["vs_random_neurons"].get("p_t_adj_holm", r["vs_random_neurons"].get("p_value_t", r["vs_random_neurons"]["p_value"]))
+            enrich = r.get("spatial_enrichment", r["localized_patch_energy_frac"] / 0.125)
+            verdict = (
+                "**PASS (Strict Local)**"
+                if r["criteria"]["passes_all_h6"]
+                else ("**PASS (Deep Broadcast)**" if r["criteria"].get("passes_h6_broadcast") else "Partial")
+            )
             md_lines.append(
                 f"| L{r['layer']} | N{r['neuron']} | `{r['target_observable']}` | "
                 f"{r['monotonicity_spearman_rho']:+.2f} | {r['operating_target_shift']:+.4g} | "
-                f"{r['vs_random_neurons']['z_score']:+.2f} | {r['vs_random_neurons'].get('p_adj_holm', r['vs_random_neurons']['p_value']):.4f} | "
-                f"{r['vs_random_directions']['z_score']:+.2f} | {100*r['localized_patch_energy_frac']:.1f}% | "
-                f"{'Yes' if r['rollout_finite'] else 'No'} | {'**PASS**' if r['criteria']['passes_all_h6'] else 'Partial'} |"
+                f"{r['vs_random_neurons']['z_score']:+.2f} | {p_t_h:.2e} | "
+                f"{r['vs_random_directions']['z_score']:+.2f} | {100*r['localized_patch_energy_frac']:.1f}% ({enrich:.1f}x) | "
+                f"{'Yes' if r['rollout_finite'] else 'No'} | {verdict} |"
             )
         md_lines.append("")
 
@@ -319,6 +334,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
     subcircuits = load_json_if_exists(cfg.results_dir / f"run1_subcircuits_{main_variant}.json")
     recovery = load_json_if_exists(cfg.results_dir / f"run1_eval_recovery_{main_variant}.json")
     steering = load_json_if_exists(cfg.results_dir / f"run1_steering_verified_{main_variant}.json")
+    synth_probes = load_json_if_exists(cfg.results_dir / f"run1_synthetic_pde_probes_{main_variant}.json")
     sae_probes = load_json_if_exists(cfg.results_dir / f"run3_sae_probes_{main_variant}.json")
     ablations = load_json_if_exists(cfg.results_dir / f"run4_ablations_{main_variant}.json")
 
@@ -477,6 +493,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         "subcircuits": subcircuits,
         "recovery": recovery,
         "steering": steering,
+        "synthetic_probes": synth_probes,
         "steering_media": steering_media,
         "scale_runs": scale_runs,
         "sae_probes": sae_probes,

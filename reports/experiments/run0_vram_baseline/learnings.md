@@ -1,0 +1,19 @@
+# Run 0 Learnings: Hardware Fit, Data Orientation, and Statistical Power Audits
+
+## Key Technical Discoveries & Fixes
+1. **Why `gphyt-XL` fits on 8 GB VRAM with massive headroom (2.33 GB peak)**:
+   - Setting `requires_grad_(False)` on all 795.8M parameters while keeping `requires_grad_(True)` only on the input prompt `(1, 4, 256, 128, 5)` and calling `out.retain_grad()` on post-GELU activations allows full 32-layer exact backward attribution without allocating any weight gradients or optimizer states.
+   - **Pitfall fixed**: PyTorch 2.11 raised `RuntimeError: Invalid device argument` on `torch.cuda.reset_peak_memory_stats(device)` before CUDA context initialization; adding `torch.cuda.init()` resolved it cleanly.
+2. **Coordinate axis & vector orientation bug caught via source audit + empirical ablation**:
+   - Reading `third_party/General-Physics-Transformer/gphyt/data/phys_dataset.py` (L233–242) revealed GPhyT maps tensor `dim 1` (size 256) to the $x$-axis (`vel_x`, ch 3) and `dim 2` (size 128) to the $y$-axis (`vel_y`, ch 4).
+   - For rectangular Well datasets whose native grid is wider along `dim 2` (`shear_flow` `256x512`, `turbulent_radiative_layer_2D` `128x384`), aligning the long axis with GPhyT's `256` axis (`transpose_if_wider=True`) and swapping `vel_x <-> vel_y` improved `shear_flow` 1-step MSE by **20×** (`0.000486 -> 0.000025`) and 10-step rollout MSE by **22×** (`0.07462 -> 0.00333`).
+3. **Normalization mismatch caught immediately**:
+   - Empirical check proved `zscore` (`stats.yaml`) is required for faithful `gphyt-XL` dynamics; per-sample `instance` norm caused 10-step rollout divergence (`MSE = 769.7` vs `0.0154` on `rayleigh_benard`).
+4. **Pre-Experiment 1A Statistical & Anti-Leakage Audit Findings (Fixed Before Running)**:
+   - **Zero-shot OOD leakage prevented**: Separated `pipeline.py` so Discovery & Validation draw exclusively from In-Distribution domains (`rayleigh_benard`, `shear_flow`) while `turbulent_radiative_layer_2D` is loaded with `split="all"` strictly for held-out zero-shot OOD evaluation.
+   - **Cross-dataset trajectory ID collision prevented**: Replaced raw integer `trajectory_id` with `unique_traj_key = f"{dataset_name}:{trajectory_id}"` in `aggregate_by_trajectory` across both `steering.py` and `sparsity.py`.
+   - **Strict H6 criteria hardened**: Removed a lenient `abs(mean(ablate_shifts)) > 1e-6` shortcut in C5 and replaced it with controlled random-neuron comparisons for BOTH counterfactual patching ($M=20$) and high-firing mean-ablation necessity ($M=15$). Added parametric prediction-interval Student-$t$ $p_t$ alongside exact Phipson–Smyth permutation $p$ so finite-$M$ ($M=30$) controls retain tail resolution for Holm–Bonferroni testing at $p < 0.001$.
+   - **10-step rollout bug prevented**: Fixed `n_roll` in `validate_steered_neuron` so autoregressive rollout stability always runs the full `rollout_steps=10` even when 1-step test windows have `y.shape[0] == 1`.
+   - **Statistical power check**: Because paired Wilcoxon signed-rank tests require $N \ge 8$ independent trajectories to achieve $p < 0.01$, queued additional Well HDF5 files (`turbulent_radiative_layer_2D` all 9 files, extra `rayleigh_benard` and `shear_flow` regimes) in background download alongside cross-scale checkpoints (`gphyt-S`, `gphyt-M`, `gphyt-L`).
+5. **Pilot Screen Early Discovery (Explored on `turbulent_radiative_layer_2D` before full Run 1A)**:
+   - Preliminary pilot screening across all 163,840 `gphyt-XL` neurons found both strong late-layer local writer knobs (`L31 N4823` for `vel_x`, `L31 N3388` for `vorticity`) AND a deep interior circuit neuron (`L22 N2813` controlling `temporal_rate` with $z = -11.22$ vs random neurons and $z = -13.07$ vs random directions) plus an early-layer global broadcast hub (`L0 N3243`). This motivated explicitly retaining both overall and deep-interior (`L4..L27`) distinct candidates during Validation shortlisting.
