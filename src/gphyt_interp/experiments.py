@@ -883,12 +883,31 @@ def run4_ablations(
     res_no_neg = evaluate_model_on_windows(model, test_wins, device, dtype, _ablate_neg, rollout_steps=1)
     res_no_pos = evaluate_model_on_windows(model, test_wins, device, dtype, _ablate_pos, rollout_steps=1)
 
-    # 3. Steering Mode Ablation (clamp vs additive) on top verified neurons.
+    # 3. Steering Mode Ablation (clamp vs additive) on top 4 verified H6 neurons across depths.
+    ranked_steered = sorted(
+        top_steered,
+        key=lambda r: (
+            int(r.get("criteria", {}).get("passes_all_h6", False)),
+            int(r.get("criteria", {}).get("passes_h6_broadcast", False)),
+            abs(r.get("vs_random_neurons", {}).get("z_score", 0.0)),
+        ),
+        reverse=True,
+    )
+    # Pick diverse top verified knobs (strict local + deep vorticity + L9 clock dial).
+    picked: List[Dict[str, Any]] = []
+    seen_obs = set()
+    for e in ranked_steered:
+        if e["target_observable"] not in seen_obs or len(picked) < 2:
+            picked.append(e)
+            seen_obs.add(e["target_observable"])
+        if len(picked) >= 4:
+            break
+
     steering_mode_ablations = []
-    for entry in top_steered[:3]:
+    for entry in picked:
         res_clamp = validate_steered_neuron(
             model=model,
-            test_windows=test_wins[:16],
+            test_windows=test_wins[:12],
             layer=entry["layer"],
             neuron_idx=entry["neuron"],
             neuron_std=entry["neuron_std"],
@@ -910,11 +929,73 @@ def run4_ablations(
                 "observable": entry["target_observable"],
                 "add_shift": entry["operating_target_shift"],
                 "add_mono_rho": entry["monotonicity_spearman_rho"],
+                "add_z_vs_rand": entry["vs_random_neurons"]["z_score"],
                 "clamp_shift": res_clamp["operating_target_shift"],
                 "clamp_mono_rho": res_clamp["monotonicity_spearman_rho"],
                 "clamp_z_vs_rand": res_clamp["vs_random_neurons"]["z_score"],
             }
         )
+
+    # 4. Single-Neuron vs. Multi-Neuron Coherent Pair Steering & Impulse vs. Sustained Rollout Steering.
+    from gphyt_interp.observables import compute_global_observable_scalars
+
+    pair_ablations = []
+    by_obs: Dict[str, List[Dict[str, Any]]] = {}
+    for e in ranked_steered:
+        by_obs.setdefault(e["target_observable"], []).append(e)
+    for obs_name in ("temporal_rate", "vorticity", "vel_x", "vel_y"):
+        cands = by_obs.get(obs_name, [])
+        same_l = [c for c in cands if c["layer"] == cands[0]["layer"]] if cands else []
+        if len(same_l) >= 2:
+            a, b = same_l[0], same_l[1]
+            sign_b = 1.0 if (a["operating_target_shift"] * b["operating_target_shift"] >= 0) else -1.0
+            sh_a, sh_b, sh_ab = [], [], []
+            with torch.inference_mode():
+                for w in test_wins[:12]:
+                    x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
+                    y0 = model(x)
+                    base_v = float(compute_global_observable_scalars(y0, last_input_frame=x[:, -1:])[obs_name].item())
+                    for idxs, deltas, bucket in (
+                        ([a["neuron"]], [2.0 * a["neuron_std"]], sh_a),
+                        ([b["neuron"]], [sign_b * 2.0 * b["neuron_std"]], sh_b),
+                        ([a["neuron"], b["neuron"]], [2.0 * a["neuron_std"], sign_b * 2.0 * b["neuron_std"]], sh_ab),
+                    ):
+                        with temporary_hooks(model) as hm:
+                            hm.intervene_steer_neurons(a["layer"], idxs, deltas, mode="add")
+                            ys = model(x)
+                        bucket.append(float(compute_global_observable_scalars(ys, last_input_frame=x[:, -1:])[obs_name].item()) - base_v)
+            pair_ablations.append(
+                {
+                    "layer": a["layer"],
+                    "observable": obs_name,
+                    "neuron_a": a["neuron"],
+                    "neuron_b": b["neuron"],
+                    "sign_b": sign_b,
+                    "shift_a": float(np.mean(sh_a)),
+                    "shift_b": float(np.mean(sh_b)),
+                    "shift_pair": float(np.mean(sh_ab)),
+                    "additivity_ratio": float(np.mean(sh_ab) / (np.mean(sh_a) + np.mean(sh_b) + 1e-12)),
+                }
+            )
+
+    # Impulse (step 1 only) vs Sustained (all 10 steps) steering rollout on top verified knob.
+    impulse_vs_sustained = {}
+    if picked:
+        top0 = picked[0]
+        x0 = test_wins[0].x.unsqueeze(0).to(device=device, dtype=dtype)
+        with torch.inference_mode():
+            for mode_lbl in ("base", "impulse_t1", "sustained_10"):
+                x_ar = x0.clone()
+                vals = []
+                for step_i in range(10):
+                    with temporary_hooks(model) as hm:
+                        if mode_lbl == "sustained_10" or (mode_lbl == "impulse_t1" and step_i == 0):
+                            hm.intervene_steer_neurons(top0["layer"], [top0["neuron"]], [2.0 * top0["neuron_std"]], mode="add")
+                        yn = model(x_ar)
+                    vals.append(float(compute_global_observable_scalars(yn, last_input_frame=x_ar[:, -1:])[top0["target_observable"]].item()))
+                    x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
+                impulse_vs_sustained[mode_lbl] = vals
+        impulse_vs_sustained["neuron"] = f"L{top0['layer']} N{top0['neuron']} ({top0['target_observable']})"
 
     intact_m = max(intact["nmse_ci"]["mean"], 1e-12)
     out = {
@@ -928,6 +1009,8 @@ def run4_ablations(
             "remove_positive_tail_ratio": float(res_no_pos["nmse_ci"]["mean"] / intact_m),
         },
         "steering_mode_add_vs_clamp": steering_mode_ablations,
+        "pair_circuit_steering": pair_ablations,
+        "impulse_vs_sustained_rollout": impulse_vs_sustained,
     }
     _save_json(cfg.results_dir / f"run4_ablations_{variant}.json", out)
     logger.info("Run 4 ablations complete -> saved run4_ablations_%s.json", variant)

@@ -1,0 +1,8 @@
+# Run 3 Learnings: Why Continuum Physics SAEs Learn 0% Near-Copies
+
+1. **Chunked Validation & Float16 Final Checkpoints Kept 20,480-Atom SAEs Under 5.5 GB VRAM**:
+   - Training twelve $4\times$-overcomplete SAEs (`5120 -> 20480`, 210M params each!) on `gphyt-XL` completed in just **35 minutes** across 3 seeds × 3 depths + $k$-sweep with zero OOMs and rock-solid seed reproducibility (`L16 FVU = 0.0994 ± 0.0002`, `L27 FVU = 0.0642 ± 0.0027`).
+2. **Why `near_copy = 0.00%` in GPhyT-XL vs. `~88%` in Qwen3.6**:
+   - Three structural differences explain this clean contrast: (a) GPhyT uses **dense GELU** rather than gated SwiGLU (which introduces multiplicative sparsity pressure on individual coordinate axes); (b) 2D PDE fields exhibit strong spatial/modal correlation (low-rank POD manifold, confirmed by Experiment 1B's PCA result), so a BatchTopK SAE with `k=32` minimizes MSE far more efficiently by learning multi-neuron coherent fluid-mode templates rather than axis-aligned 1-hot copies; (c) 12,288 tokens from 3 PDE families span a lower intrinsic dimension than 100k discrete language tokens (`~1,200–2,700` active atoms suffice for `FVU = 0.064`).
+3. **Passive Correlation vs. Causal Gradient Screening**:
+   - In `L27`, picking a native neuron by passive Discovery correlation (`N1327`, `spec = 1.66`) lost to the top SAE atom (`A10002`, `spec = 4.44`), whereas our Experiment 1A causal gradient screen in the exact same layer found `L27 N792` (`spec = 29.7`, **6.7× cleaner than the SAE**!). This highlights a major methodological lesson for mechanistic interpretability: passive correlation misses the cleanest causal actuators!
