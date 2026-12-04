@@ -225,6 +225,7 @@ def probe_variant_vram(
     device = torch.device("cuda:0")
     model = None
     try:
+        torch.cuda.init()
         gc.collect()
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats(device)

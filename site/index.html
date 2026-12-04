@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPhyT Neuron Atlas &amp; Causal Steering Lab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="badge">Mechanistic Interpretability · Physics Foundation Models</div>
+      <h1>General Physics Transformer Neuron Atlas &amp; Causal Steering Lab</h1>
+      <p class="subtitle">
+        Testing Goodfire's <em>"Neural Networks Are Already Clean"</em> &amp; <em>"Neurons as an Interpretable Basis"</em>
+        on GPhyT (arXiv:2509.13805) — discovering and causally steering individual native physics neurons.
+      </p>
+      <div class="links">
+        <a href="https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability" target="_blank">GitHub Repo</a>
+        <a href="https://huggingface.co/collections/BurnyCoder/gphyt-neuron-interpretability-6b130297d026de0a1238f04c" target="_blank">HF Collection</a>
+        <a href="https://arxiv.org/abs/2509.13805" target="_blank">GPhyT Paper</a>
+        <a href="https://already-clean.goodfire.com/" target="_blank">Goodfire: Already Clean</a>
+      </div>
+      <div class="mode-toggle">
+        <button id="btn-layman" class="active">Layman View</button>
+        <button id="btn-expert">Expert View</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="kpi-grid" class="kpi-grid"></section>
+
+    <section class="panel" id="explainer-panel">
+      <h2 id="explainer-title">What Are We Seeing?</h2>
+      <p id="explainer-body">
+        GPhyT watches 4 snapshots of fluid and thermal physics and predicts how pressure, density, and velocity evolve next.
+        We probe individual native MLP neurons inside the largest model that fits an 8 GB RTX 5070 GPU, test whether native neurons
+        act as a clean sparse basis compared to random rotations and Sparse Autoencoders, and steer single neurons to physically control
+        vorticity, shocks, buoyancy, momentum, and simulated flow rate.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>1. Causal Single-Neuron Steering Lab (Experiment 1A)</h2>
+      <div class="controls-row">
+        <label>Filter Observable:
+          <select id="obs-filter"><option value="ALL">All Observables</option></select>
+        </label>
+        <label><input type="checkbox" id="only-passing" /> Only Passing All 5 Preregistered H6 Criteria</label>
+      </div>
+      <div id="steering-cards" class="steering-grid"></div>
+      <div class="table-wrap">
+        <table id="steering-table">
+          <thead>
+            <tr>
+              <th>Neuron</th><th>Observable</th><th>Dose ρ</th><th>Shift (+2σ)</th>
+              <th>z vs M=30 Rand Neurons</th><th>p<sub>adj</sub></th><th>z vs M=30 Rand Dirs</th>
+              <th>Patch Locality</th><th>Rollout</th><th>H6 Verdict</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Functional Sparsity &amp; Privileged Basis vs. Controls (Experiment 1B)</h2>
+      <div class="media-grid" id="clean-figures"></div>
+      <div class="table-wrap">
+        <table id="sparsity-table">
+          <thead>
+            <tr>
+              <th>Retained K</th><th>Ablated %</th><th>Native Top-K</th><th>Random Orth Q</th>
+              <th>PCA Basis</th><th>Random-K</th><th>Complement</th><th>p<sub>adj</sub> (Orth vs Native)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Cross-Scale Cleanliness (S → M → L → XL) &amp; BatchTopK SAE Comparison</h2>
+      <div id="scale-sae-summary" class="kpi-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      All metrics and visualizations are generated deterministically from raw <code>results/</code> JSON/NPZ files via <code>scripts/generate_artifacts.py</code>.
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -329,36 +329,37 @@ class SyntheticPhysicsGenerator:
     """
 
     def __init__(self, height: int = 256, width: int = 128, n_steps: int = 4) -> None:
+        # Match GPhyT/Well axis convention: dim 1 (size `height`=256) is x, dim 2 (size `width`=128) is y.
         self.height = height
         self.width = width
         self.n_steps = n_steps
-        y = torch.linspace(-1.0, 1.0, height)
-        x = torch.linspace(-0.5, 0.5, width)
-        self.yy, self.xx = torch.meshgrid(y, x, indexing="ij")
+        x = torch.linspace(-1.0, 1.0, height)
+        y = torch.linspace(-0.5, 0.5, width)
+        self.xx, self.yy = torch.meshgrid(x, y, indexing="ij")
 
     def lamb_oseen_vortex(
         self,
         circulation: float = 1.0,
         core_radius: float = 0.2,
-        advect_vy: float = 0.0,
+        advect_vx: float = 0.0,
         dt: float = 0.05,
     ) -> torch.Tensor:
-        """Generate `(T, H, W, 5)` divergence-free Lamb-Oseen vortex sequence.
+        """Generate `(T, X, Y, 5)` divergence-free Lamb-Oseen vortex sequence.
 
         Local explanation:
             Tangential velocity $u_\\theta(r) = (\\Gamma / 2\\pi r)(1 - e^{-r^2/r_0^2})$
-            yields exact analytical vorticity $\\omega_z = (\\Gamma / \\pi r_0^2)e^{-r^2/r_0^2}$
-            and identically zero divergence $\\nabla\\cdot\\mathbf{u} = 0$.
+            in GPhyT's `(X, Y)` coordinates yields exact analytical vorticity
+            $\\omega = \\partial_x u_y - \\partial_y u_x > 0$ for $\\Gamma > 0$ and
+            identically zero divergence $\\partial_x u_x + \\partial_y u_y = 0$.
         """
         frames = []
         for step in range(self.n_steps):
-            yc = advect_vy * step * dt
-            dy = self.yy - yc
-            dx = self.xx
+            xc = advect_vx * step * dt
+            dx = self.xx - xc
+            dy = self.yy
             r2 = dx.pow(2) + dy.pow(2) + 1e-8
             r0_t = math.sqrt(core_radius**2 + 0.002 * step * dt)
             factor = (circulation / (2.0 * math.pi * r2)) * (1.0 - torch.exp(-r2 / (r0_t**2)))
-            # u_x along width (x), u_y along height (y): curl = d(u_y)/dx - d(u_x)/dy > 0 for Gamma > 0
             ux = -factor * dy
             uy = factor * dx
             # Cyclostrophic pressure depression at vortex core.
@@ -375,36 +376,36 @@ class SyntheticPhysicsGenerator:
         dt: float = 0.05,
         sharpness: float = 35.0,
     ) -> torch.Tensor:
-        """Generate `(T, H, W, 5)` propagating 2D planar compression shock."""
+        """Generate `(T, X, Y, 5)` propagating 2D planar compression shock along x (dim 1)."""
         frames = []
         for step in range(self.n_steps):
             front = -0.3 + speed * step * dt
-            profile = 0.5 * (1.0 - torch.tanh(sharpness * (self.yy - front)))
+            profile = 0.5 * (1.0 - torch.tanh(sharpness * (self.xx - front)))
             p = 0.5 + jump * profile
             rho = 0.5 + 0.8 * jump * profile
             temp = torch.zeros_like(p)
-            ux = torch.zeros_like(p)
-            uy = speed * profile
+            ux = speed * profile
+            uy = torch.zeros_like(p)
             frames.append(torch.stack([p, rho, temp, ux, uy], dim=-1))
         return torch.stack(frames, dim=0)
 
     def shear_layer(self, shear_amp: float = 1.0, wave_amp: float = 0.08, dt: float = 0.05) -> torch.Tensor:
-        """Generate `(T, H, W, 5)` Kelvin-Helmholtz shear velocity profile."""
+        """Generate `(T, X, Y, 5)` Kelvin-Helmholtz shear velocity profile along x."""
         frames = []
         for step in range(self.n_steps):
-            phase = 2.0 * math.pi * (self.yy + 0.3 * step * dt)
-            uy = shear_amp * torch.tanh(10.0 * self.xx)
-            ux = wave_amp * torch.sin(phase) * torch.exp(-12.0 * self.xx.pow(2))
+            phase = 2.0 * math.pi * (self.xx + 0.3 * step * dt)
+            ux = shear_amp * torch.tanh(10.0 * self.yy)
+            uy = wave_amp * torch.sin(phase) * torch.exp(-12.0 * self.yy.pow(2))
             p = -0.25 * (ux.pow(2) + uy.pow(2))
             zeros = torch.zeros_like(p)
             frames.append(torch.stack([p, zeros, zeros, ux, uy], dim=-1))
         return torch.stack(frames, dim=0)
 
     def thermal_plume(self, buoyancy_amp: float = 1.5, rise_speed: float = 0.25, dt: float = 0.05) -> torch.Tensor:
-        """Generate `(T, H, W, 5)` rising buoyant plume (Rayleigh-Benard style)."""
+        """Generate `(T, X, Y, 5)` rising buoyant plume along vertical y (dim 2)."""
         frames = []
         for step in range(self.n_steps):
-            yc = -0.35 + rise_speed * step * dt
+            yc = -0.2 + rise_speed * step * dt
             r2 = self.xx.pow(2) + (self.yy - yc).pow(2)
             blob = torch.exp(-r2 / 0.04)
             rho = buoyancy_amp * blob
@@ -417,4 +418,4 @@ class SyntheticPhysicsGenerator:
 
     def multi_dt_series(self, dt_scale: float = 1.0) -> torch.Tensor:
         """Generate an identical advecting vortex stepped at controllable `dt_scale` (testing in-context dt inference)."""
-        return self.lamb_oseen_vortex(circulation=1.2, core_radius=0.18, advect_vy=0.4, dt=0.04 * dt_scale)
+        return self.lamb_oseen_vortex(circulation=1.2, core_radius=0.18, advect_vx=0.4, dt=0.04 * dt_scale)
