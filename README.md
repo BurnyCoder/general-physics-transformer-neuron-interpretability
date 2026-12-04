@@ -61,7 +61,15 @@ Across a **100× parameter span** on identical held-out splits ([full report](re
 
 ![Cross-Scale Cleanliness S to XL](reports/figures/fig4_cross_scale.png)
 
-*(Full 21-neuron steering, sparsity, & cross-scale tables in [reports/tables/generated_tables.md](reports/tables/generated_tables.md).)*
+### Run 3 Highlights: Multi-Seed BatchTopK SAEs & Sparse Linear Probes (`gphyt-XL` `L6, L16, L27`)
+Training **12 overcomplete BatchTopK SAEs** ($d_{\text{sae}} = 20,480$, 3 seeds $\times$ 3 depths + $k \in \{16,32,64\}$ sweep; checkpoints on [Hugging Face](https://huggingface.co/BurnyCoder/gphyt-xl-batchtopk-saes)) and **L1 Lasso Sparse Linear Probes** ([full report](reports/experiments/run3_sae_probes/experiment.md), [Phase-2 audit](reports/reviews/audit-phase2.md)):
+- **Falsifies Goodfire's ~88% Near-Copy Claim in Continuum Physics (`0.00%` Near-Copies)**: Across all 12 trained SAEs, **0.00%** of active atoms match a single native neuron (`mean max |cos| = 0.059–0.068`), yet only 1,228–2,765 multi-neuron fluid-mode atoms reconstruct 5,120-D activations at **`FVU = 0.064–0.134`** and **`0.996×–1.013×`** live physics NMSE.
+- **Native Neurons Beat SAEs 2.5×–2.8× on Mean Selectivity; Gradient-Screened Native Neurons Beat Correlation-Selected SAEs 6.7× on Steering**: Native neurons average `max |r| = 0.406–0.452` vs. SAE `0.145–0.180`. While correlation-selected SAEs beat correlation-selected native neurons in `L27` (`vel_y` `spec = 4.44 vs 1.66`), our Experiment 1A gradient-screened `L27 N792` achieves `spec = 29.7` (**6.7× cleaner**).
+- **Distributed Linear Readout (`arXiv:2606.11657`)**: Sparse Lasso probes (`~64–95` neurons) decode held-out `vel_y` (`R² = 0.964`), `buoyancy_flux` (`0.952`), `vel_x` (`0.899`), and `vorticity` (`0.804`) far beyond any single neuron—establishing a **Distributed Readout vs. Sparse Causal Actuation** duality in physics transformers.
+
+![BatchTopK SAEs vs Native Neurons and Sparse Linear Probes](reports/figures/fig5_sae_and_probes.png)
+
+*(Full steering, sparsity, cross-scale, & SAE/probe tables in [reports/tables/generated_tables.md](reports/tables/generated_tables.md).)*
 
 ## Overview
 
@@ -107,8 +115,8 @@ All 6 falsifiable hypotheses (**H1–H6**) and exact statistical tests (trajecto
 | **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | **`gphyt-XL` (`bfloat16`)** | $M=30$ norm-matched random neurons & dirs, localized patching, counterfactual patching, zero-shot OOD, analytical PDEs | **Done (H6 Confirmed)** |
 | **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | **Done (Audited)** |
 | **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | **Done** |
-| **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (`L6, L16, L27`) | 3-seed BatchTopK SAEs + Sparse Linear Probes + Head-to-Head Steering | **Running Next** |
-| **Ablations & Recovery FT** | R4.1–R4.2 | `gphyt-XL` (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |
+| **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (`L6, L16, L27`) | 3-seed BatchTopK SAEs + Sparse Linear Probes + Head-to-Head Steering | **Done (Audited + HF)** |
+| **Ablations & Recovery FT** | R4.1–R4.2 | `gphyt-XL` (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | **Running Next** |
 
 *(Quantitative results tables, side-by-side field comparisons, steering animations, and X/Twitter visual paper overview will be automatically inserted here once Run 1 completes.)*
 
@@ -167,7 +175,7 @@ uv run pytest tests/ -v
 - [x] Stage 3B-1 (Experiment 1A): Full 32-layer steering discovery & strict H6 causal validation on `gphyt-XL` + zero-shot OOD + analytical PDEs + independent red-team audit.
 - [x] Stage 3B-2 (Experiment 1B): Already-Clean pillars on `gphyt-XL` (sparsity, privileged basis, Cayley rotation, 163,840-neuron census, Taylor subcircuits & Leiden modes, held-out recovery) + Phase-1 red-team audit.
 - [x] Stage 3C (Run 2): Cross-scale comparison (`S`, `M`, `L`, `XL` — 100× scale span, H3c verified).
-- [ ] Stage 3D (Run 3): Multi-seed BatchTopK SAE baselines, Sparse Linear Probes, near-copy & unique-direction tests, HF collection upload.
+- [x] Stage 3D (Run 3): Multi-seed BatchTopK SAE baselines (12 SAEs), Sparse Linear Probes, near-copy & unique-direction tests, Phase-2 audit, HF collection upload.
 - [ ] Stage 3E (Run 4): Ablation suite & optional sparsity-recovery fine-tune.
 - [ ] Stage 4: Final NeurIPS/arXiv paper (`reports/paper.pdf`), Twitter/X visual overview, interactive GitHub Pages Neuron Atlas, and final independent red-team audit.
 

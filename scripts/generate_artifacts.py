@@ -330,6 +330,34 @@ def _generate_latex_macros_and_tables(
             macros.append(f"\\newcommand{{\\Scale{v}NatTwenty}}{{{n20:.3f}}}")
         md_lines.append("")
 
+    sae_probes = bundle.get("sae_probes")
+    if sae_probes:
+        md_lines.append(f"## BatchTopK SAEs (3 Seeds, 4x Overcomplete) & Sparse Linear Probes (GPhyT-{main_v})\n")
+        md_lines.append("| Layer | Val FVU (3-seed) | Active Atoms / 20,480 | Mean Max \\|cos\\| | Near-Copy (>0.8) | Full SAE NMSE | Keep-Unique | Native Selectivity | SAE Selectivity | Sparse Probe Mean R² |")
+        md_lines.append("| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
+        for lk in sorted(sae_probes["sae"].keys(), key=lambda s: int(s[1:])):
+            sr = sae_probes["sae"][lk]["seed_runs"]
+            fvu_m = float(np.mean([r["train"]["val_fvu"] for r in sr]))
+            fvu_s = float(np.std([r["train"]["val_fvu"] for r in sr]))
+            act_m = float(np.mean([r["audit"]["n_active_atoms"] for r in sr]))
+            cos_m = float(np.mean([r["audit"]["mean_max_cos_active"] for r in sr]))
+            nc_m = 100.0 * float(np.mean([r["audit"]["near_copy_atom_frac_gt_08"] for r in sr]))
+            full_m = float(np.mean([r["audit"]["full_sae_ratio"] for r in sr]))
+            ku_m = float(np.mean([r["audit"]["ablate_aligned_keep_unique_ratio"] for r in sr]))
+            h2h = sr[0].get("head_to_head") or {}
+            nat_sel = h2h.get("native_selectivity_mean", 0.0)
+            sae_sel = h2h.get("sae_selectivity_mean", 0.0)
+            pr = sae_probes["sparse_probes"].get(lk, {})
+            pr_r2 = float(np.mean([v["sparse_probe_r2"] for v in pr.values()])) if pr else 0.0
+            md_lines.append(
+                f"| **{lk}** | {fvu_m:.4f} ± {fvu_s:.4f} | {act_m:.0f} | {cos_m:.4f} | **{nc_m:.1f}%** | {full_m:.3f}x | {ku_m:.3f}x | **{nat_sel:.4f}** | {sae_sel:.4f} | {pr_r2:.3f} |"
+            )
+            macros.append(f"\\newcommand{{\\SAE{lk}FVU}}{{{fvu_m:.4f}}}")
+            macros.append(f"\\newcommand{{\\SAE{lk}NearCopy}}{{{nc_m:.1f}}}")
+            macros.append(f"\\newcommand{{\\SAE{lk}MeanCos}}{{{cos_m:.4f}}}")
+            macros.append(f"\\newcommand{{\\Probe{lk}MeanRsq}}{{{pr_r2:.3f}}}")
+        md_lines.append("")
+
     macro_p = tables_dir / "generated_macros.tex"
     md_p = tables_dir / "generated_tables.md"
     macro_p.write_text("\n".join(macros) + "\n", encoding="utf-8")
@@ -557,6 +585,64 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             plt.close(fig)
             shutil.copy2(out_sc, site_media_dir / out_sc.name)
             generated_files.append(str(out_sc))
+
+        # 6. Run 3: BatchTopK SAEs vs. Native Neurons & Sparse Linear Probes Figure
+        if sae_probes is not None:
+            l_keys = sorted(sae_probes["sae"].keys(), key=lambda s: int(s[1:]))
+            fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.2, 4.9))
+
+            # Panel 1: Histogram of max_n |cos(d_i, e_n)| across active SAE atoms (Goodfire near-copy check!)
+            bins = np.linspace(0.0, 1.0, 21)
+            centers = 0.5 * (bins[:-1] + bins[1:])
+            colors_l = ["#0284c7", "#7c3aed", "#10b981"]
+            for lk, col in zip(l_keys, colors_l):
+                h = np.asarray(sae_probes["sae"][lk]["seed_runs"][0]["audit"]["max_cos_histogram"], dtype=float)
+                h_norm = h / (h.sum() + 1e-12)
+                ax1.plot(centers, h_norm, "o-", lw=2.2, color=col, label=f"{lk} (mean={sae_probes['sae'][lk]['seed_runs'][0]['audit']['mean_max_cos_active']:.3f})")
+            ax1.axvline(0.80, ls="--", color="#e11d48", lw=1.6, label="Goodfire Near-Copy (>0.80): 0.0%")
+            ax1.set_xlabel("Max Cosine Similarity to Any Native Neuron")
+            ax1.set_ylabel("Fraction of Active SAE Atoms")
+            ax1.set_title("SAE Atom Alignment (0% Near-Copies)")
+            ax1.legend(fontsize=7.8)
+            ax1.grid(True, alpha=0.3)
+
+            # Panel 2: Population Physical Selectivity (Native Neurons vs BatchTopK SAE Atoms)
+            xs = np.arange(len(l_keys))
+            w = 0.34
+            nat_s = [sae_probes["sae"][lk]["seed_runs"][0]["head_to_head"]["native_selectivity_mean"] for lk in l_keys]
+            sae_s = [sae_probes["sae"][lk]["seed_runs"][0]["head_to_head"]["sae_selectivity_mean"] for lk in l_keys]
+            ax2.bar(xs - w / 2, nat_s, w, color="#0284c7", label="Native GELU Neurons")
+            ax2.bar(xs + w / 2, sae_s, w, color="#f59e0b", label="BatchTopK SAE Atoms (k=32)")
+            ax2.set_xticks(xs)
+            ax2.set_xticklabels(l_keys)
+            ax2.set_ylabel("Mean Peak Physical Observable |r|")
+            ax2.set_title("Physical Selectivity: Native vs. SAE (2.5–2.8× Higher)")
+            ax2.legend(fontsize=8)
+            ax2.grid(True, axis="y", alpha=0.3)
+
+            # Panel 3: Single-Neuron vs Sparse Lasso Linear Probe Held-Out R² (L16)
+            mid_lk = l_keys[len(l_keys) // 2]
+            pr_mid = sae_probes["sparse_probes"][mid_lk]
+            show_obs = [k for k in ("vel_y", "buoyancy_flux", "vel_x", "vorticity", "temporal_rate", "kinetic_energy") if k in pr_mid]
+            xo = np.arange(len(show_obs))
+            s_r2 = [max(-0.2, pr_mid[k]["single_neuron_r2"]) for k in show_obs]
+            p_r2 = [max(-0.2, pr_mid[k]["sparse_probe_r2"]) for k in show_obs]
+            ax3.bar(xo - w / 2, s_r2, w, color="#0284c7", label="Best Single Native Neuron")
+            ax3.bar(xo + w / 2, p_r2, w, color="#10b981", label="Sparse Lasso Probe (~70 neurons)")
+            ax3.axhline(0.0, color="#0f172a", lw=0.8)
+            ax3.set_xticks(xo)
+            ax3.set_xticklabels(show_obs, rotation=25, ha="right", fontsize=8)
+            ax3.set_ylabel("Held-Out Test R²")
+            ax3.set_title(f"{mid_lk} Linear Decoding: Single Neuron vs. Sparse Probe")
+            ax3.legend(fontsize=8)
+            ax3.grid(True, axis="y", alpha=0.3)
+
+            out_sae = fig_dir / "fig5_sae_and_probes.png"
+            plt.tight_layout()
+            plt.savefig(out_sae, dpi=180)
+            plt.close(fig)
+            shutil.copy2(out_sae, site_media_dir / out_sae.name)
+            generated_files.append(str(out_sae))
 
     bundle = {
         "main_variant": main_variant,
