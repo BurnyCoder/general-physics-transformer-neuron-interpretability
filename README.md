@@ -1,6 +1,48 @@
 # Native Neuron Interpretability & Causal Steering in the General Physics Transformer (GPhyT)
 
-> **Status: Preregistered (Pre-Results)** — Literature review, state-of-the-art review, falsifiable hypotheses (H1–H6), and planned run matrix are locked and committed **before** any model inference or experimental results exist. Results, figures, steering rollouts, interactive Neuron Atlas, and the compiled arXiv/NeurIPS-style paper will populate automatically from raw `results/` files as runs execute.
+> **Status: Run 0 & Experiment 1A COMPLETE (`H6 CONFIRMED` on `gphyt-XL`, 795.8M params)** — Explore the live interactive [**Neuron Atlas & Steering Lab (GitHub Pages)**](https://burnycoder.github.io/general-physics-transformer-neuron-interpretability/). Experiment 1B (`Already-Clean` pillars), Cross-Scale (`S/M/L/XL`), BatchTopK SAEs, and final arXiv/NeurIPS PDF are actively running next.
+
+## Key Empirical Highlights (Experiment 1A: Causal Single-Neuron Steering on `gphyt-XL`)
+
+Screening all **163,840 native GELU neurons** across all 32 layers of locked Main Model **`gphyt-XL`** (`bfloat16`, 795.8M parameters, **2.334 GB peak VRAM** on RTX 5070) on In-Distribution Discovery (`rayleigh_benard` + `shear_flow`), freezing **21 distinct candidates** on Validation (zero test peeking), and evaluating on Held-Out Test + 100% Zero-Shot OOD (`turbulent_radiative_layer_2D`) + Analytical PDE counterfactual probes ([full report](reports/experiments/run1a_steering/experiment.md), [independent audit](reports/reviews/audit-exp1a.md)):
+
+- **What Works (Positive Confirmatory Results — H6 Verified)**:
+  - **4 native neurons pass ALL FIVE strict preregistered H6 criteria (`PASS_LOCAL`)**—including **two deep interior circuit neurons (`L26 N3317`, `L27 N792`)** 4–5 layers before the output!
+  - **`L31 N213 -> vel_y`** ($\rho=+1.00$, $z=+15.61$ vs $M=30$ norm-matched random neurons, `100.0%` $2\times 2$ patch locality, Direct Field Lens `96%` pure `vel_y` jet) transfers **zero-shot to unseen astrophysical cooling turbulence (`turbulent_radiative_layer_2D`) at `OOD_z = +64.71`**!
+  - **`L31 N445 -> vel_x`** ($\rho=+1.00$, $z=+14.80$, specificity `31.4` vs ctrl p95 `3.7`, `100.0%` locality, **`OOD_z = +30.14`**) and deep interior **`L26 N3317 -> vel_x`** ($z=-14.27$, `78.5%` locality, **`OOD_z = -10.43`**) + **`L27 N792 -> vel_y`** ($z=+13.74$, `75.3%` locality, **`OOD_z = +10.81`**).
+  - **Opposing Layer-26 Vorticity Pair**: **`L26 N3787`** (`PASS_BCAST`, $\rho=+1.00$, $z=+12.37$, `49.5%` locality `4.0×`, **`OOD_z = +9.03`**, ablation $z=-81.8$) and **`L26 N886`** ($\rho=-1.00$, $z=-16.09$, `78.8%` locality, **`OOD_z = -13.48`**).
+  - **Twin Layer-9 Global Simulation-Clock / $\Delta t$ Dials (`L9 N4765`, `L9 N1899`)**: Way down in Layer 9 (22 layers before output!), `L9 N4765` steers `temporal_rate` at **$z=+16.45$** vs random neurons (**$z=+14.76$** vs random dirs, **`OOD_z = +7.08`**), broadcasts domain-wide (`loc = 9.6%`), and its natural activation tracks analytical time-step stride $\Delta t \in \{1, 2, 4, 8\}$ with **exact Spearman $\rho = +1.00$**!
+- **What Does Not Work / Limitations (Honest Negative Results)**:
+  - **Early/mid layers (`L0–L24`) fail strict $2\times 2$ spatial confinement (`C4 >= 60%`)**: Because perturbations propagate through 8–31 downstream full spatiotemporal self-attention layers, their $2\times 2$ energy spreads globally (`6.8%–16.6%`)—revealing a sharp **Early Global Dial $\to$ Late Local Writer** depth law.
+  - **Incompressible-to-compressible sign inversion**: `L24 N1574` (`abs_divergence`) fails in-distribution (`rho=-0.75, z=-0.72`) where $\nabla\cdot\mathbf{u}\approx 0$ despite firing strongly zero-shot on compressible OOD (`OOD_z = +15.89`); `L24 N1108` and `L25 N1936` invert sign between incompressible ID and compressible OOD.
+
+![GPhyT-XL Causal Single-Neuron Steering Effect Size Across Physical Observables](reports/figures/fig_steering_summary.png)
+
+### Visual Steering Evidence (Developed Turbulent Rayleigh–Bénard Convection)
+
+| Strict Local Velocity Writer (`L31 N213 -> vel_y`, `OOD_z = +64.7`) | Deep Interior Vorticity Knob (`L26 N3787 -> vorticity`, `OOD_z = +9.0`) |
+| :---: | :---: |
+| ![L31 N213 Steering Card](reports/figures/steer_L31_N213_vel_y.png) | ![L26 N3787 Steering Card](reports/figures/steer_L26_N3787_vorticity.png) |
+
+| Layer-9 Global Simulation Clock Dial (`L9 N4765 -> temporal_rate`, $\Delta t$ $\rho=+1.00$, `z=+16.5`) | Animated 12-Step Rollout: Base vs. Steered vs. Norm-Matched Random Ctrl |
+| :---: | :---: |
+| ![L9 N4765 Steering Card](reports/figures/steer_L9_N4765_temporal_rate.png) | ![L31 N213 Animated Rollout](reports/figures/steer_L31_N213_vel_y.gif) |
+
+### Confirmatory Comparison Table (Auto-Generated from `results/run1_steering_verified_XL.json`)
+
+| Neuron | Observable | $\rho$ | $z_{\text{rand-N}}$ ($M=30$) | $z_{\text{rand-dir}}$ ($M=30$) | Spec / Ctrl p95 | $2\times 2$ Locality | Zero-Shot OOD $z$ | H6 Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`L31 N213`** | `vel_y` | +1.00 | **+15.61** | **+6.74** | 13.6 / 4.7 | **100.0%** (8.0×) | **+64.71** | **PASS (Strict Local)** |
+| **`L31 N445`** | `vel_x` | +1.00 | **+14.80** | **+9.59** | 31.4 / 3.7 | **100.0%** (8.0×) | **+30.14** | **PASS (Strict Local)** |
+| **`L26 N3317`** | `vel_x` | -1.00 | **-14.27** | **-13.54** | 12.1 / 7.2 | **78.5%** (6.3×) | **-10.43** | **PASS (Strict Local)** |
+| **`L27 N792`** | `vel_y` | +1.00 | **+13.74** | **+12.22** | 29.7 / 15.9 | **75.3%** (6.0×) | **+10.81** | **PASS (Strict Local)** |
+| **`L26 N3787`** | `vorticity` | +1.00 | **+12.37** | **+7.66** | 4.0 / 1.2 | **49.5%** (4.0×) | **+9.03** | **PASS (Deep Semi-Local)** |
+| **`L9 N4765`** | `temporal_rate` | +1.00 | **+16.45** | **+14.76** | 0.7 / 0.1 | 9.6% (0.8×) | **+7.08** | Global Clock Dial (L9) |
+| **`L9 N1899`** | `temporal_rate` | +1.00 | **+15.30** | **+11.60** | 0.9 / 0.1 | 10.1% (0.8×) | **+6.55** | Global Clock Dial (L9) |
+| `L26 N886` | `vorticity` | -1.00 | -16.09 | -11.10 | 1.1 / 1.1 | 78.8% (6.3×) | -13.48 | Partial (tied C3 p95) |
+| `L24 N1574` | `abs_divergence` | -0.75 | -0.72 | -0.83 | 0.0 / 0.1 | 16.6% (1.3×) | +15.89 | Negative (ID fail) |
+
+*(Full 21-neuron table in [reports/tables/generated_tables.md](reports/tables/generated_tables.md) and [reports/experiments/run1a_steering/experiment.md](reports/experiments/run1a_steering/experiment.md).)*
 
 ## Overview
 
@@ -42,12 +84,12 @@ All 6 falsifiable hypotheses (**H1–H6**) and exact statistical tests (trajecto
 
 | Phase | Run IDs | Models | Key Baselines & Controls | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sanity & Fit** | R0.1–R0.2 | `gphyt-XL` target (fallback `L/M/S`) | VRAM fit check + MSE check vs. `arXiv:2509.13805` | In Progress |
-| **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | Largest fitting scale (`XL` bf16 target) | $M=30$ norm-matched random neurons & random directions, localized patching, counterfactual patching, zero-shot OOD | Pending |
-| **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | Largest fitting scale | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | Pending |
-| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls | Pending |
-| **Trained Baselines** | R3.1–R3.3 | Main (+ `M`) | Multi-seed BatchTopK SAEs (early/mid/late) + Sparse Linear Probes | Pending |
-| **Ablations & Recovery FT** | R4.1–R4.2 | Main (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |
+| **Sanity & Fit** | R0.1–R0.2 | **`gphyt-XL` (`bfloat16`, 2.33 GB VRAM)** | VRAM fit lock + 3-domain MSE beating persistence (`0.085×–0.850×`) | **Done** |
+| **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | **`gphyt-XL` (`bfloat16`)** | $M=30$ norm-matched random neurons & dirs, localized patching, counterfactual patching, zero-shot OOD, analytical PDEs | **Done (H6 Confirmed)** |
+| **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | **Next** |
+| **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls (all 4 checkpoints on disk) | Pending |
+| **Trained Baselines** | R3.1–R3.3 | `gphyt-XL` (+ `M`) | Multi-seed BatchTopK SAEs (early/mid/late) + Sparse Linear Probes | Pending |
+| **Ablations & Recovery FT** | R4.1–R4.2 | `gphyt-XL` (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |
 
 *(Quantitative results tables, side-by-side field comparisons, steering animations, and X/Twitter visual paper overview will be automatically inserted here once Run 1 completes.)*
 
@@ -101,9 +143,10 @@ uv run pytest tests/ -v
 
 - [x] Stage 0: Repository initialization, `uv` CUDA 12.8 setup, GPhyT vendoring, GitHub repo, Hugging Face collection.
 - [x] Stage 1: Literature review, SoTA review, preregistration, planned run matrix, initial docs & README.
-- [ ] Stage 2: Implement modular `src/gphyt_interp/` engine, live dashboard, artifact generator, and TDD test suite; push before running models.
-- [ ] Stage 3A (Run 0): Download checkpoints & Well splits; verify RTX 5070 VRAM fit (`gphyt-XL` target) and baseline MSE vs. `arXiv:2509.13805`.
-- [ ] Stage 3B (Run 1): Main Model 3-pillar interpretability + steering discovery & causal validation + independent audit.
+- [x] Stage 2: Implement modular `src/gphyt_interp/` engine, live dashboard, artifact generator, and TDD test suite; push before running models.
+- [x] Stage 3A (Run 0): Download checkpoints (`S, M, L, XL`) & 32 Well trajectories; lock `gphyt-XL` (`bfloat16`, 2.33 GB peak VRAM) and verify 3-domain baseline MSE.
+- [x] Stage 3B-1 (Experiment 1A): Full 32-layer steering discovery & strict H6 causal validation on `gphyt-XL` + zero-shot OOD + analytical PDEs + independent red-team audit.
+- [ ] Stage 3B-2 (Experiment 1B): Already-Clean pillars on `gphyt-XL` (sparsity, privileged basis, Cayley rotation, 163,840-neuron census, Taylor subcircuits & Leiden modes, held-out recovery).
 - [ ] Stage 3C (Run 2): Cross-scale comparison (`S`, `M`, `L`, `XL`).
 - [ ] Stage 3D (Run 3): Multi-seed BatchTopK SAE baselines, Sparse Linear Probes, near-copy & unique-direction tests, HF collection upload.
 - [ ] Stage 3E (Run 4): Ablation suite & optional sparsity-recovery fine-tune.

@@ -191,6 +191,23 @@ def run_sparsity_and_privileged_basis_suite(
         for l in layers:
             pca_bases[l] = compute_pca_basis(disc_stats[l]["sample_matrix"], disc_stats[l]["mean"])
 
+    # Pre-evaluate Haar-random orthogonal Q-Top-K across all `k_fractions` ONE seed at a time
+    # so each layer's QR matrix is generated once per seed (instead of once per k_fraction * seed).
+    orth_traj_by_frac: Dict[float, List[List[float]]] = {float(f): [] for f in k_fractions}
+    for s in orth_seeds:
+        q_per_layer = {l: random_orthogonal_matrix(d_mlp, seed=s + 31 * l, device=torch.device("cpu")) for l in layers}
+        for frac in k_fractions:
+            k = max(1, int(round(d_mlp * frac)))
+
+            def _orth_setup(hm: GPhyTNeuronHookManager, _k=k, _qs=q_per_layer):
+                for l in layers:
+                    base = disc_stats[l]["mean"] if use_mean_baseline else None
+                    hm.intervene_rotated_topk(l, _k, basis_q=_qs[l], baseline=base)
+
+            res_q = evaluate_model_on_windows(model, test_windows, device, dtype, _orth_setup, rollout_steps=rollout_steps)
+            orth_traj_by_frac[float(frac)].append(res_q["traj_nmse"])
+        del q_per_layer
+
     topk_results: List[Dict[str, Any]] = []
     raw_p_vs_rand: List[float] = []
     raw_p_vs_orth: List[float] = []
@@ -221,20 +238,7 @@ def run_sparsity_and_privileged_basis_suite(
 
         res_rand = evaluate_model_on_windows(model, test_windows, device, dtype, _rand_setup, rollout_steps=rollout_steps)
 
-        # Haar-Random Orthogonal Q-Top-K averaged across `orth_seeds`
-        orth_traj_runs: List[List[float]] = []
-        for s in orth_seeds:
-            q_per_layer = {l: random_orthogonal_matrix(d_mlp, seed=s + 31 * l, device=torch.device("cpu")) for l in layers}
-
-            def _orth_setup(hm: GPhyTNeuronHookManager, _k=k, _qs=q_per_layer):
-                for l in layers:
-                    base = disc_stats[l]["mean"] if use_mean_baseline else None
-                    hm.intervene_rotated_topk(l, _k, basis_q=_qs[l], baseline=base)
-
-            res_q = evaluate_model_on_windows(model, test_windows, device, dtype, _orth_setup, rollout_steps=rollout_steps)
-            orth_traj_runs.append(res_q["traj_nmse"])
-            del q_per_layer
-        orth_mean_traj = np.mean(np.asarray(orth_traj_runs), axis=0).tolist()
+        orth_mean_traj = np.mean(np.asarray(orth_traj_by_frac[float(frac)]), axis=0).tolist()
 
         # PCA-Top-K control
         res_pca = None

@@ -1,7 +1,7 @@
 # Experiments Index & Summary
 
 **Last Updated:** 2026-12-04  
-**Status:** Pre-registration phase (no experiments executed yet). This document will be updated automatically and manually after each completed experiment run, with per-experiment reports stored in `reports/experiments/<run_id>/experiment.md`.
+**Status:** **Run 0** and **Experiment 1A (Neuron Finding & Causal Steering on `gphyt-XL`)** completed and verified (`H6 CONFIRMED`); **Experiment 1B** (`run1_clean` on `gphyt-XL`) launching next. Per-experiment reports are stored under `reports/experiments/<run_id>/experiment.md`.
 
 ---
 
@@ -24,10 +24,10 @@
 
 | Run ID | Model & Precision | Architecture / Basis | Objective / Task | Data Domains | Primary Metric | Control / Baseline Comparison | Status | Report |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R0.1 | `gphyt-XL` target (fallback `L/M/S`) | GPhyT (Dense GELU) | VRAM fit & Main Model lock | Synthetic + Well splits | Peak VRAM (GB) | — | In Progress | — |
-| R0.2 | Main Model | GPhyT intact | Baseline 1-step & rollout fidelity | 4 Well datasets | NMSE / VRMSE | `arXiv:2509.13805` Table 2/3 | In Progress | — |
-| R1A.1–R1A.2 | **Main Model** | Native GELU neurons | **FIRST EXP: Neuron Finding & Causal Steering** | 4 Well + OOD + Synthetic PDEs | Monotonicity $\rho$, $z$-score, locality, OOD transfer | $M=30$ norm-matched random neurons & random dirs | Planned | — |
-| R1B.1–R1B.5 | **Main Model** | Native GELU neurons | Already-Clean Sparsity, Rotation, Census, Subcircuits, Recovery | 4 Well datasets | NMSE ratio, AUROC, Recovery, Leiden modes | Random-$K$, Orth-$Q$, PCA, Random dirs | Planned | — |
+| R0.1 | `gphyt-XL` (`bfloat16`, 795.8M) | GPhyT-XL (32L, 163,840 GELU neurons) | VRAM fit & Main Model lock | Synthetic + Well splits | **2.334 GB** peak VRAM (under 7.2 GB) | Locks `gphyt-XL` | **Done** | [run0](run0_vram_baseline/experiment.md) |
+| R0.2 | `gphyt-XL` (`bfloat16`) | GPhyT-XL intact (`zscore`, aligned axes) | Baseline 1-step & 10-step fidelity | RB, Shear Flow, OOD TRL | `0.085×` / `0.124×` / `0.850×` persistence MSE | Persistence & `instance`/unaligned ablations | **Done** | [run0](run0_vram_baseline/experiment.md) |
+| R1A.1–R1A.2 | **`gphyt-XL` (`bfloat16`)** | Native GELU neurons (all 163,840) | **FIRST EXP: Neuron Finding & Causal Steering** | ID (RB+SF) + Zero-Shot OOD (TRL) + Analytical PDEs | **4 strict local H6 passes** (`L31 N213`, `L31 N445`, `L26 N3317`, `L27 N792`, `OOD_z` up to `+64.7`) + **1 semi-local vorticity** (`L26 N3787`, `OOD_z=+9.0`) + **twin L9 clock dials** (`L9 N4765`, `dt_rho=+1.00`, `z=+16.5`) | $M=30$ norm-matched random neurons & random dirs + Holm–Bonferroni | **Done (H6 Confirmed)** | [run1a](run1a_steering/experiment.md) |
+| R1B.1–R1B.5 | **`gphyt-XL` (`bfloat16`)** | Native GELU neurons | Already-Clean Sparsity, Rotation, Census, Subcircuits, Recovery | 32 trajs (RB + SF + TRL) | NMSE ratio, AUROC, Recovery, Leiden modes | Random-$K$, Orth-$Q$, PCA, Random dirs | Next | — |
 | R2.1–R2.3 | `S`, `M`, `L`, `XL` | Native GELU neurons | Cross-scale cleanliness test | 4 Well datasets | Scale correlation $\rho$ | Matched per-scale controls | Planned | — |
 | R3.1–R3.3 | Main (+ `M`) | BatchTopK SAE & Lasso Probes | Dictionary & probe baselines | 4 Well datasets | Near-copy frac, FVU, Steering $d$ | Native neurons (3 seeds) | Planned | — |
 | R4.1–R4.2 | Main (+ `S`) | Ablations & Recovery FT | Mechanism & design ablations | 4 Well datasets | $\Delta$ NMSE / $\Delta$ Steering | Main configuration | Planned | — |

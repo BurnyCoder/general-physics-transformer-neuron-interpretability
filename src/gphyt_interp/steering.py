@@ -233,6 +233,96 @@ def _batch_forward_observables(
 
 
 @torch.inference_mode()
+def quick_val_score_candidate(
+    model: nn.Module,
+    val_windows: Sequence[TrajectoryWindow],
+    layer: int,
+    neuron_idx: int,
+    neuron_std: float,
+    target_observable: str,
+    device: torch.device,
+    dtype: torch.dtype,
+    operating_alpha: float = 2.0,
+    n_controls: int = 4,
+    batch_size: int = 4,
+    seed: int = 42,
+) -> Dict[str, float]:
+    """Fast Validation-split screening score (zero test peeking) for candidate shortlisting.
+
+    Local explanation:
+        Evaluates +/-2 sigma monotonicity, target shift z-score against
+        `n_controls` norm-matched random neurons, and 4-step rollout finiteness
+        in ~10 batched forward passes (~1s on RTX 5070), avoiding running full
+        M=30 confirmatory controls on discarded Validation candidates.
+    """
+    _, _, _, down_lin = get_mlp_modules(model, layer)
+    w_down = down_lin.weight.detach().float()
+    d_mlp = w_down.shape[1]
+    target_res_norm = abs(operating_alpha) * max(neuron_std, 1e-6) * (float(w_down[:, neuron_idx].norm().item()) + 1e-12)
+
+    x_batches = [
+        torch.stack([w.x for w in val_windows[i : i + batch_size]], dim=0)
+        for i in range(0, len(val_windows), batch_size)
+    ]
+    base_obs = _batch_forward_observables(model, x_batches, device, dtype)
+    base_scale = abs(float(np.mean([b[target_observable] for b in base_obs]))) + 1e-3
+
+    # +2 sigma and -2 sigma shifts.
+    shifts = {}
+    collat_pos = 1.0
+    for sign, a in (("pos", operating_alpha), ("neg", -operating_alpha)):
+        with temporary_hooks(model) as hm:
+            hm.intervene_steer_neurons(layer, [neuron_idx], [float(a * neuron_std)], mode="add")
+            obs_s = _batch_forward_observables(model, x_batches, device, dtype)
+        shifts[sign] = float(np.mean([obs_s[i][target_observable] - base_obs[i][target_observable] for i in range(len(val_windows))]))
+        if sign == "pos":
+            collat_pos = float(
+                np.mean(
+                    [
+                        np.mean(
+                            [
+                                abs(obs_s[i][k] - base_obs[i][k]) / (abs(base_obs[i][k]) + 1e-3)
+                                for k in STEERING_TARGET_OBSERVABLES
+                                if k != target_observable
+                            ]
+                        )
+                        for i in range(len(val_windows))
+                    ]
+                )
+            )
+    # Require opposing sign under +alpha vs -alpha (bidirectional dial).
+    bidir = 1.0 if (shifts["pos"] * shifts["neg"] < 0) else 0.25
+
+    rng = np.random.default_rng(seed + layer * 31 + neuron_idx)
+    avail = [i for i in range(d_mlp) if i != neuron_idx]
+    ctrls = rng.choice(avail, size=min(n_controls, len(avail)), replace=False).tolist()
+    ctrl_shifts: List[float] = []
+    for cn in ctrls:
+        delta_cn = target_res_norm / (float(w_down[:, cn].norm().item()) + 1e-12)
+        with temporary_hooks(model) as hm:
+            hm.intervene_steer_neurons(layer, [int(cn)], [delta_cn], mode="add")
+            obs_c = _batch_forward_observables(model, x_batches, device, dtype)
+        ctrl_shifts.append(float(np.mean([obs_c[i][target_observable] - base_obs[i][target_observable] for i in range(len(val_windows))])))
+
+    perm = permutation_test_against_controls(shifts["pos"], ctrl_shifts, two_sided=True)
+    # 4-step rollout finiteness check on first validation window.
+    x_ar = val_windows[0].x.unsqueeze(0).to(device=device, dtype=dtype)
+    finite = True
+    with temporary_hooks(model) as hm:
+        hm.intervene_steer_neurons(layer, [neuron_idx], [float(operating_alpha * neuron_std)], mode="add")
+        for _ in range(4):
+            yn = model(x_ar)
+            if not torch.isfinite(yn).all():
+                finite = False
+                break
+            x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
+
+    spec = (abs(shifts["pos"]) / base_scale) / (collat_pos + 1e-6)
+    score = abs(perm["z_score"]) * bidir * float(np.clip(spec, 0.2, 8.0)) * (1.0 if finite else 0.0)
+    return {"score": float(score), "z_score": float(perm["z_score"]), "specificity": float(spec), "finite": float(finite)}
+
+
+@torch.inference_mode()
 def validate_steered_neuron(
     model: nn.Module,
     test_windows: Sequence[TrajectoryWindow],
@@ -585,16 +675,17 @@ def run_synthetic_pde_counterfactual_probes(
     """
     from gphyt_interp.data_loader import SyntheticPhysicsGenerator
 
-    gen = SyntheticPhysicsGenerator(hw=(256, 128))
-    stimuli: Dict[str, TrajectoryWindow] = {
-        "lamb_oseen_vortex": gen.make_vortex(circulation=2.0),
-        "planar_shock": gen.make_planar_shock(mach_jump=2.5),
-        "kelvin_helmholtz_shear": gen.make_shear_layer(u0=1.2),
-        "buoyant_plume": gen.make_buoyant_plume(delta_rho=1.2),
-        "dt_stride_1": gen.make_dt_stride_series(dt_stride=1)[0],
-        "dt_stride_2": gen.make_dt_stride_series(dt_stride=2)[0],
-        "dt_stride_4": gen.make_dt_stride_series(dt_stride=4)[0],
-        "dt_stride_8": gen.make_dt_stride_series(dt_stride=8)[0],
+    gen = SyntheticPhysicsGenerator(height=256, width=128, n_steps=4)
+    stimuli: Dict[str, torch.Tensor] = {
+        "lamb_oseen_vortex_pos": gen.lamb_oseen_vortex(circulation=2.0, advect_vx=0.2, dt=0.05),
+        "lamb_oseen_vortex_neg": gen.lamb_oseen_vortex(circulation=-2.0, advect_vx=0.2, dt=0.05),
+        "planar_shock": gen.planar_shock(jump=2.0, speed=0.35, dt=0.05),
+        "kelvin_helmholtz_shear": gen.shear_layer(shear_amp=1.2, wave_amp=0.10, dt=0.05),
+        "buoyant_plume": gen.thermal_plume(buoyancy_amp=1.5, rise_speed=0.25, dt=0.05),
+        "dt_stride_1": gen.lamb_oseen_vortex(circulation=1.5, advect_vx=0.35, dt=0.02),
+        "dt_stride_2": gen.lamb_oseen_vortex(circulation=1.5, advect_vx=0.35, dt=0.04),
+        "dt_stride_4": gen.lamb_oseen_vortex(circulation=1.5, advect_vx=0.35, dt=0.08),
+        "dt_stride_8": gen.lamb_oseen_vortex(circulation=1.5, advect_vx=0.35, dt=0.16),
     }
 
     probe_results: List[Dict[str, Any]] = []
@@ -606,8 +697,8 @@ def run_synthetic_pde_counterfactual_probes(
 
         per_stim: Dict[str, Any] = {}
         dt_activations: List[Tuple[int, float]] = []
-        for s_name, win in stimuli.items():
-            x = win.x.unsqueeze(0).to(device=device, dtype=dtype)
+        for s_name, seq_x in stimuli.items():
+            x = seq_x.unsqueeze(0).to(device=device, dtype=dtype)
             with temporary_hooks(model) as hm:
                 c = hm.record_mlp_activations(layers=[layer], to_cpu=True)
                 y0 = model(x)

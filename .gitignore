@@ -31,3 +31,6 @@ logs/
 *.synctex.gz
 *.toc
 reports/*.log
+
+# Large binary NPZ rollout/census arrays are archived on Hugging Face rather than GitHub
+results/*.npz
