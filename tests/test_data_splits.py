@@ -1,0 +1,66 @@
+"""Unit tests verifying zero trajectory leakage across Discovery/Val/Test splits and HDF5 loading."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import h5py
+import numpy as np
+import yaml
+
+from gphyt_interp.data_loader import WellPhysicsSplitDataset, partition_trajectories
+
+
+def test_partition_trajectories_is_disjoint_complete_and_deterministic() -> None:
+    """Discovery, val, and test trajectory indices must be mutually exclusive and exhaustive."""
+    s1 = partition_trajectories(20, ratios=(0.5, 0.2, 0.3), seed=42)
+    s2 = partition_trajectories(20, ratios=(0.5, 0.2, 0.3), seed=42)
+    assert s1 == s2
+
+    set_d, set_v, set_t = set(s1["discovery"]), set(s1["val"]), set(s1["test"])
+    assert set_d.isdisjoint(set_v)
+    assert set_d.isdisjoint(set_t)
+    assert set_v.isdisjoint(set_t)
+    assert (set_d | set_v | set_t) == set(range(20))
+
+
+def test_well_hdf5_loader_maps_buoyancy_resizes_and_prevents_leakage(tmp_path: Path) -> None:
+    """Verify HDF5 loader maps `buoyancy` -> ch1, resizes spatial grid, and keeps splits disjoint."""
+    h5_path = tmp_path / "rb_mock.hdf5"
+    stats_path = tmp_path / "stats.yaml"
+    rng = np.random.default_rng(0)
+
+    # Create mock Rayleigh-Benard HDF5 with 10 trajectories, 12 steps, native 64x32 grid.
+    with h5py.File(h5_path, "w") as f:
+        t0 = f.create_group("t0_fields")
+        t1 = f.create_group("t1_fields")
+        t0.create_dataset("pressure", data=rng.standard_normal((10, 12, 64, 32)).astype(np.float32))
+        t0.create_dataset("buoyancy", data=(2.0 + rng.standard_normal((10, 12, 64, 32))).astype(np.float32))
+        t1.create_dataset("velocity", data=rng.standard_normal((10, 12, 64, 32, 2)).astype(np.float32))
+
+    stats_path.write_text(
+        yaml.safe_dump(
+            {
+                "mean": {"pressure": 0.0, "buoyancy": 2.0, "velocity": [0.0, 0.0]},
+                "std": {"pressure": 1.0, "buoyancy": 1.0, "velocity": [1.0, 1.0]},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ds_disc = WellPhysicsSplitDataset("rayleigh_benard", [h5_path], split="discovery", target_hw=(32, 16), normalization="instance")
+    ds_val = WellPhysicsSplitDataset("rayleigh_benard", [h5_path], split="val", target_hw=(32, 16), normalization="instance")
+    ds_test = WellPhysicsSplitDataset("rayleigh_benard", [h5_path], split="test", target_hw=(32, 16), normalization="zscore", stats_path=stats_path)
+
+    # Zero trajectory overlap between all three splits!
+    assert set(ds_disc.trajectory_ids).isdisjoint(ds_val.trajectory_ids)
+    assert set(ds_disc.trajectory_ids).isdisjoint(ds_test.trajectory_ids)
+    assert set(ds_val.trajectory_ids).isdisjoint(ds_test.trajectory_ids)
+
+    win = ds_test[0]
+    assert win.x.shape == (4, 32, 16, 5)
+    assert win.y.shape == (1, 32, 16, 5)
+    # Channel 2 (temperature) is absent in rayleigh_benard -> strictly 0.
+    assert float(win.x[..., 2].abs().max().item()) == 0.0
+    # Channel 1 (buoyancy -> density) must be populated and non-zero.
+    assert float(win.x[..., 1].abs().max().item()) > 0.1

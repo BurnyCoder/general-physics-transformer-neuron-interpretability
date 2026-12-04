@@ -1,0 +1,251 @@
+"""
+Top-level abstracted pipeline orchestrating all preregistered GPhyT interpretability phases.
+
+Global context:
+    Provides a single readable entry point (`python -m gphyt_interp.pipeline` or
+    `scripts/run_pipeline.py`) that dispatches cleanly to modular phases:
+      - `run0`: Hardware VRAM probe (locking largest fitting model) + baseline MSE verification
+      - `run1`: Main Model 3-pillar interpretability (Sparsity, Census/Subcircuits/Recovery, Steering)
+      - `run2`: Cross-scale comparison (`S`, `M`, `L`, `XL`)
+      - `run3`: Trained baselines (multi-seed BatchTopK SAEs + Sparse Linear Probes)
+      - `run4`: Controlled ablations (zero vs mean, GELU sign, clamp vs add, circuit vs single)
+    Every raw output is persisted atomically under `results/` for zero-hand-typed
+    artifact generation via `scripts/generate_artifacts.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+import torch
+
+from gphyt_interp.config import CURATED_WELL_DATASETS, InterpConfig
+from gphyt_interp.data_loader import (
+    TrajectoryWindow,
+    WellPhysicsSplitDataset,
+    download_well_dataset_files,
+)
+from gphyt_interp.logging_utils import setup_run_logger
+from gphyt_interp.model_loader import (
+    download_gphyt_checkpoint,
+    load_gphyt_model,
+    probe_variant_vram,
+)
+from gphyt_interp.sparsity import (
+    evaluate_model_on_windows,
+)
+
+
+def save_json(path: Path, payload: Dict[str, Any]) -> None:
+    """Write JSON atomically with readable formatting."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, default=float)
+    tmp.replace(path)
+
+
+def load_curated_splits(
+    cfg: InterpConfig,
+    datasets: Sequence[str],
+    n_steps_output: int = 1,
+    dt_stride: int = 1,
+    max_windows_per_traj: int = 4,
+    normalization: str = "instance",
+) -> Dict[str, List[TrajectoryWindow]]:
+    """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets."""
+    out: Dict[str, List[TrajectoryWindow]] = {"discovery": [], "val": [], "test": []}
+    for ds_name in datasets:
+        files = download_well_dataset_files(ds_name, cfg.data_dir)
+        stats_path = cfg.data_dir / ds_name / "stats.yaml"
+        for split in ("discovery", "val", "test"):
+            ds = WellPhysicsSplitDataset(
+                dataset_name=ds_name,
+                hdf5_paths=files,
+                split=split,
+                split_ratios=cfg.split_ratios,
+                seed=cfg.seed,
+                n_steps_input=4,
+                n_steps_output=n_steps_output,
+                dt_stride=dt_stride,
+                target_hw=(cfg.img_size[1], cfg.img_size[2]),
+                normalization=normalization,
+                stats_path=stats_path,
+                max_windows_per_traj=max_windows_per_traj,
+            )
+            for i in range(len(ds)):
+                out[split].append(ds[i])
+    return out
+
+
+def run0_vram_and_baseline(
+    cfg: InterpConfig,
+    variants: Sequence[str] = ("XL", "L", "M", "S"),
+    datasets: Sequence[str] = tuple(CURATED_WELL_DATASETS.keys()),
+) -> Dict[str, Any]:
+    """Run 0: Probe RTX 5070 VRAM fit (largest-first) to lock Main Model, then verify baseline MSE."""
+    cfg.ensure_dirs()
+    logger = setup_run_logger("run0_probe_baseline", cfg.logs_dir)
+    logger.info("Starting Run 0 VRAM probe across variants: %s", list(variants))
+
+    vram_results: Dict[str, Any] = {}
+    main_variant: Optional[str] = None
+    main_dtype_name = "bfloat16"
+
+    for v in variants:
+        logger.info("Downloading/checking checkpoint for GPhyT-%s...", v)
+        download_gphyt_checkpoint(v, cfg.ckpt_dir)
+        dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float32
+        probe = probe_variant_vram(v, cfg, dtype=dtype, rollout_steps=25)
+        vram_results[v] = probe
+        logger.info("GPhyT-%s probe: %s", v, json.dumps(probe))
+        if main_variant is None and probe["fits_all"]:
+            main_variant = v
+            main_dtype_name = "bfloat16" if dtype == torch.bfloat16 else "float32"
+
+    if main_variant is None:
+        main_variant = "S"
+        main_dtype_name = "float32"
+        logger.warning("No CUDA variant fit under %.1f GB; falling back to GPhyT-S.", cfg.vram_limit_gb)
+
+    probe_summary = {
+        "locked_main_variant": main_variant,
+        "locked_main_dtype": main_dtype_name,
+        "vram_limit_gb": cfg.vram_limit_gb,
+        "device_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+        "probes": vram_results,
+    }
+    save_json(cfg.results_dir / "run0_vram_probe.json", probe_summary)
+    logger.info("Locked Main Model: GPhyT-%s (%s)", main_variant, main_dtype_name)
+
+    # Verify baseline MSE across both normalization modes (`instance` vs `zscore`) on each dataset
+    # so we lock the exact normalization matching arXiv:2509.13805 Table 2 / Appendix Table 3!
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    dtype = torch.bfloat16 if main_dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
+    model = load_gphyt_model(main_variant, cfg, device=device, dtype=dtype, load_weights=True)
+
+    baseline_per_ds: Dict[str, Any] = {}
+    for ds_name in datasets:
+        logger.info("Evaluating intact baseline GPhyT-%s on dataset %s...", main_variant, ds_name)
+        ds_entry: Dict[str, Any] = {}
+        for norm_mode in ("instance", "zscore"):
+            splits = load_curated_splits(
+                cfg,
+                datasets=[ds_name],
+                n_steps_output=10,
+                dt_stride=1,
+                max_windows_per_traj=2,
+                normalization=norm_mode,
+            )
+            test_wins = splits["test"][:24]
+            eval_1 = evaluate_model_on_windows(model, test_wins, device, dtype, rollout_steps=1)
+            eval_10 = evaluate_model_on_windows(model, test_wins[:8], device, dtype, rollout_steps=10)
+            ds_entry[norm_mode] = {
+                "step1_mse": eval_1["mse_ci"],
+                "step1_nmse": eval_1["nmse_ci"],
+                "step1_vrmse": eval_1["vrmse_ci"],
+                "rollout10_mse": eval_10["mse_ci"],
+                "rollout10_nmse": eval_10["nmse_ci"],
+            }
+            logger.info(
+                "  %s [%s] -> 1-step MSE=%.5f NMSE=%.5f | 10-step MSE=%.5f",
+                ds_name,
+                norm_mode,
+                eval_1["mse_ci"]["mean"],
+                eval_1["nmse_ci"]["mean"],
+                eval_10["mse_ci"]["mean"],
+            )
+        baseline_per_ds[ds_name] = ds_entry
+
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    baseline_out = {
+        "main_variant": main_variant,
+        "dtype": main_dtype_name,
+        "per_dataset": baseline_per_ds,
+    }
+    save_json(cfg.results_dir / "run0_baseline_mse.json", baseline_out)
+    return {"vram": probe_summary, "baseline": baseline_out}
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    """CLI entry point for modular execution of preregistered phases."""
+    from gphyt_interp.experiments import (
+        run1_main_interpretability,
+        run2_cross_scale_variant,
+        run3_sae_and_probe_baselines,
+        run4_ablations,
+    )
+
+    parser = argparse.ArgumentParser(description="GPhyT Native Neuron Interpretability Pipeline")
+    parser.add_argument(
+        "--phase",
+        choices=["run0", "run1", "run2", "run3", "run4", "dashboard"],
+        required=True,
+        help="Pipeline phase to execute",
+    )
+    parser.add_argument("--variant", type=str, default=None, help="Override GPhyT variant (S, M, L, XL)")
+    parser.add_argument("--dtype", type=str, default=None, help="Override precision (bfloat16, float32)")
+    parser.add_argument("--norm", type=str, default="instance", choices=["instance", "zscore"])
+    parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
+    args = parser.parse_args(argv)
+    cfg = InterpConfig()
+    cfg.ensure_dirs()
+
+    if args.phase == "run0":
+        run0_vram_and_baseline(cfg, datasets=args.datasets)
+        return
+    if args.phase == "dashboard":
+        import uvicorn
+        from gphyt_interp.dashboard import create_dashboard_app
+
+        app = create_dashboard_app(cfg.logs_dir)
+        uvicorn.run(app, host="127.0.0.1", port=cfg.dashboard_port)
+        return
+
+    # Load locked Main Model from Run 0 probe unless explicitly overridden.
+    probe_path = cfg.results_dir / "run0_vram_probe.json"
+    if probe_path.exists():
+        probe_data = json.loads(probe_path.read_text(encoding="utf-8"))
+        variant = args.variant or probe_data["locked_main_variant"]
+        dtype_name = args.dtype or probe_data["locked_main_dtype"]
+    else:
+        variant = args.variant or "M"
+        dtype_name = args.dtype or "bfloat16"
+
+    if args.phase == "run1":
+        id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
+        ood_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
+        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
+        ood_splits = load_curated_splits(cfg, datasets=ood_ds, n_steps_output=10, max_windows_per_traj=2, normalization=args.norm) if ood_ds else {"test": []}
+        run1_main_interpretability(
+            cfg=cfg,
+            variant=variant,
+            dtype_name=dtype_name,
+            splits=splits,
+            rollout_test_windows=roll_splits["test"],
+            ood_test_windows=ood_splits["test"],
+        )
+    elif args.phase == "run2":
+        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
+        run2_cross_scale_variant(cfg, variant=variant, dtype_name=dtype_name, splits=splits)
+    elif args.phase == "run3":
+        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        run3_sae_and_probe_baselines(cfg, variant=variant, dtype_name=dtype_name, splits=splits)
+    elif args.phase == "run4":
+        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
+        steer_path = cfg.results_dir / f"run1_steering_verified_{variant}.json"
+        top_steered = json.loads(steer_path.read_text(encoding="utf-8")).get("verified_neurons", []) if steer_path.exists() else []
+        run4_ablations(cfg, variant=variant, dtype_name=dtype_name, splits=splits, top_steered=top_steered)
+
+
+if __name__ == "__main__":
+    main()
