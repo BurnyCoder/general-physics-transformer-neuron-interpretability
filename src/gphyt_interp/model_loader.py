@@ -18,14 +18,16 @@ from typing import Any, Dict, Optional, Tuple
 
 import torch
 import torch.nn as nn
-from huggingface_hub import hf_hub_download
 
+# Import config FIRST so `.env` (including HF_HUB_DISABLE_XET / HF_HUB_CACHE) is loaded
+# BEFORE `huggingface_hub.constants` reads environment variables at import time!
 from gphyt_interp.config import (
     HF_GPHYT_REPO,
     MODEL_VARIANTS,
     InterpConfig,
     ensure_gphyt_on_path,
 )
+from huggingface_hub import hf_hub_download
 
 
 def build_gphyt_model_config(

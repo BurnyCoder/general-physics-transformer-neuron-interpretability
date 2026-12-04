@@ -91,7 +91,7 @@ def _collect_layer_activations_and_obs(
     return acts, obs
 
 
-def run1_main_interpretability(
+def run1_steer_main(
     cfg: InterpConfig,
     variant: str,
     dtype_name: str,
@@ -100,19 +100,213 @@ def run1_main_interpretability(
     ood_test_windows: Sequence[TrajectoryWindow],
     n_steering_controls: int = 30,
 ) -> Dict[str, Any]:
-    """Execute Run 1 (R1.1-R1.7) on the locked Main Model with all training-free controls."""
-    logger = setup_run_logger(f"run1_main_{variant}", cfg.logs_dir)
+    """Experiment 1A (FIRST EXPERIMENT): Discover & causally validate steerable native physics neurons.
+
+    Global context:
+        Runs immediately after Run 0 locks our largest fitting model so we find
+        and rigorously validate steerable native neurons (across 11 physical
+        observables, with M=30 norm-matched controls, localized 2x2 patch
+        steering, counterfactual activation patching, 10-step rollouts, and
+        zero-shot OOD transfer) before the longer sparsity/census/SAE sweeps.
+    """
+    logger = setup_run_logger(f"run1_steer_{variant}", cfg.logs_dir)
     live = LiveMetricsWriter(cfg.logs_dir)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     dtype = torch.bfloat16 if dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
 
-    logger.info("Loading Main Model GPhyT-%s (%s) on %s", variant, dtype_name, device)
+    logger.info("Loading Main Model GPhyT-%s (%s) on %s for Experiment 1A (Neuron Finding & Steering)", variant, dtype_name, device)
+    model = load_gphyt_model(variant, cfg, device=device, dtype=dtype, load_weights=True)
+    num_layers = len(model.attention_blocks)
+    all_layers = list(range(num_layers))
+    disc_wins = splits["discovery"]
+    val_wins = splits["val"]
+    test_wins = splits["test"]
+
+    # ---- Step 1: Gradient-Attribution Causal Screening across ALL layers & 11 physical observables ----
+    logger.info("R1.6: Running gradient causal screening on Discovery windows across all %d layers...", num_layers)
+    screen_res = screen_steering_candidates_gradient(
+        model=model,
+        discovery_windows=disc_wins[:16],
+        layers=all_layers,
+        device=device,
+        dtype=dtype,
+        target_observables=STEERING_TARGET_OBSERVABLES,
+        top_k_per_observable=6,
+    )
+    _save_json(
+        cfg.results_dir / f"run1_steering_screen_{variant}.json",
+        {
+            "variant": variant,
+            "n_discovery_windows": screen_res["n_discovery_windows"],
+            "candidates_by_observable": screen_res["candidates_by_observable"],
+        },
+    )
+
+    # ---- Step 2: Validation-split shortlisting (zero test peeking!) ----
+    logger.info("R1.6b: Freezing steering shortlist on Validation split...")
+    shortlist: List[Dict[str, Any]] = []
+    seen_pairs = set()
+    for obs_name, cand_list in screen_res["candidates_by_observable"].items():
+        val_scored = []
+        for cand in cand_list[:4]:
+            key = (cand["layer"], cand["neuron"], obs_name)
+            if key in seen_pairs:
+                continue
+            quick_val = validate_steered_neuron(
+                model=model,
+                test_windows=val_wins[:8],
+                layer=cand["layer"],
+                neuron_idx=cand["neuron"],
+                neuron_std=cand["neuron_std"],
+                neuron_mean=cand["neuron_mean"],
+                target_observable=obs_name,
+                device=device,
+                dtype=dtype,
+                alphas=(-2.0, 0.0, 2.0),
+                operating_alpha=2.0,
+                n_random_controls=6,
+                rollout_steps=4,
+                seed=cfg.seed,
+            )
+            score_v = abs(quick_val["vs_random_neurons"]["z_score"]) * (
+                1.0 if quick_val["rollout_finite"] else 0.0
+            )
+            val_scored.append((score_v, cand))
+        val_scored.sort(key=lambda t: t[0], reverse=True)
+        for _, best_c in val_scored[:2]:
+            shortlist.append(best_c)
+            seen_pairs.add((best_c["layer"], best_c["neuron"], obs_name))
+
+    # ---- Step 3: Full Preregistered H6 Causal Steering Validation on Held-Out Test & Zero-Shot OOD ----
+    logger.info("R1.7: Running full H6 causal steering validation on %d frozen candidates...", len(shortlist))
+    verified_list: List[Dict[str, Any]] = []
+    raw_p_neurons: List[float] = []
+    raw_p_dirs: List[float] = []
+
+    for ci, cand in enumerate(shortlist):
+        logger.info(
+            "  [%d/%d] Validating L%d N%d -> %s",
+            ci + 1,
+            len(shortlist),
+            cand["layer"],
+            cand["neuron"],
+            cand["observable"],
+        )
+        res_id = validate_steered_neuron(
+            model=model,
+            test_windows=test_wins[:20],
+            layer=cand["layer"],
+            neuron_idx=cand["neuron"],
+            neuron_std=cand["neuron_std"],
+            neuron_mean=cand["neuron_mean"],
+            target_observable=cand["observable"],
+            device=device,
+            dtype=dtype,
+            alphas=(-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0),
+            operating_alpha=2.0,
+            n_random_controls=n_steering_controls,
+            rollout_steps=10,
+            seed=cfg.seed,
+        )
+        res_ood = None
+        if ood_test_windows:
+            res_ood = validate_steered_neuron(
+                model=model,
+                test_windows=ood_test_windows[:12],
+                layer=cand["layer"],
+                neuron_idx=cand["neuron"],
+                neuron_std=cand["neuron_std"],
+                neuron_mean=cand["neuron_mean"],
+                target_observable=cand["observable"],
+                device=device,
+                dtype=dtype,
+                alphas=(-2.0, 0.0, 2.0),
+                operating_alpha=2.0,
+                n_random_controls=15,
+                rollout_steps=10,
+                seed=cfg.seed + 55,
+            )
+
+        lens_l = compute_direct_field_lens(model, cand["layer"])
+        neuron_stamp = lens_l[cand["neuron"]].numpy().tolist()
+
+        entry = {
+            **res_id,
+            "ood_transfer": res_ood,
+            "direct_field_lens_l2": float(lens_l[cand["neuron"]].norm().item()),
+            "screening_composite": cand["composite_score"],
+        }
+        verified_list.append(entry)
+        raw_p_neurons.append(res_id["vs_random_neurons"]["p_value"])
+        raw_p_dirs.append(res_id["vs_random_directions"]["p_value"])
+        live.emit(
+            "R1_steer",
+            ci + 1,
+            {
+                "layer": cand["layer"],
+                "neuron": cand["neuron"],
+                "observable": cand["observable"],
+                "z_vs_rand": res_id["vs_random_neurons"]["z_score"],
+                "passes_h6": res_id["criteria"]["passes_all_h6"],
+            },
+        )
+        if res_id["criteria"]["passes_all_h6"] or ci < 6:
+            _save_steering_rollout_artifact(
+                model=model,
+                win=rollout_test_windows[0] if rollout_test_windows else test_wins[0],
+                layer=cand["layer"],
+                neuron_idx=cand["neuron"],
+                neuron_std=cand["neuron_std"],
+                target_observable=cand["observable"],
+                lens_stamp=np.asarray(neuron_stamp, dtype=np.float32),
+                out_path=cfg.results_dir / f"rollout_L{cand['layer']}_N{cand['neuron']}_{cand['observable']}.npz",
+                device=device,
+                dtype=dtype,
+                rollout_steps=min(15, rollout_test_windows[0].y.shape[0] if rollout_test_windows else 1),
+            )
+
+    adj_n = holm_bonferroni(raw_p_neurons)
+    adj_d = holm_bonferroni(raw_p_dirs)
+    for row, pn, pd in zip(verified_list, adj_n, adj_d):
+        row["vs_random_neurons"]["p_adj_holm"] = pn
+        row["vs_random_directions"]["p_adj_holm"] = pd
+
+    n_passing = sum(1 for r in verified_list if r["criteria"]["passes_all_h6"])
+    steering_summary = {
+        "variant": variant,
+        "n_shortlisted": len(verified_list),
+        "n_passing_all_h6": n_passing,
+        "verified_neurons": verified_list,
+    }
+    _save_json(cfg.results_dir / f"run1_steering_verified_{variant}.json", steering_summary)
+    logger.info("Experiment 1A complete: %d / %d frozen candidates passed ALL 5 preregistered H6 criteria!", n_passing, len(verified_list))
+
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return steering_summary
+
+
+def run1_clean_main(
+    cfg: InterpConfig,
+    variant: str,
+    dtype_name: str,
+    splits: Dict[str, List[TrajectoryWindow]],
+    rollout_test_windows: Sequence[TrajectoryWindow],
+) -> Dict[str, Any]:
+    """Experiment 1B: Goodfire Already-Clean pillars (Sparsity, Rotation, Census, Subcircuits, Recovery)."""
+    logger = setup_run_logger(f"run1_clean_{variant}", cfg.logs_dir)
+    live = LiveMetricsWriter(cfg.logs_dir)
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    dtype = torch.bfloat16 if dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
+
+    logger.info("Loading Main Model GPhyT-%s (%s) on %s for Experiment 1B (Already-Clean Pillars)", variant, dtype_name, device)
     model = load_gphyt_model(variant, cfg, device=device, dtype=dtype, load_weights=True)
     num_layers = len(model.attention_blocks)
     all_layers = list(range(num_layers))
     rep_layers = _select_representative_layers(num_layers)
     disc_wins = splits["discovery"]
-    val_wins = splits["val"]
     test_wins = splits["test"]
 
     # ---- R1.1: Pillar 1 Functional Sparsity & Privileged-Basis Suite (1-step & 10-step rollout) ----
@@ -193,7 +387,6 @@ def run1_main_interpretability(
     rng = np.random.default_rng(cfg.seed)
     for l in rep_layers:
         d_mlp = model.attention_blocks[l].mlp.mlp[0].out_features
-        # Stratified selection: top-20 by Discovery observable correlation + 20 random neurons per layer (120 total).
         corrs_l = census_arrays[f"L{l}_native_max_abs_corr"]
         top20 = np.argsort(corrs_l)[-20:][::-1].tolist()
         rem = [i for i in range(d_mlp) if i not in set(top20)]
@@ -237,169 +430,6 @@ def run1_main_interpretability(
     _save_json(cfg.results_dir / f"run1_subcircuits_{variant}.json", {"variant": variant, "layers": subcircuit_out})
     _save_json(cfg.results_dir / f"run1_eval_recovery_{variant}.json", {"variant": variant, "layers": recovery_out})
 
-    # ---- R1.6: Gradient-Attribution Causal Screening across ALL layers & 11 physical observables ----
-    logger.info("R1.6: Running gradient causal screening on Discovery windows across all %d layers...", num_layers)
-    screen_res = screen_steering_candidates_gradient(
-        model=model,
-        discovery_windows=disc_wins[:16],
-        layers=all_layers,
-        device=device,
-        dtype=dtype,
-        target_observables=STEERING_TARGET_OBSERVABLES,
-        top_k_per_observable=6,
-    )
-    _save_json(
-        cfg.results_dir / f"run1_steering_screen_{variant}.json",
-        {
-            "variant": variant,
-            "n_discovery_windows": screen_res["n_discovery_windows"],
-            "candidates_by_observable": screen_res["candidates_by_observable"],
-        },
-    )
-
-    # Validation-split shortlisting: pick top 2 verified candidates per observable on Validation (zero test peeking!).
-    logger.info("R1.6b: Freezing steering shortlist on Validation split...")
-    shortlist: List[Dict[str, Any]] = []
-    seen_pairs = set()
-    for obs_name, cand_list in screen_res["candidates_by_observable"].items():
-        val_scored = []
-        for cand in cand_list[:4]:
-            key = (cand["layer"], cand["neuron"], obs_name)
-            if key in seen_pairs:
-                continue
-            quick_val = validate_steered_neuron(
-                model=model,
-                test_windows=val_wins[:8],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                neuron_mean=cand["neuron_mean"],
-                target_observable=obs_name,
-                device=device,
-                dtype=dtype,
-                alphas=(-2.0, 0.0, 2.0),
-                operating_alpha=2.0,
-                n_random_controls=6,
-                rollout_steps=4,
-                seed=cfg.seed,
-            )
-            score_v = abs(quick_val["vs_random_neurons"]["z_score"]) * (
-                1.0 if quick_val["rollout_finite"] else 0.0
-            )
-            val_scored.append((score_v, cand))
-        val_scored.sort(key=lambda t: t[0], reverse=True)
-        for _, best_c in val_scored[:2]:
-            shortlist.append(best_c)
-            seen_pairs.add((best_c["layer"], best_c["neuron"], obs_name))
-
-    # ---- R1.7: Full Preregistered H6 Causal Steering Validation on Held-Out Test & Zero-Shot OOD ----
-    logger.info("R1.7: Running full H6 causal steering validation on %d frozen candidates...", len(shortlist))
-    verified_list: List[Dict[str, Any]] = []
-    raw_p_neurons: List[float] = []
-    raw_p_dirs: List[float] = []
-
-    for ci, cand in enumerate(shortlist):
-        logger.info(
-            "  [%d/%d] Validating L%d N%d -> %s",
-            ci + 1,
-            len(shortlist),
-            cand["layer"],
-            cand["neuron"],
-            cand["observable"],
-        )
-        res_id = validate_steered_neuron(
-            model=model,
-            test_windows=test_wins[:20],
-            layer=cand["layer"],
-            neuron_idx=cand["neuron"],
-            neuron_std=cand["neuron_std"],
-            neuron_mean=cand["neuron_mean"],
-            target_observable=cand["observable"],
-            device=device,
-            dtype=dtype,
-            alphas=(-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0),
-            operating_alpha=2.0,
-            n_random_controls=n_steering_controls,
-            rollout_steps=10,
-            seed=cfg.seed,
-        )
-        # Zero-shot cross-domain OOD transfer check!
-        res_ood = None
-        if ood_test_windows:
-            res_ood = validate_steered_neuron(
-                model=model,
-                test_windows=ood_test_windows[:12],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                neuron_mean=cand["neuron_mean"],
-                target_observable=cand["observable"],
-                device=device,
-                dtype=dtype,
-                alphas=(-2.0, 0.0, 2.0),
-                operating_alpha=2.0,
-                n_random_controls=15,
-                rollout_steps=10,
-                seed=cfg.seed + 55,
-            )
-
-        # Save Direct Field Lens 16x16x5 template for this neuron!
-        lens_l = compute_direct_field_lens(model, cand["layer"])
-        neuron_stamp = lens_l[cand["neuron"]].numpy().tolist()
-
-        entry = {
-            **res_id,
-            "ood_transfer": res_ood,
-            "direct_field_lens_l2": float(lens_l[cand["neuron"]].norm().item()),
-            "screening_composite": cand["composite_score"],
-        }
-        verified_list.append(entry)
-        raw_p_neurons.append(res_id["vs_random_neurons"]["p_value"])
-        raw_p_dirs.append(res_id["vs_random_directions"]["p_value"])
-        live.emit(
-            "R1.7_steering",
-            ci + 1,
-            {
-                "layer": cand["layer"],
-                "neuron": cand["neuron"],
-                "observable": cand["observable"],
-                "z_vs_rand": res_id["vs_random_neurons"]["z_score"],
-                "passes_h6": res_id["criteria"]["passes_all_h6"],
-            },
-        )
-        # Save detailed rollout spatial snapshots for the top verified neurons!
-        if res_id["criteria"]["passes_all_h6"] or ci < 5:
-            _save_steering_rollout_artifact(
-                model=model,
-                win=rollout_test_windows[0] if rollout_test_windows else test_wins[0],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                target_observable=cand["observable"],
-                lens_stamp=np.asarray(neuron_stamp, dtype=np.float32),
-                out_path=cfg.results_dir / f"rollout_L{cand['layer']}_N{cand['neuron']}_{cand['observable']}.npz",
-                device=device,
-                dtype=dtype,
-                rollout_steps=min(15, rollout_test_windows[0].y.shape[0] if rollout_test_windows else 1),
-            )
-
-    # Apply Holm-Bonferroni correction across the entire frozen shortlist!
-    adj_n = holm_bonferroni(raw_p_neurons)
-    adj_d = holm_bonferroni(raw_p_dirs)
-    for row, pn, pd in zip(verified_list, adj_n, adj_d):
-        row["vs_random_neurons"]["p_adj_holm"] = pn
-        row["vs_random_directions"]["p_adj_holm"] = pd
-
-    n_passing = sum(1 for r in verified_list if r["criteria"]["passes_all_h6"])
-    steering_summary = {
-        "variant": variant,
-        "n_shortlisted": len(verified_list),
-        "n_passing_all_h6": n_passing,
-        "verified_neurons": verified_list,
-    }
-    _save_json(cfg.results_dir / f"run1_steering_verified_{variant}.json", steering_summary)
-    logger.info("R1.7 complete: %d / %d frozen candidates passed ALL 5 preregistered H6 criteria!", n_passing, len(verified_list))
-
     del model
     gc.collect()
     if torch.cuda.is_available():
@@ -411,8 +441,36 @@ def run1_main_interpretability(
         "census": census_res,
         "subcircuits": subcircuit_out,
         "recovery": recovery_out,
-        "steering": steering_summary,
     }
+
+
+def run1_main_interpretability(
+    cfg: InterpConfig,
+    variant: str,
+    dtype_name: str,
+    splits: Dict[str, List[TrajectoryWindow]],
+    rollout_test_windows: Sequence[TrajectoryWindow],
+    ood_test_windows: Sequence[TrajectoryWindow],
+    n_steering_controls: int = 30,
+) -> Dict[str, Any]:
+    """Run Experiment 1A (Neuron Finding & Steering FIRST) followed by Experiment 1B (Already-Clean Pillars)."""
+    steering = run1_steer_main(
+        cfg=cfg,
+        variant=variant,
+        dtype_name=dtype_name,
+        splits=splits,
+        rollout_test_windows=rollout_test_windows,
+        ood_test_windows=ood_test_windows,
+        n_steering_controls=n_steering_controls,
+    )
+    clean = run1_clean_main(
+        cfg=cfg,
+        variant=variant,
+        dtype_name=dtype_name,
+        splits=splits,
+        rollout_test_windows=rollout_test_windows,
+    )
+    return {"steering": steering, **clean}
 
 
 @torch.inference_mode()

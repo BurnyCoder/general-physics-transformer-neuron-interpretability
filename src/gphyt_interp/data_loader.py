@@ -21,9 +21,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
-from huggingface_hub import hf_hub_download
 
+# Import config FIRST so `.env` (HF_HUB_DISABLE_XET / HF_HUB_CACHE) loads before huggingface_hub!
 from gphyt_interp.config import CURATED_WELL_DATASETS, DATASET_FIELDS
+from huggingface_hub import hf_hub_download
 
 
 def download_well_dataset_files(dataset_name: str, data_dir: Path) -> List[Path]:
