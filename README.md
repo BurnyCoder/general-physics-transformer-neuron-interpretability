@@ -42,8 +42,9 @@ All 6 falsifiable hypotheses (**H1–H6**) and exact statistical tests (trajecto
 
 | Phase | Run IDs | Models | Key Baselines & Controls | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sanity & Fit** | R0.1–R0.2 | `gphyt-XL/L/M/S` | VRAM fit check + MSE check vs. `arXiv:2509.13805` | Pending |
-| **Main Model (3 Pillars)** | R1.1–R1.7 | Largest fitting scale (`XL` bf16 target) | Complement, Random-$K$, 3× Orth-$Q$, PCA, $M=30$ norm-matched steering controls | Pending |
+| **Sanity & Fit** | R0.1–R0.2 | `gphyt-XL` target (fallback `L/M/S`) | VRAM fit check + MSE check vs. `arXiv:2509.13805` | In Progress |
+| **Exp 1A (FIRST): Neuron Finding & Steering** | R1A.1–R1A.2 | Largest fitting scale (`XL` bf16 target) | $M=30$ norm-matched random neurons & random directions, localized patching, counterfactual patching, zero-shot OOD | Pending |
+| **Exp 1B: Already-Clean Pillars** | R1B.1–R1B.5 | Largest fitting scale | Complement, Random-$K$, 3× Orth-$Q$, PCA, Cayley rotation, Subcircuits/Leiden modes, Recovery Score | Pending |
 | **Cross-Scale Cleanliness** | R2.1–R2.3 | `gphyt-S`, `M`, `L`, `XL` | Per-scale training-free controls | Pending |
 | **Trained Baselines** | R3.1–R3.3 | Main (+ `M`) | Multi-seed BatchTopK SAEs (early/mid/late) + Sparse Linear Probes | Pending |
 | **Ablations & Recovery FT** | R4.1–R4.2 | Main (+ `S`) | Zero vs. Mean, GELU sign, Additive vs. Clamp, Circuit vs. Single, Recovery FT | Pending |

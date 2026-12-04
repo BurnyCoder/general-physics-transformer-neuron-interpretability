@@ -24,9 +24,10 @@
 
 | Run ID | Model & Precision | Architecture / Basis | Objective / Task | Data Domains | Primary Metric | Control / Baseline Comparison | Status | Report |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R0.1 | `gphyt-XL/L/M/S` | GPhyT (Dense GELU) | VRAM fit & Main Model lock | Synthetic + `turb_rad_2D` | Peak VRAM (GB) | — | Planned | — |
-| R0.2 | Main + `M`, `S` | GPhyT intact | Baseline 1-step & rollout fidelity | 4 Well datasets | NMSE / VRMSE | `arXiv:2509.13805` Table 2/3 | Planned | — |
-| R1.1–R1.7 | **Main Model** | Native GELU neurons | Sparsity, Census, Subcircuits, Steering | 4 Well + Synthetic PDEs | NMSE ratio, AUROC, Recovery, Steering $d$ | Random-$K$, Orth-$Q$, PCA, $M=30$ norm-matched | Planned | — |
+| R0.1 | `gphyt-XL` target (fallback `L/M/S`) | GPhyT (Dense GELU) | VRAM fit & Main Model lock | Synthetic + Well splits | Peak VRAM (GB) | — | In Progress | — |
+| R0.2 | Main Model | GPhyT intact | Baseline 1-step & rollout fidelity | 4 Well datasets | NMSE / VRMSE | `arXiv:2509.13805` Table 2/3 | In Progress | — |
+| R1A.1–R1A.2 | **Main Model** | Native GELU neurons | **FIRST EXP: Neuron Finding & Causal Steering** | 4 Well + OOD + Synthetic PDEs | Monotonicity $\rho$, $z$-score, locality, OOD transfer | $M=30$ norm-matched random neurons & random dirs | Planned | — |
+| R1B.1–R1B.5 | **Main Model** | Native GELU neurons | Already-Clean Sparsity, Rotation, Census, Subcircuits, Recovery | 4 Well datasets | NMSE ratio, AUROC, Recovery, Leiden modes | Random-$K$, Orth-$Q$, PCA, Random dirs | Planned | — |
 | R2.1–R2.3 | `S`, `M`, `L`, `XL` | Native GELU neurons | Cross-scale cleanliness test | 4 Well datasets | Scale correlation $\rho$ | Matched per-scale controls | Planned | — |
 | R3.1–R3.3 | Main (+ `M`) | BatchTopK SAE & Lasso Probes | Dictionary & probe baselines | 4 Well datasets | Near-copy frac, FVU, Steering $d$ | Native neurons (3 seeds) | Planned | — |
 | R4.1–R4.2 | Main (+ `S`) | Ablations & Recovery FT | Mechanism & design ablations | 4 Well datasets | $\Delta$ NMSE / $\Delta$ Steering | Main configuration | Planned | — |

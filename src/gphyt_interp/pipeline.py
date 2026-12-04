@@ -106,6 +106,8 @@ def run0_vram_and_baseline(
         if main_variant is None and probe["fits_all"]:
             main_variant = v
             main_dtype_name = "bfloat16" if dtype == torch.bfloat16 else "float32"
+            logger.info("Largest fitting variant found (GPhyT-%s); skipping smaller probes in Run 0.", v)
+            break
 
     if main_variant is None:
         main_variant = "S"
@@ -178,7 +180,9 @@ def run0_vram_and_baseline(
 def main(argv: Optional[Sequence[str]] = None) -> None:
     """CLI entry point for modular execution of preregistered phases."""
     from gphyt_interp.experiments import (
+        run1_clean_main,
         run1_main_interpretability,
+        run1_steer_main,
         run2_cross_scale_variant,
         run3_sae_and_probe_baselines,
         run4_ablations,
@@ -187,9 +191,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="GPhyT Native Neuron Interpretability Pipeline")
     parser.add_argument(
         "--phase",
-        choices=["run0", "run1", "run2", "run3", "run4", "dashboard"],
+        choices=["run0", "run1_steer", "run1_clean", "run1", "run2", "run3", "run4", "dashboard"],
         required=True,
-        help="Pipeline phase to execute",
+        help="Pipeline phase to execute (run1_steer runs neuron finding & steering FIRST)",
     )
     parser.add_argument("--variant", type=str, default=None, help="Override GPhyT variant (S, M, L, XL)")
     parser.add_argument("--dtype", type=str, default=None, help="Override precision (bfloat16, float32)")
@@ -220,19 +224,40 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         variant = args.variant or "M"
         dtype_name = args.dtype or "bfloat16"
 
-    if args.phase == "run1":
+    if args.phase in ("run1_steer", "run1"):
         id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
         ood_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
         splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
         roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
         ood_splits = load_curated_splits(cfg, datasets=ood_ds, n_steps_output=10, max_windows_per_traj=2, normalization=args.norm) if ood_ds else {"test": []}
-        run1_main_interpretability(
+        if args.phase == "run1_steer":
+            run1_steer_main(
+                cfg=cfg,
+                variant=variant,
+                dtype_name=dtype_name,
+                splits=splits,
+                rollout_test_windows=roll_splits["test"],
+                ood_test_windows=ood_splits["test"],
+            )
+        else:
+            run1_main_interpretability(
+                cfg=cfg,
+                variant=variant,
+                dtype_name=dtype_name,
+                splits=splits,
+                rollout_test_windows=roll_splits["test"],
+                ood_test_windows=ood_splits["test"],
+            )
+    elif args.phase == "run1_clean":
+        id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
+        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
+        run1_clean_main(
             cfg=cfg,
             variant=variant,
             dtype_name=dtype_name,
             splits=splits,
             rollout_test_windows=roll_splits["test"],
-            ood_test_windows=ood_splits["test"],
         )
     elif args.phase == "run2":
         splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
