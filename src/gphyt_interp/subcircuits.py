@@ -1,0 +1,428 @@
+"""
+Pillar 2B: Linearized-LayerNorm first-order Taylor subcircuit attribution & Leiden mode clustering.
+
+Global context:
+    Exact mathematical adaptation of Goodfire's `Methods: Subcircuit and Mode Methods`
+    (Tigges et al., 2026) from RMSNorm+SwiGLU to GPhyT's `LayerNorm + GELU`:
+      1. Linearize `LayerNorm2` at each firing's actual scale `s_t` and centering
+         matrix `P = I - (1/d) 1 1^T`, decomposing `z_{L,n}(t)` EXACTLY into
+         upstream additive writes (tokenizer + attention blocks + earlier MLP neurons).
+      2. Subtract layer-mean baseline `mu_j`, split into supporting drivers `delta_j`
+         and opposing suppressors `omega_j`, TF-IDF + L2 normalize, build k-NN
+         cosine graph, and run Leiden community detection to count computational modes.
+      3. Measure downstream reader localization (Gini concentration of first-order
+         effects on later-layer MLP neurons) and tail narrowing vs. matched
+         random orthogonal directions.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Sequence, Tuple
+
+import igraph as ig
+import leidenalg
+import numpy as np
+import torch
+import torch.nn as nn
+
+from gphyt_interp.data_loader import TrajectoryWindow
+from gphyt_interp.hooks import get_mlp_modules, random_orthogonal_matrix, temporary_hooks
+from gphyt_interp.stats import gini_coefficient, paired_bootstrap_ci, paired_wilcoxon_and_effect
+
+
+def linearized_layernorm_vector(
+    h_pre: torch.Tensor,
+    norm2: nn.LayerNorm,
+    w_up_vec: torch.Tensor,
+) -> Tuple[torch.Tensor, float]:
+    """Compute exact linearized functional `v` and effective bias `b_eff` for a single token.
+
+    Local explanation:
+        PyTorch `nn.LayerNorm` normalizes using biased variance (`unbiased=False`)
+        plus `norm2.eps`. Freezing `s = sqrt(Var(h_pre) + eps)` gives
+        `v = P (gamma * w_up) / s` where `P x = x - mean(x)`, satisfying the
+        exact identity `v^T h_pre + w_up^T beta = w_up^T LayerNorm(h_pre)`.
+    """
+    h = h_pre.float()
+    gamma = norm2.weight.detach().float().to(h.device)
+    beta = norm2.bias.detach().float().to(h.device)
+    w = w_up_vec.detach().float().to(h.device)
+
+    var = h.var(dim=-1, unbiased=False)
+    scale = torch.sqrt(var + norm2.eps)
+    gw = gamma * w
+    # Apply symmetric mean-centering projection P = I - (1/d) 1 1^T.
+    v = (gw - gw.mean(dim=-1, keepdim=True)) / scale.unsqueeze(-1)
+    bias_from_beta = float(torch.dot(w, beta).item())
+    return v, bias_from_beta
+
+
+def decompose_preactivation_exact(
+    model: nn.Module,
+    writes: Dict[str, Any],
+    layer: int,
+    token_coords: Tuple[int, int, int, int],
+    w_up_vec: torch.Tensor,
+    b_up_scalar: float,
+) -> Dict[str, Any]:
+    """Decompose pre-activation `z = w_up^T LayerNorm2(h_att) + b_up` into exact upstream contributions.
+
+    Global context:
+        Upstream residual stream at `(b, t, hp, wp)` is strictly:
+        `h_att[L] = tok + sum_{l=0..L} att[l] + sum_{l=0..L-1} (mlp_down_bias[l] + sum_j a[l,j] W_down[l][:, j])`.
+        Returning both the exact vector of per-component contributions `c_u` and
+        the reconstruction error `|sum(c_u) + b_total - z_actual|` verifies zero
+        attribution leakage (`< 1e-4` in fp32).
+    """
+    b, t, hp, wp = token_coords
+    norm2, _, _, _ = get_mlp_modules(model, layer)
+    h_pre = writes["pre_norm2"][layer][b, t, hp, wp].float()
+    v, b_beta = linearized_layernorm_vector(h_pre, norm2, w_up_vec)
+
+    contrib_values: List[torch.Tensor] = []
+    # 1. Tokenizer + positional encoding contribution (scalar).
+    c_tok = torch.dot(v, writes["tok"][b, t, hp, wp].float()).unsqueeze(0)
+    contrib_values.append(c_tok)
+
+    # 2. Upstream attention block writes l = 0..layer.
+    att_contribs = [torch.dot(v, writes["att"][l][b, t, hp, wp].float()) for l in range(layer + 1)]
+    contrib_values.append(torch.stack(att_contribs))
+
+    # 3. Upstream MLP individual neuron writes for l = 0..layer-1, plus MLP down biases.
+    b_down_sum = 0.0
+    for l in range(layer):
+        _, _, _, down_l = get_mlp_modules(model, l)
+        w_down_l = down_l.weight.detach().float().to(v.device)  # (d_model, d_mlp)
+        if down_l.bias is not None:
+            b_down_sum += float(torch.dot(v, down_l.bias.detach().float().to(v.device)).item())
+        a_l = writes["mlp_post"][l][b, t, hp, wp].float()  # (d_mlp,)
+        # Vectorized projection: c_{l,j} = a_{l,j} * (v^T W_down[:, j]).
+        proj = torch.matmul(v, w_down_l)  # (d_mlp,)
+        contrib_values.append(a_l * proj)
+
+    all_c = torch.cat(contrib_values, dim=0)
+    total_bias = b_up_scalar + b_beta + b_down_sum
+    z_reconstructed = float(all_c.sum().item() + total_bias)
+    # Compute exact float32 LayerNorm reference on CPU/same device (matching fp32 linearized math).
+    gamma_f = norm2.weight.detach().float().to(h_pre.device)
+    beta_f = norm2.bias.detach().float().to(h_pre.device)
+    h_norm = (h_pre - h_pre.mean()) / torch.sqrt(h_pre.var(unbiased=False) + norm2.eps) * gamma_f + beta_f
+    z_actual = float(torch.dot(w_up_vec.float().to(h_pre.device), h_norm).item() + b_up_scalar)
+    return {
+        "contributions": all_c.cpu(),
+        "total_bias": total_bias,
+        "z_reconstructed": z_reconstructed,
+        "z_actual": z_actual,
+        "reconstruction_abs_err": abs(z_reconstructed - z_actual),
+    }
+
+
+def compute_downstream_reader_effects(
+    model: nn.Module,
+    writes: Dict[str, Any],
+    layer: int,
+    token_coords: Tuple[int, int, int, int],
+    write_vec_residual: torch.Tensor,
+    max_layer: int,
+) -> np.ndarray:
+    """First-order downstream effect `r_k` of a unit's residual write on later-layer MLP neurons.
+
+    Local explanation:
+        Mirrors Goodfire §Methods `Readers`: projects the unit's residual write
+        through each later layer's linearized LayerNorm2 and `W_up`, weighted by
+        the local GELU derivative `GELU'(z_{L',k})`.
+    """
+    b, t, hp, wp = token_coords
+    w_res = write_vec_residual.detach().float()
+    effects: List[torch.Tensor] = []
+
+    for l_next in range(layer + 1, max_layer + 1):
+        norm2, up_lin, _, _ = get_mlp_modules(model, l_next)
+        h_pre = writes["pre_norm2"][l_next][b, t, hp, wp].float()
+        z_next = writes["pre_gelu"][l_next][b, t, hp, wp].float()
+
+        gamma = norm2.weight.detach().float().cpu()
+        w_up = up_lin.weight.detach().float().cpu()  # (d_mlp, d_model)
+        scale = torch.sqrt(h_pre.var(unbiased=False) + norm2.eps)
+        # Apply P = I - (1/d) 1 1^T to w_res, scale by gamma / scale, then W_up @ .
+        w_centered = (w_res - w_res.mean()) * (gamma / scale)
+        dz_next = torch.matmul(w_up, w_centered)
+        # Exact derivative of Gaussian Error Linear Unit: Phi(z) + z * phi(z).
+        phi = torch.exp(-0.5 * z_next.pow(2)) / np.sqrt(2.0 * np.pi)
+        cdf = 0.5 * (1.0 + torch.erf(z_next / np.sqrt(2.0)))
+        gelu_prime = cdf + z_next * phi
+        effects.append((dz_next * gelu_prime).abs())
+
+    if not effects:
+        return np.zeros(1, dtype=np.float32)
+    return torch.cat(effects, dim=0).numpy().astype(np.float32)
+
+
+def cluster_firing_profiles_leiden(
+    driver_profiles: np.ndarray,
+    suppressor_profiles: np.ndarray,
+    k_neighbors: int = 8,
+    resolution: float = 1.0,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """TF-IDF + L2 normalize driver/suppressor profiles and count computational modes via Leiden.
+
+    Local explanation:
+        Follows Goodfire §Methods (`Weighting` & `Community detection`):
+        applies IDF weighting `log((1 + N) / (1 + df_j)) + 1` to both driver
+        and suppressor blocks, L2-normalizes each block, concatenates them into
+        unit vectors, builds a k-NN cosine similarity graph, and partitions it
+        with `leidenalg.RBConfigurationVertexPartition`.
+    """
+    n_firings = driver_profiles.shape[0]
+    if n_firings < 6:
+        return {"n_modes": 1, "dominant_mode_frac": 1.0, "mode_labels": [0] * n_firings, "modularity": 0.0}
+
+    def _tfidf_l2(mat: np.ndarray) -> np.ndarray:
+        df = (mat > 0).sum(axis=0)
+        idf = np.log((1.0 + n_firings) / (1.0 + df)) + 1.0
+        weighted = mat * idf[None, :]
+        norms = np.linalg.norm(weighted, axis=1, keepdims=True)
+        return np.where(norms > 1e-12, weighted / np.maximum(norms, 1e-12), 0.0)
+
+    phi = np.concatenate([_tfidf_l2(driver_profiles), _tfidf_l2(suppressor_profiles)], axis=1)
+    phi_norm = np.linalg.norm(phi, axis=1, keepdims=True)
+    phi = np.where(phi_norm > 1e-12, phi / np.maximum(phi_norm, 1e-12), 0.0)
+
+    sim = phi @ phi.T
+    np.fill_diagonal(sim, -1.0)
+    k_eff = min(k_neighbors, n_firings - 1)
+
+    edges: List[Tuple[int, int]] = []
+    weights: List[float] = []
+    seen = set()
+    for i in range(n_firings):
+        nbrs = np.argpartition(sim[i], -k_eff)[-k_eff:]
+        for j in nbrs:
+            w = float(sim[i, j])
+            if w <= 0.0:
+                continue
+            a, b = (i, int(j)) if i < int(j) else (int(j), i)
+            if (a, b) not in seen:
+                seen.add((a, b))
+                edges.append((a, b))
+                weights.append(w)
+
+    if not edges:
+        return {"n_modes": 1, "dominant_mode_frac": 1.0, "mode_labels": [0] * n_firings, "modularity": 0.0}
+
+    g = ig.Graph(n=n_firings, edges=edges, directed=False)
+    part = leidenalg.find_partition(
+        g,
+        leidenalg.RBConfigurationVertexPartition,
+        weights=weights,
+        resolution_parameter=resolution,
+        seed=seed,
+    )
+    labels = list(part.membership)
+    counts = np.bincount(labels)
+    # Count meaningful modes carrying >= 5% of firings (excluding tiny singleton noise).
+    meaningful = int(np.sum(counts >= max(2, int(0.05 * n_firings))))
+    return {
+        "n_modes": max(1, meaningful),
+        "n_raw_communities": int(len(counts)),
+        "dominant_mode_frac": float(counts.max() / n_firings),
+        "mode_labels": labels,
+        "modularity": float(part.modularity),
+    }
+
+
+@torch.inference_mode()
+def analyze_subcircuits_and_modes(
+    model: nn.Module,
+    windows: Sequence[TrajectoryWindow],
+    target_layer: int,
+    neuron_indices: Sequence[int],
+    device: torch.device,
+    dtype: torch.dtype,
+    n_firings_per_unit: int = 32,
+    top_k_inputs: int = 128,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Compare computational modes, tail narrowing, and reader Gini of native neurons vs. random directions.
+
+    Global context:
+        Runs the exact same firing harvest, linearized-LayerNorm Taylor input
+        profile, Leiden mode clustering, and downstream reader Gini pipeline on
+        `neuron_indices` AND on an equal number of Haar-random orthogonal
+        directions in `target_layer` (Goodfire §3 `A set of random-direction baselines`).
+    """
+    n_layers = len(model.attention_blocks)
+    _, up_lin, _, down_lin = get_mlp_modules(model, target_layer)
+    d_mlp = up_lin.out_features
+    n_units = len(neuron_indices)
+
+    # Sample `n_units` Haar-random directions in post-GELU space (projected back into up/down space).
+    q_rand = random_orthogonal_matrix(d_mlp, seed=seed + 101 * target_layer, device=torch.device("cpu"))[:, :n_units]
+    w_up_all = up_lin.weight.detach().float().cpu()  # (d_mlp, d_model)
+    b_up_all = up_lin.bias.detach().float().cpu() if up_lin.bias is not None else torch.zeros(d_mlp)
+    w_down_all = down_lin.weight.detach().float().cpu()  # (d_model, d_mlp)
+
+    # Pass 1: Collect activations across all windows to locate top firings per native neuron & random dir.
+    native_acts_all: List[torch.Tensor] = []
+    rand_acts_all: List[torch.Tensor] = []
+    win_ds_ids: List[int] = []
+    ds_names = sorted({w.dataset_name for w in windows})
+    ds_map = {n: i for i, n in enumerate(ds_names)}
+
+    for win in windows:
+        x = win.x.unsqueeze(0).to(device=device, dtype=dtype)
+        with temporary_hooks(model) as hm:
+            cache = hm.record_mlp_activations(layers=[target_layer], store_pre_gelu=False, to_cpu=True)
+            _ = model(x)
+        a_flat = cache["post"][target_layer].reshape(-1, d_mlp).float()  # (512, d_mlp)
+        native_acts_all.append(a_flat[:, list(neuron_indices)])
+        rand_acts_all.append(a_flat @ q_rand)
+        win_ds_ids.extend([ds_map[win.dataset_name]] * a_flat.shape[0])
+
+    nat_mat = torch.cat(native_acts_all, dim=0)  # (N_tok, n_units)
+    rnd_mat = torch.cat(rand_acts_all, dim=0)
+    ds_arr = np.asarray(win_ds_ids, dtype=np.int32)
+    n_tok_per_win = native_acts_all[0].shape[0]
+    hp_dim = model.tokenizer.patch_size  # unused, infer from first window shape below
+    _ = hp_dim
+
+    # Determine token grid shape (T_p, H_p, W_p) from one dummy forward pass shape.
+    x0 = windows[0].x.unsqueeze(0).to(device=device, dtype=dtype)
+    with temporary_hooks(model) as hm:
+        c0 = hm.record_mlp_activations(layers=[target_layer], to_cpu=True)
+        _ = model(x0)
+    _, tp, hp, wp, _ = c0["post"][target_layer].shape
+
+    def _flat_to_win_coords(flat_idx: int) -> Tuple[int, Tuple[int, int, int, int]]:
+        w_idx = flat_idx // n_tok_per_win
+        rem = flat_idx % n_tok_per_win
+        ti = rem // (hp * wp)
+        rem2 = rem % (hp * wp)
+        hi = rem2 // wp
+        wi = rem2 % wp
+        return int(w_idx), (0, int(ti), int(hi), int(wi))
+
+    # Select top `n_firings_per_unit` firings for every native neuron and random direction.
+    k_fire = min(n_firings_per_unit, nat_mat.shape[0])
+    nat_top_idx = torch.topk(nat_mat, k=k_fire, dim=0).indices.T.numpy()  # (n_units, k_fire)
+    rnd_top_idx = torch.topk(rnd_mat.abs(), k=k_fire, dim=0).indices.T.numpy()
+
+    # Gather unique windows needed for Pass 2 exact residual-write decomposition.
+    needed_wins = sorted({int(idx // n_tok_per_win) for idx in np.concatenate([nat_top_idx.ravel(), rnd_top_idx.ravel()])})
+    win_writes: Dict[int, Dict[str, Any]] = {}
+    max_record_layer = min(n_layers - 1, target_layer + 2)
+    for wi in needed_wins:
+        x = windows[wi].x.unsqueeze(0).to(device=device, dtype=dtype)
+        with temporary_hooks(model) as hm:
+            wr = hm.record_residual_writes(max_layer=max_record_layer)
+            _ = model(x)
+        # Move recorded writes to CPU float32 immediately to protect 8 GB VRAM.
+        win_writes[wi] = {
+            "tok": wr["tok"].cpu(),
+            "att": {k: v.cpu() for k, v in wr["att"].items()},
+            "mlp_post": {k: v.cpu() for k, v in wr["mlp_post"].items()},
+            "pre_norm2": {k: v.cpu() for k, v in wr["pre_norm2"].items()},
+            "pre_gelu": {k: v.cpu() for k, v in wr["pre_gelu"].items()},
+        }
+
+    def _profile_units(top_indices: np.ndarray, is_native: bool) -> List[Dict[str, Any]]:
+        rows: List[Dict[str, Any]] = []
+        for u_i in range(n_units):
+            if is_native:
+                n_idx = int(neuron_indices[u_i])
+                w_vec = w_up_all[n_idx]
+                b_val = float(b_up_all[n_idx].item())
+                w_down_vec = w_down_all[:, n_idx]
+                mat_col = nat_mat[:, u_i].numpy()
+            else:
+                q_col = q_rand[:, u_i]  # (d_mlp,)
+                w_vec = torch.matmul(q_col, w_up_all)
+                b_val = float(torch.dot(q_col, b_up_all).item())
+                w_down_vec = torch.matmul(w_down_all, q_col)
+                mat_col = np.abs(rnd_mat[:, u_i].numpy())
+
+            drivers = []
+            suppressors = []
+            reader_ginis = []
+            max_rec_err = 0.0
+            for flat_i in top_indices[u_i]:
+                wi, coords = _flat_to_win_coords(int(flat_i))
+                dec = decompose_preactivation_exact(model, win_writes[wi], target_layer, coords, w_vec, b_val)
+                max_rec_err = max(max_rec_err, dec["reconstruction_abs_err"])
+                c = dec["contributions"].numpy()
+                # Keep top-K strongest signed contributions net of mean absolute magnitude.
+                mu_c = float(np.mean(np.abs(c)))
+                drv = np.maximum(c - mu_c, 0.0)
+                sup = np.maximum(-c - mu_c, 0.0)
+                if len(drv) > top_k_inputs:
+                    # Zero out everything outside top-K strongest inputs per firing.
+                    keep_d = np.argpartition(drv, -top_k_inputs)[-top_k_inputs:]
+                    d_sparse = np.zeros_like(drv)
+                    d_sparse[keep_d] = drv[keep_d]
+                    drv = d_sparse
+                    keep_s = np.argpartition(sup, -top_k_inputs)[-top_k_inputs:]
+                    s_sparse = np.zeros_like(sup)
+                    s_sparse[keep_s] = sup[keep_s]
+                    sup = s_sparse
+                drivers.append(drv)
+                suppressors.append(sup)
+
+                if target_layer < max_record_layer:
+                    r_eff = compute_downstream_reader_effects(
+                        model, win_writes[wi], target_layer, coords, w_down_vec, max_record_layer
+                    )
+                    reader_ginis.append(gini_coefficient(r_eff))
+
+            cl = cluster_firing_profiles_leiden(np.stack(drivers), np.stack(suppressors), seed=seed)
+
+            # Tail narrowing test (Goodfire §3): dominant physics-regime purity at p99 vs p90!
+            q90 = np.quantile(mat_col, 0.90)
+            q99 = np.quantile(mat_col, 0.99)
+            purity_90 = float(np.bincount(ds_arr[mat_col >= q90], minlength=len(ds_names)).max() / max(1, (mat_col >= q90).sum()))
+            purity_99 = float(np.bincount(ds_arr[mat_col >= q99], minlength=len(ds_names)).max() / max(1, (mat_col >= q99).sum()))
+
+            rows.append(
+                {
+                    "unit_id": int(neuron_indices[u_i]) if is_native else int(u_i),
+                    "n_modes": cl["n_modes"],
+                    "dominant_mode_frac": cl["dominant_mode_frac"],
+                    "modularity": cl["modularity"],
+                    "reader_gini_mean": float(np.mean(reader_ginis)) if reader_ginis else 0.0,
+                    "regime_purity_p90": purity_90,
+                    "regime_purity_p99": purity_99,
+                    "tail_narrowing_delta": float(purity_99 - purity_90),
+                    "max_taylor_rec_err": float(max_rec_err),
+                }
+            )
+        return rows
+
+    native_rows = _profile_units(nat_top_idx, is_native=True)
+    rand_rows = _profile_units(rnd_top_idx, is_native=False)
+
+    return {
+        "layer": int(target_layer),
+        "n_units": n_units,
+        "native_units": native_rows,
+        "random_units": rand_rows,
+        "summary": {
+            "native_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in native_rows]),
+            "random_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in rand_rows]),
+            "native_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in native_rows]),
+            "random_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in rand_rows]),
+            "native_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in native_rows]),
+            "random_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in rand_rows]),
+            "native_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in native_rows]),
+            "random_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in rand_rows]),
+            "stat_reader_gini_native_gt_random": paired_wilcoxon_and_effect(
+                [r["reader_gini_mean"] for r in native_rows],
+                [r["reader_gini_mean"] for r in rand_rows],
+                alternative="greater",
+            ),
+            "stat_narrowing_native_gt_random": paired_wilcoxon_and_effect(
+                [r["tail_narrowing_delta"] for r in native_rows],
+                [r["tail_narrowing_delta"] for r in rand_rows],
+                alternative="greater",
+            ),
+        },
+    }
