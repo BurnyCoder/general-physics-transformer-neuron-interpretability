@@ -17,7 +17,7 @@ Global context:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import igraph as ig
 import leidenalg
@@ -27,7 +27,19 @@ import torch.nn as nn
 
 from gphyt_interp.data_loader import TrajectoryWindow
 from gphyt_interp.hooks import get_mlp_modules, random_orthogonal_matrix, temporary_hooks
-from gphyt_interp.stats import gini_coefficient, paired_bootstrap_ci, paired_wilcoxon_and_effect
+from gphyt_interp.stats import (
+    bootstrap_median_ci,
+    gini_coefficient,
+    paired_bootstrap_ci,
+    unpaired_mannwhitney_and_effect,
+)
+
+
+def _gelu_derivative(z: torch.Tensor) -> torch.Tensor:
+    """Exact first derivative of Gaussian Error Linear Unit: `Phi(z) + z * phi(z)`."""
+    phi = torch.exp(-0.5 * z.pow(2)) / np.sqrt(2.0 * np.pi)
+    cdf = 0.5 * (1.0 + torch.erf(z / np.sqrt(2.0)))
+    return cdf + z * phi
 
 
 def linearized_layernorm_vector(
@@ -149,9 +161,7 @@ def compute_downstream_reader_effects(
         w_centered = (w_res - w_res.mean()) * (gamma / scale)
         dz_next = torch.matmul(up_lin.weight.detach().float(), w_centered.to(device=w_dev, dtype=torch.float32)).cpu()
         # Exact derivative of Gaussian Error Linear Unit: Phi(z) + z * phi(z).
-        phi = torch.exp(-0.5 * z_next.pow(2)) / np.sqrt(2.0 * np.pi)
-        cdf = 0.5 * (1.0 + torch.erf(z_next / np.sqrt(2.0)))
-        gelu_prime = cdf + z_next * phi
+        gelu_prime = _gelu_derivative(z_next)
         effects.append((dz_next * gelu_prime).abs())
 
     if not effects:
@@ -244,21 +254,28 @@ def analyze_subcircuits_and_modes(
     n_firings_per_unit: int = 32,
     top_k_inputs: int = 128,
     seed: int = 42,
+    unit_groups: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
     """Compare computational modes, tail narrowing, and reader Gini of native neurons vs. random directions.
 
     Global context:
-        Runs the exact same firing harvest, linearized-LayerNorm Taylor input
-        profile, Leiden mode clustering, and downstream reader Gini pipeline on
-        `neuron_indices` AND on an equal number of Haar-random orthogonal
-        directions in `target_layer` (Goodfire §3 `A set of random-direction baselines`).
+        Runs the exact same signed-tail firing harvest, linearized-LayerNorm
+        first-order Taylor input attribution (through the local GELU Jacobian
+        `diag(GELU'(z)) @ q` for post-GELU random directions), per-component
+        background-mean centering (`mu_j`), Leiden mode clustering, and
+        downstream reader Gini (probing the next 2 downstream blocks
+        `target_layer+1..min(L-1, target_layer+2)`) on `neuron_indices` AND on
+        an equal number of independently sampled Haar-random orthogonal
+        directions, compared via unpaired Mann-Whitney U tests (with separate
+        unbiased-subset reporting when `unit_groups` splits `top` vs `rand`).
     """
     n_layers = len(model.attention_blocks)
     _, up_lin, _, down_lin = get_mlp_modules(model, target_layer)
     d_mlp = up_lin.out_features
     n_units = len(neuron_indices)
+    groups = list(unit_groups) if unit_groups is not None else ["native"] * n_units
 
-    # Sample `n_units` Haar-random directions in post-GELU space (projected back into up/down space).
+    # Sample `n_units` Haar-random unit directions in post-GELU space (Mezzadri, 2007).
     q_rand = random_orthogonal_matrix(d_mlp, seed=seed + 101 * target_layer, device=torch.device("cpu"))[:, :n_units]
     w_up_all = up_lin.weight.detach().float().cpu()  # (d_mlp, d_model)
     b_up_all = up_lin.bias.detach().float().cpu() if up_lin.bias is not None else torch.zeros(d_mlp)
@@ -285,8 +302,6 @@ def analyze_subcircuits_and_modes(
     rnd_mat = torch.cat(rand_acts_all, dim=0)
     ds_arr = np.asarray(win_ds_ids, dtype=np.int32)
     n_tok_per_win = native_acts_all[0].shape[0]
-    hp_dim = model.tokenizer.patch_size  # unused, infer from first window shape below
-    _ = hp_dim
 
     # Determine token grid shape (T_p, H_p, W_p) from one dummy forward pass shape.
     x0 = windows[0].x.unsqueeze(0).to(device=device, dtype=dtype)
@@ -304,10 +319,11 @@ def analyze_subcircuits_and_modes(
         wi = rem2 % wp
         return int(w_idx), (0, int(ti), int(hi), int(wi))
 
-    # Select top `n_firings_per_unit` firings for every native neuron and random direction.
+    # Select top signed upper-tail firings for BOTH native neurons and random directions
+    # (Haar symmetry q ~ -q means signed top-k matches native single-tail selection without mixing +/- tails).
     k_fire = min(n_firings_per_unit, nat_mat.shape[0])
     nat_top_idx = torch.topk(nat_mat, k=k_fire, dim=0).indices.T.numpy()  # (n_units, k_fire)
-    rnd_top_idx = torch.topk(rnd_mat.abs(), k=k_fire, dim=0).indices.T.numpy()
+    rnd_top_idx = torch.topk(rnd_mat, k=k_fire, dim=0).indices.T.numpy()
 
     # Gather unique windows needed for Pass 2 exact residual-write decomposition.
     needed_wins = sorted({int(idx // n_tok_per_win) for idx in np.concatenate([nat_top_idx.ravel(), rnd_top_idx.ravel()])})
@@ -327,21 +343,48 @@ def analyze_subcircuits_and_modes(
             "pre_gelu": {k: v.cpu() for k, v in wr["pre_gelu"].items()},
         }
 
+    # Build a deterministic background token pool across `needed_wins` to estimate true
+    # per-component background mean contributions `mu_j` (Goodfire §Methods, Tigges et al., 2026).
+    rng_bg = np.random.default_rng(seed + 709 * target_layer)
+    bg_flat_pool: List[Tuple[int, Tuple[int, int, int, int]]] = []
+    n_bg_tokens = min(16, len(needed_wins) * n_tok_per_win)
+    bg_wins = [needed_wins[int(i)] for i in np.linspace(0, len(needed_wins) - 1, min(len(needed_wins), n_bg_tokens), dtype=int)]
+    for bwi in bg_wins:
+        tok_local = int(rng_bg.integers(0, n_tok_per_win))
+        _, coords_bg = _flat_to_win_coords(bwi * n_tok_per_win + tok_local)
+        bg_flat_pool.append((bwi, coords_bg))
+
     def _profile_units(top_indices: np.ndarray, is_native: bool) -> List[Dict[str, Any]]:
         rows: List[Dict[str, Any]] = []
         for u_i in range(n_units):
             if is_native:
                 n_idx = int(neuron_indices[u_i])
-                w_vec = w_up_all[n_idx]
-                b_val = float(b_up_all[n_idx].item())
+                w_vec_fixed = w_up_all[n_idx]
+                b_val_fixed = float(b_up_all[n_idx].item())
                 w_down_vec = w_down_all[:, n_idx]
                 mat_col = nat_mat[:, u_i].numpy()
             else:
                 q_col = q_rand[:, u_i]  # (d_mlp,)
-                w_vec = torch.matmul(q_col, w_up_all)
-                b_val = float(torch.dot(q_col, b_up_all).item())
                 w_down_vec = torch.matmul(w_down_all, q_col)
-                mat_col = np.abs(rnd_mat[:, u_i].numpy())
+                mat_col = rnd_mat[:, u_i].numpy()
+
+            def _effective_read(wi: int, coords: Tuple[int, int, int, int]) -> Tuple[torch.Tensor, float]:
+                if is_native:
+                    return w_vec_fixed, b_val_fixed
+                # Exact first-order post-GELU chain rule for random direction `q^T GELU(z)`:
+                # d(q^T GELU(z)) / d(LN2(h)) = W_up^T (GELU'(z) * q).
+                b_i, t_i, h_i, w_i = coords
+                z_tok = win_writes[wi]["pre_gelu"][target_layer][b_i, t_i, h_i, w_i].float()
+                g_q = _gelu_derivative(z_tok) * q_col
+                return torch.matmul(g_q, w_up_all), float(torch.dot(g_q, b_up_all).item())
+
+            # Estimate per-component background mean `mu_j` across background tokens.
+            bg_cs = []
+            for bwi, bg_coords in bg_flat_pool:
+                w_bg, b_bg = _effective_read(bwi, bg_coords)
+                dec_bg = decompose_preactivation_exact(model, win_writes[bwi], target_layer, bg_coords, w_bg, b_bg)
+                bg_cs.append(dec_bg["contributions"].numpy())
+            mu_vec = np.mean(np.stack(bg_cs, axis=0), axis=0) if bg_cs else 0.0
 
             drivers = []
             suppressors = []
@@ -349,13 +392,14 @@ def analyze_subcircuits_and_modes(
             max_rec_err = 0.0
             for flat_i in top_indices[u_i]:
                 wi, coords = _flat_to_win_coords(int(flat_i))
+                w_vec, b_val = _effective_read(wi, coords)
                 dec = decompose_preactivation_exact(model, win_writes[wi], target_layer, coords, w_vec, b_val)
                 max_rec_err = max(max_rec_err, dec["reconstruction_abs_err"])
                 c = dec["contributions"].numpy()
-                # Keep top-K strongest signed contributions net of mean absolute magnitude.
-                mu_c = float(np.mean(np.abs(c)))
-                drv = np.maximum(c - mu_c, 0.0)
-                sup = np.maximum(-c - mu_c, 0.0)
+                # Exact Goodfire §Methods centering: supporting drivers = max(c_j - mu_j, 0),
+                # opposing suppressors = max(mu_j - c_j, 0).
+                drv = np.maximum(c - mu_vec, 0.0)
+                sup = np.maximum(mu_vec - c, 0.0)
                 if len(drv) > top_k_inputs:
                     # Zero out everything outside top-K strongest inputs per firing.
                     keep_d = np.argpartition(drv, -top_k_inputs)[-top_k_inputs:]
@@ -377,7 +421,7 @@ def analyze_subcircuits_and_modes(
 
             cl = cluster_firing_profiles_leiden(np.stack(drivers), np.stack(suppressors), seed=seed)
 
-            # Tail narrowing test (Goodfire §3): dominant physics-regime purity at p99 vs p90!
+            # Tail narrowing test: dominant physics-dataset purity at signed upper p99 vs p90.
             q90 = np.quantile(mat_col, 0.90)
             q99 = np.quantile(mat_col, 0.99)
             purity_90 = float(np.bincount(ds_arr[mat_col >= q90], minlength=len(ds_names)).max() / max(1, (mat_col >= q90).sum()))
@@ -386,6 +430,7 @@ def analyze_subcircuits_and_modes(
             rows.append(
                 {
                     "unit_id": int(neuron_indices[u_i]) if is_native else int(u_i),
+                    "group": groups[u_i] if is_native else "random_dir",
                     "n_modes": cl["n_modes"],
                     "dominant_mode_frac": cl["dominant_mode_frac"],
                     "modularity": cl["modularity"],
@@ -401,29 +446,50 @@ def analyze_subcircuits_and_modes(
     native_rows = _profile_units(nat_top_idx, is_native=True)
     rand_rows = _profile_units(rnd_top_idx, is_native=False)
 
+    def _build_summary(nat_sub: List[Dict[str, Any]], rnd_sub: List[Dict[str, Any]]) -> Dict[str, Any]:
+        return {
+            "n_native": len(nat_sub),
+            "n_random": len(rnd_sub),
+            "native_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in nat_sub]),
+            "random_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in rnd_sub]),
+            "native_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in nat_sub]),
+            "random_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in rnd_sub]),
+            "native_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in nat_sub]),
+            "random_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in rnd_sub]),
+            "native_reader_gini_median": bootstrap_median_ci([r["reader_gini_mean"] for r in nat_sub]),
+            "random_reader_gini_median": bootstrap_median_ci([r["reader_gini_mean"] for r in rnd_sub]),
+            "native_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in nat_sub]),
+            "random_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in rnd_sub]),
+            "stat_modes_native_vs_random": unpaired_mannwhitney_and_effect(
+                [r["n_modes"] for r in nat_sub],
+                [r["n_modes"] for r in rnd_sub],
+                alternative="two-sided",
+            ),
+            "stat_reader_gini_native_gt_random": unpaired_mannwhitney_and_effect(
+                [r["reader_gini_mean"] for r in nat_sub],
+                [r["reader_gini_mean"] for r in rnd_sub],
+                alternative="greater",
+            ),
+            "stat_narrowing_native_gt_random": unpaired_mannwhitney_and_effect(
+                [r["tail_narrowing_delta"] for r in nat_sub],
+                [r["tail_narrowing_delta"] for r in rnd_sub],
+                alternative="greater",
+            ),
+        }
+
+    summary = _build_summary(native_rows, rand_rows)
+    rand_native_rows = [r for r in native_rows if r["group"] == "rand"]
+    top_native_rows = [r for r in native_rows if r["group"] == "top"]
+    if rand_native_rows:
+        summary["unbiased_rand_subset"] = _build_summary(rand_native_rows, rand_rows)
+    if top_native_rows:
+        summary["top_selected_subset"] = _build_summary(top_native_rows, rand_rows)
+
     return {
         "layer": int(target_layer),
         "n_units": n_units,
+        "downstream_probe_max_layer": int(max_record_layer),
         "native_units": native_rows,
         "random_units": rand_rows,
-        "summary": {
-            "native_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in native_rows]),
-            "random_modes_mean": paired_bootstrap_ci([r["n_modes"] for r in rand_rows]),
-            "native_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in native_rows]),
-            "random_dominant_mode_frac": paired_bootstrap_ci([r["dominant_mode_frac"] for r in rand_rows]),
-            "native_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in native_rows]),
-            "random_reader_gini": paired_bootstrap_ci([r["reader_gini_mean"] for r in rand_rows]),
-            "native_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in native_rows]),
-            "random_tail_narrowing": paired_bootstrap_ci([r["tail_narrowing_delta"] for r in rand_rows]),
-            "stat_reader_gini_native_gt_random": paired_wilcoxon_and_effect(
-                [r["reader_gini_mean"] for r in native_rows],
-                [r["reader_gini_mean"] for r in rand_rows],
-                alternative="greater",
-            ),
-            "stat_narrowing_native_gt_random": paired_wilcoxon_and_effect(
-                [r["tail_narrowing_delta"] for r in native_rows],
-                [r["tail_narrowing_delta"] for r in rand_rows],
-                alternative="greater",
-            ),
-        },
+        "summary": summary,
     }

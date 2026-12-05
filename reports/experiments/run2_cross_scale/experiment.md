@@ -1,6 +1,6 @@
 # Run 2: Cross-Scale Cleanliness Across 100× Parameter Span (`gphyt-S` $\to$ `M` $\to$ `L` $\to$ `XL`)
 
-**Date:** 2026-12-05  
+**Date:** 2026-12-05 (Refreshed across all 4 preregistered Well datasets, $N_{\text{test}}=18$ held-out trajectories, with both Pearson $|r|$ and preregistered Spearman $|\rho|$)  
 **Status:** Completed  
 **Models:** Official `gphyt-S` (7.99M), `gphyt-M` (111.60M), `gphyt-L` (384.89M), `gphyt-XL` (795.81M) in `bfloat16`  
 **Raw Results:** [`run2_scale_S.json`](../../../results/run2_scale_S.json), [`run2_scale_M.json`](../../../results/run2_scale_M.json), [`run2_scale_L.json`](../../../results/run2_scale_L.json), [`run2_scale_XL.json`](../../../results/run2_scale_XL.json)  
@@ -9,20 +9,21 @@
 ---
 
 ## 1. Objective & Hypothesis (H3c)
-Directly tests Goodfire's scaling claim ([Cammarata, 2026](https://already-clean.goodfire.com/)) across **two full orders of magnitude of model scale** (7.99M $\to$ 795.81M parameters, 9,216 $\to$ 163,840 MLP neurons) on identical held-out splits (`9` independent trajectories, `18` balanced windows across `rayleigh_benard`, `shear_flow`, and `turbulent_radiative_layer_2D`).
+Tests Goodfire's scaling claim ([Cammarata, 2026](https://already-clean.goodfire.com/)) across **two orders of magnitude of model scale** (`7.99M -> 795.81M` parameters, `9,216 -> 163,840` MLP neurons) on identical held-out splits (**18 independent trajectories**, 36 balanced windows across `rayleigh_benard`, `shear_flow`, `euler_multi_quadrants_openBC`, and strictly isolated zero-shot OOD `turbulent_radiative_layer_2D`; 0 TRL trajectories in Discovery/Validation).
 
-## 2. Quantitative Scaling Table (Auto-Generated From `results/run2_scale_*.json`)
+## 2. Quantitative Scaling Table (From `results/run2_scale_*.json`, $N_{\text{test}}=18$)
 
-| Variant | Params (M) | MLP Neurons | Intact NMSE | Native Top-5% | Orth-$Q$ Top-5% | Native Top-10% | Orth-$Q$ Top-10% | $Q$/Native Gap @ 10% | Native Top-20% | Orth-$Q$ Top-20% | Median Kurtosis | Mean Native $\|r\|$ | Mean Rand $\|r\|$ |
+| Variant | Params (M) | MLP Neurons | Intact NMSE | Nat 5% | $Q$ 5% | Nat 10% | $Q$ 10% | $Q$/Nat @ 10% | Nat 20% | $Q$ 20% | Med Kurt. | Native / Rand $\|r\|$ | Native / Rand $\|\rho\|$ (Prereg.) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`S`** | 7.99 | 9,216 | 0.04148 | 12.169× | 48.698× | 3.365× | 31.416× | **9.34×** | 1.608× | 11.398× | 8.60 | 0.3945 | 0.4049 |
-| **`M`** | 111.60 | 36,864 | 0.04071 | 5.369× | 36.107× | 2.290× | 15.167× | 6.62× | 1.220× | 5.755× | 10.76 | 0.3850 | 0.3993 |
-| **`L`** | 384.89 | 98,304 | 0.04266 | 3.855× | 9.711× | 1.585× | 5.343× | 3.37× | 1.067× | 2.782× | 10.61 | 0.3840 | 0.3978 |
-| **`XL`** | 795.81 | 163,840 | 0.04582 | **3.243×** | 8.028× | **1.377×** | 3.991× | **2.90×** | **0.973×** | 2.187× | 8.90 | 0.3950 | 0.4057 |
+| **`S`** | 7.99 | 9,216 | 0.05679 | 8.205× | 37.080× | 3.439× | 25.125× | **7.31×** | 1.616× | 11.190× | 3.92 | 0.3891 / 0.3946 | 0.4475 / 0.4737 |
+| **`M`** | 111.60 | 36,864 | 0.05678 | 4.576× | 26.414× | 2.203× | 12.407× | 5.63× | 1.291× | 5.063× | 2.67 | 0.3919 / 0.4088 | 0.4567 / 0.4750 |
+| **`L`** | 384.89 | 98,304 | 0.05916 | 3.244× | 7.870× | 1.690× | 4.615× | 2.73× | 1.150× | 2.552× | 3.47 | 0.3876 / 0.4005 | 0.4622 / 0.4774 |
+| **`XL`** | 795.81 | 163,840 | 0.06498 | **2.676×** | 6.238× | **1.335×** | 3.418× | **2.56×** | **0.965×** | 2.040× | 3.52 | 0.3815 / 0.3891 | 0.4676 / 0.4840 |
 
-## 3. H3c Verdict: **CONFIRMED ON FUNCTIONAL SPARSITY ($\rho = +1.000$), NUANCED ON PRIVILEGED-BASIS GAP & LINEAR SELECTIVITY**
-1. **Perfect Monotonic Sparsity Scaling ($\rho = +1.000$)**: At every single sparsity level tested (`5%`, `10%`, `20%`), Native Top-$K$ degradation falls strictly monotonically with parameter count (`Top-10%`: `3.365× -> 2.290× -> 1.585× -> 1.377×`; `Top-20%`: `1.608× -> 1.220× -> 1.067× -> 0.973×`, crossing below `1.0×` intact error at `XL`!). Only `gphyt-XL` achieves `< 1.5×` error when 90% of activations are ablated (`1.377×`).
-2. **Important Counter-Finding (Why Wider Models Also Buffer Rotations)**: Random orthogonal $Q$ degradation *also* drops sharply with scale (`31.42× -> 15.17× -> 5.34× -> 3.99×`), so the *relative* Orth-$Q$/Native ratio narrows monotonically from **`9.34×` (`S`) to `2.90×` (`XL`)** ($\rho = -1.000$). Even at 796M parameters, native neurons retain a nearly **3× causal advantage over arbitrary orthogonal bases**, while mean global linear selectivity (`0.384–0.395`) remains flat across all 4 scales ($\rho = +0.200$).
+## 3. H3c Verdict: **CONFIRMED ON FUNCTIONAL SPARSITY ($\rho = +1.000$), NUANCED ON $Q$/NATIVE GAP & SELECTIVITY**
+1. **Perfect Monotonic Functional Sparsity Scaling ($\rho = +1.000$ across 4 scales; $n=4$ exact directional floor $p=0.0833$)**: At every sparsity level (`5%`, `10%`, `20%`), Native Top-$K$ degradation drops strictly monotonically with scale (`Top-10%`: `3.439× -> 2.203× -> 1.690× -> 1.335×`; `Top-20%`: `1.616× -> 1.291× -> 1.150× -> 0.965×`). Only `gphyt-XL` achieves `< 1.5×` at Top-10%.
+2. **Counter-Finding 1 (Narrowing Relative $Q$/Native Gap)**: Random orthogonal $Q$ error drops even faster with width (`25.13× -> 3.42×`), narrowing the relative $Q$/Native ratio monotonically from **`7.31×` (`S`) to `2.56×` (`XL`)** ($\rho = -1.000$). Wider MLPs gain substantial isotropic redundancy alongside native sparsity.
+3. **Counter-Finding 2 (Linear vs. Rank Selectivity)**: Pearson $|r|$ stays flat (`0.389 -> 0.382`) while preregistered Spearman $|\rho|$ rises strictly monotonically (`0.4475 -> 0.4567 -> 0.4622 -> 0.4676`), **yet matched random orthogonal directions also rise (`0.4737 -> 0.4840`) and beat native neurons at every single scale**—confirming that scale increases nonlinear feature-space richness rather than turning average native units into superior linear/rank sensors.
 
 ## 4. Layman Summary
-Comparing all four sizes of GPhyT—from Tiny (`S`, 8M parameters) to Extra-Large (`XL`, 796M parameters)—reveals a textbook scaling law: **the bigger the physics AI gets, the cleaner and more sparse its neurons become.** When we turn off 90% of activations, the smallest model's error triples (`3.37×`), whereas the largest model (`XL`) barely flinches (`1.38×`)—and at 80% turned off, `XL` is actually slightly *more* accurate (`0.973×`) than when all neurons are on!
+Across all four official GPhyT sizes—from Tiny (`S`, 8M parameters) to Extra-Large (`XL`, 796M parameters)—**bigger physics transformers tolerate aggressive neuron pruning dramatically better**: muting 90% of neurons triples error in `S` (`3.44×`) but costs only `1.34×` in `XL`. Yet random rotations also improve with width (shrinking the native advantage from `7.3×` to `2.6×`), and average native neurons never overtake random directions in simple observable correlation at any scale.

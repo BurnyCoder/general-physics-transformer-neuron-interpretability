@@ -1,3 +1,6 @@
+> [!WARNING]
+> **SUPERSEDED HISTORICAL AUDIT (Pre-Remediation Snapshot):** This earlier review passed pre-audit results without catching several methodological, physics, statistical, and citation defects (including `turbulent_radiative_layer_2D` leakage into Discovery/Validation in Run 1B/2/3, missing 4th preregistered Euler dataset, $n=9$ Holm power floor, fabricated `0.692×` rollout PCA number, `all40` selection bias in subcircuits/recovery, non-Gaussian velocity control nulls, quiescent `t0=0` Rayleigh–Bénard impulse/rollout artifacts, and 8 corrupted citations). **See the independent post-remediation scientific audit:** [`independent-scientific-audit-2026-12-05.md`](independent-scientific-audit-2026-12-05.md).
+
 # Final Independent NeurIPS-Style Red-Team Audit
 
 **Date:** December 5, 2026  

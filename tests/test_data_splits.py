@@ -64,3 +64,42 @@ def test_well_hdf5_loader_maps_buoyancy_resizes_and_prevents_leakage(tmp_path: P
     assert float(win.x[..., 2].abs().max().item()) == 0.0
     # Channel 1 (buoyancy -> density) must be populated and non-zero.
     assert float(win.x[..., 1].abs().max().item()) > 0.1
+
+
+def test_well_hdf5_loader_converts_euler_momentum_to_velocity(tmp_path: Path) -> None:
+    """Verify Euler HDF5 files with `t1_fields/momentum` recover velocity `momentum / density` cleanly."""
+    h5_path = tmp_path / "euler_mock.hdf5"
+    stats_path = tmp_path / "stats.yaml"
+    with h5py.File(h5_path, "w") as f:
+        t0 = f.create_group("t0_fields")
+        t1 = f.create_group("t1_fields")
+        rho = np.full((6, 8, 32, 16), 2.0, dtype=np.float32)
+        mom = np.zeros((6, 8, 32, 16, 2), dtype=np.float32)
+        mom[..., 0] = 6.0  # u_x = 6 / 2 = 3.0
+        mom[..., 1] = -4.0  # u_y = -4 / 2 = -2.0
+        t0.create_dataset("pressure", data=np.ones((6, 8, 32, 16), dtype=np.float32))
+        t0.create_dataset("density", data=rho)
+        t1.create_dataset("momentum", data=mom)
+
+    stats_path.write_text(
+        yaml.safe_dump(
+            {
+                "mean": {"pressure": 0.0, "density": 2.0, "momentum": [0.0, 0.0]},
+                "std": {"pressure": 1.0, "density": 1.0, "momentum": [2.0, 2.0]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    ds = WellPhysicsSplitDataset(
+        "euler_multi_quadrants_openBC",
+        [h5_path],
+        split="all",
+        target_hw=(32, 16),
+        normalization="zscore",
+        stats_path=stats_path,
+    )
+    win = ds[0]
+    # std_vel = std_mom / mean_rho = 2.0 / 2.0 = 1.0 -> normalized u_x == 3.0, u_y == -2.0!
+    assert np.isclose(float(win.x[..., 3].mean().item()), 3.0, atol=1e-4)
+    assert np.isclose(float(win.x[..., 4].mean().item()), -2.0, atol=1e-4)
+    assert float(win.x[..., 2].abs().max().item()) == 0.0

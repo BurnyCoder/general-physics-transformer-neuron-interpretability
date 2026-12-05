@@ -235,12 +235,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         run2_cross_scale_variant,
         run3_sae_and_probe_baselines,
         run4_ablations,
+        run4_recovery_finetune,
     )
 
     parser = argparse.ArgumentParser(description="GPhyT Native Neuron Interpretability Pipeline")
     parser.add_argument(
         "--phase",
-        choices=["run0", "run1_steer", "run1_clean", "run1", "run2", "run3", "run4", "dashboard"],
+        choices=["run0", "run1_steer", "run1_clean", "run1", "run2", "run3", "run4", "run4_ft", "dashboard"],
         required=True,
         help="Pipeline phase to execute (run1_steer runs neuron finding & steering FIRST)",
     )
@@ -273,14 +274,20 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         variant = args.variant or "M"
         dtype_name = args.dtype or "bfloat16"
 
+    # Enforce strict zero-shot OOD isolation across ALL phases: `ood_physics`
+    # (`turbulent_radiative_layer_2D`) NEVER enters Discovery, Validation, PCA, or SAE training!
+    id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
+    split_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "ood_physics"]
+    ood_phys_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "ood_physics"]
+    ood_all_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
+
     if args.phase in ("run1_steer", "run1"):
-        id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
-        ood_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
         # Strict zero-shot OOD guarantee: Discovery & Validation come EXCLUSIVELY from In-Distribution
-        # trajectories; OOD physics (`turbulent_radiative_layer_2D`) is 100% held-out!
+        # trajectories (`rayleigh_benard`, `shear_flow`); OOD physics (`turbulent_radiative_layer_2D`)
+        # and OOD boundary (`euler_multi_quadrants_openBC`) are evaluated zero-shot!
         splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=1, max_windows_per_traj=4, normalization=args.norm)
         roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
-        ood_test_wins = load_ood_all_windows(cfg, ood_ds, n_steps_output=10, max_windows_per_traj=3, normalization=args.norm) if ood_ds else []
+        ood_test_wins = load_ood_all_windows(cfg, ood_all_ds, n_steps_output=10, max_windows_per_traj=2, normalization=args.norm) if ood_all_ds else []
         if args.phase == "run1_steer":
             run1_steer_main(
                 cfg=cfg,
@@ -300,27 +307,54 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 ood_test_windows=ood_test_wins,
             )
     elif args.phase == "run1_clean":
-        id_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "in_distribution"]
-        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
-        roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
+        splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        roll_splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
+        ood_test_wins = load_ood_all_windows(cfg, ood_phys_ds, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm) if ood_phys_ds else []
+        ood_roll_wins = load_ood_all_windows(cfg, ood_phys_ds, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm) if ood_phys_ds else []
         run1_clean_main(
             cfg=cfg,
             variant=variant,
             dtype_name=dtype_name,
             splits=splits,
-            rollout_test_windows=roll_splits["test"],
+            rollout_test_windows=roll_splits["test"] + ood_roll_wins,
+            ood_test_windows=ood_test_wins,
         )
     elif args.phase == "run2":
-        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
-        run2_cross_scale_variant(cfg, variant=variant, dtype_name=dtype_name, splits=splits)
+        splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
+        ood_test_wins = load_ood_all_windows(cfg, ood_phys_ds, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm) if ood_phys_ds else []
+        variants_to_run = [args.variant] if args.variant else ["S", "M", "L", "XL"]
+        for v_run in variants_to_run:
+            v_dtype = args.dtype or ("float32" if v_run == "S" else dtype_name)
+            run2_cross_scale_variant(
+                cfg, variant=v_run, dtype_name=v_dtype, splits=splits, ood_test_windows=ood_test_wins
+            )
     elif args.phase == "run3":
-        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
-        run3_sae_and_probe_baselines(cfg, variant=variant, dtype_name=dtype_name, splits=splits)
+        splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=4, normalization=args.norm)
+        ood_test_wins = load_ood_all_windows(cfg, ood_phys_ds, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm) if ood_phys_ds else []
+        run3_sae_and_probe_baselines(
+            cfg, variant=variant, dtype_name=dtype_name, splits=splits, ood_test_windows=ood_test_wins
+        )
     elif args.phase == "run4":
-        splits = load_curated_splits(cfg, datasets=args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
+        splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm)
+        ood_test_wins = load_ood_all_windows(cfg, ood_phys_ds, n_steps_output=1, max_windows_per_traj=2, normalization=args.norm) if ood_phys_ds else []
         steer_path = cfg.results_dir / f"run1_steering_verified_{variant}.json"
         top_steered = json.loads(steer_path.read_text(encoding="utf-8")).get("verified_neurons", []) if steer_path.exists() else []
-        run4_ablations(cfg, variant=variant, dtype_name=dtype_name, splits=splits, top_steered=top_steered)
+        run4_ablations(
+            cfg, variant=variant, dtype_name=dtype_name, splits=splits, top_steered=top_steered, ood_test_windows=ood_test_wins
+        )
+        ft_splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        ft_roll = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=10, max_windows_per_traj=1, normalization=args.norm)
+        run4_recovery_finetune(
+            cfg, variant="S", dtype_name="float32", splits=ft_splits, rollout_test_windows=ft_roll["test"]
+        )
+    elif args.phase == "run4_ft":
+        ft_variant = args.variant or "S"
+        ft_dtype = args.dtype or ("float32" if ft_variant == "S" else dtype_name)
+        ft_splits = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=1, max_windows_per_traj=3, normalization=args.norm)
+        ft_roll = load_curated_splits(cfg, datasets=split_ds or args.datasets, n_steps_output=10, max_windows_per_traj=1, normalization=args.norm)
+        run4_recovery_finetune(
+            cfg, variant=ft_variant, dtype_name=ft_dtype, splits=ft_splits, rollout_test_windows=ft_roll["test"]
+        )
 
 
 if __name__ == "__main__":

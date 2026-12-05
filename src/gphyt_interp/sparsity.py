@@ -1,5 +1,5 @@
 """
-Pillar 1: Functional sparsity sweeps, privileged-basis controls, and Cayley rotational recovery.
+Pillar 1: Functional sparsity sweeps, privileged-basis controls, and Lie-algebra rotational recovery.
 
 Global context:
     Directly implements Goodfire's sparsification methodology
@@ -9,8 +9,10 @@ Global context:
       1. Per-layer Top-K mean-ablation & central percentile-band mean-ablation
       2. Exact controls: Complement-K, Random-K, Haar-Random Orthogonal Q-Top-K, PCA-Top-K
       3. Multi-step autoregressive rollout error under sparsification
-      4. Cayley-parameterized orthogonal rotation optimization testing whether
-         maximizing activation kurtosis lands back on the native neuron axes.
+      4. Lie-algebra matrix-exponential orthogonal rotation optimization
+         (`R = Q_0 exp(A) in SO(d)`, `A = -A^T`) testing whether maximizing
+         activation kurtosis lands back on the native neuron axes against
+         `n_null=1000` Haar-random orthogonal draws (Mezzadri, 2007).
 """
 
 from __future__ import annotations
@@ -124,6 +126,7 @@ def evaluate_model_on_windows(
 ) -> Dict[str, Any]:
     """Evaluate 1-step or autoregressive rollout NMSE/MSE/VRMSE per window and per trajectory."""
     win_nmse: List[float] = []
+    win_nmse_pooled: List[float] = []
     win_mse: List[float] = []
     win_vrmse: List[float] = []
     traj_ids: List[str] = []
@@ -145,20 +148,27 @@ def evaluate_model_on_windows(
             target_seq = win.y[:steps].unsqueeze(0).to(device=device, dtype=torch.float32)
             losses = compute_physics_losses(pred_seq, target_seq, active_channels=win.active_channels)
             win_nmse.append(float(losses["nmse"].item()))
+            win_nmse_pooled.append(float(losses["nmse_pooled"].item()))
             win_mse.append(float(losses["mse"].item()))
             win_vrmse.append(float(losses["vrmse"].item()))
             traj_ids.append(win.unique_traj_key)
             ds_names.append(win.dataset_name)
 
-    t_ids, t_nmse = aggregate_by_trajectory(win_nmse, traj_ids)
+    t_ids, t_nmse_ch = aggregate_by_trajectory(win_nmse, traj_ids)
+    _, t_nmse_field = aggregate_by_trajectory(win_nmse_pooled, traj_ids)
     _, t_mse = aggregate_by_trajectory(win_mse, traj_ids)
     _, t_vrmse = aggregate_by_trajectory(win_vrmse, traj_ids)
+    # Use total-field-energy NMSE (`nmse_pooled`) as primary trajectory NMSE so quiescent initial frames
+    # (e.g. rayleigh_benard t0=0 where u_x=u_y=0 identically) cannot trigger a 0/1e-6 division singularity,
+    # while preserving official per-channel NMSE & VRMSE alongside exact MSE for full auditability.
     return {
         "trajectory_ids": t_ids,
-        "traj_nmse": t_nmse,
+        "traj_nmse": t_nmse_field,
+        "traj_nmse_per_channel": t_nmse_ch,
         "traj_mse": t_mse,
         "traj_vrmse": t_vrmse,
-        "nmse_ci": paired_bootstrap_ci(t_nmse),
+        "nmse_ci": paired_bootstrap_ci(t_nmse_field),
+        "nmse_per_channel_ci": paired_bootstrap_ci(t_nmse_ch),
         "mse_ci": paired_bootstrap_ci(t_mse),
         "vrmse_ci": paired_bootstrap_ci(t_vrmse),
         "n_windows": len(windows),
@@ -245,6 +255,8 @@ def run_sparsity_and_privileged_basis_suite(
     topk_results: List[Dict[str, Any]] = []
     raw_p_vs_rand: List[float] = []
     raw_p_vs_orth: List[float] = []
+    raw_p_vs_pca: List[float] = []
+    pca_row_indices: List[int] = []
 
     for frac in k_fractions:
         k = max(1, int(round(d_mlp * frac)))
@@ -275,19 +287,48 @@ def run_sparsity_and_privileged_basis_suite(
         orth_mean_traj = np.mean(np.asarray(orth_traj_by_frac[float(frac)]), axis=0).tolist()
         res_pca = pca_res_by_frac[float(frac)]
 
-        # Statistical tests (native vs random-K, native vs random-orthogonal).
+        # Statistical tests (control NMSE > native NMSE means native outperforms control).
         stat_vs_rand = paired_wilcoxon_and_effect(res_rand["traj_nmse"], res_native["traj_nmse"], alternative="greater")
         stat_vs_orth = paired_wilcoxon_and_effect(orth_mean_traj, res_native["traj_nmse"], alternative="greater")
+        stat_vs_pca = (
+            paired_wilcoxon_and_effect(res_pca["traj_nmse"], res_native["traj_nmse"], alternative="two-sided")
+            if res_pca is not None
+            else None
+        )
         raw_p_vs_rand.append(stat_vs_rand["p_value"])
         raw_p_vs_orth.append(stat_vs_orth["p_value"])
+        if stat_vs_pca is not None:
+            raw_p_vs_pca.append(stat_vs_pca["p_value"])
+            pca_row_indices.append(len(topk_results))
 
         intact_mean = max(intact["nmse_ci"]["mean"], 1e-12)
+        intact_mse_mean = max(intact["mse_ci"]["mean"], 1e-12)
+
+        # Per-dataset NMSE ratio breakdown so high-error OOD datasets never mask ID dataset sensitivity.
+        t_ids_ref = intact["trajectory_ids"]
+        ds_set = sorted({tid.split(":", 1)[0] for tid in t_ids_ref})
+        per_ds_ratios: Dict[str, Dict[str, float]] = {}
+        for ds_n in ds_set:
+            ds_idxs = [i for i, tid in enumerate(t_ids_ref) if tid.startswith(f"{ds_n}:")]
+            if not ds_idxs:
+                continue
+            i_ds = max(float(np.mean([intact["traj_nmse"][i] for i in ds_idxs])), 1e-12)
+            per_ds_ratios[ds_n] = {
+                "intact_nmse": i_ds,
+                "native_ratio": float(np.mean([res_native["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+                "orth_q_ratio": float(np.mean([orth_mean_traj[i] for i in ds_idxs]) / i_ds),
+                "pca_ratio": float(np.mean([res_pca["traj_nmse"][i] for i in ds_idxs]) / i_ds) if res_pca else float("nan"),
+                "random_k_ratio": float(np.mean([res_rand["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+                "complement_ratio": float(np.mean([res_comp["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+            }
+
         entry = {
             "k_fraction": float(frac),
             "k_neurons": int(k),
             "ablated_pct": round((1.0 - k / d_mlp) * 100.0, 2),
             "native_nmse": res_native["nmse_ci"],
             "native_ratio": float(res_native["nmse_ci"]["mean"] / intact_mean),
+            "native_mse_ratio": float(res_native["mse_ci"]["mean"] / intact_mse_mean),
             "complement_nmse": res_comp["nmse_ci"],
             "complement_ratio": float(res_comp["nmse_ci"]["mean"] / intact_mean),
             "random_k_nmse": res_rand["nmse_ci"],
@@ -296,8 +337,15 @@ def run_sparsity_and_privileged_basis_suite(
             "orth_q_ratio": float(np.mean(orth_mean_traj) / intact_mean),
             "pca_nmse": res_pca["nmse_ci"] if res_pca else None,
             "pca_ratio": float(res_pca["nmse_ci"]["mean"] / intact_mean) if res_pca else None,
+            "per_dataset_ratios": per_ds_ratios,
+            "traj_native_nmse": res_native["traj_nmse"],
+            "traj_complement_nmse": res_comp["traj_nmse"],
+            "traj_random_k_nmse": res_rand["traj_nmse"],
+            "traj_orth_q_nmse": orth_mean_traj,
+            "traj_pca_nmse": res_pca["traj_nmse"] if res_pca else None,
             "stat_orth_minus_native": stat_vs_orth,
             "stat_rand_minus_native": stat_vs_rand,
+            "stat_pca_minus_native": stat_vs_pca,
         }
         topk_results.append(entry)
 
@@ -307,6 +355,10 @@ def run_sparsity_and_privileged_basis_suite(
     for row, pr, po in zip(topk_results, adj_rand, adj_orth):
         row["stat_rand_minus_native"]["p_adj_holm"] = pr
         row["stat_orth_minus_native"]["p_adj_holm"] = po
+    if raw_p_vs_pca:
+        adj_pca = holm_bonferroni(raw_p_vs_pca)
+        for idx_r, pp in zip(pca_row_indices, adj_pca):
+            topk_results[idx_r]["stat_pca_minus_native"]["p_adj_holm"] = pp
 
     # 2. Central percentile-band mean-ablation sweep (Goodfire Table 1).
     q_levels = disc_stats[layers[0]]["quantile_levels"].tolist()
@@ -352,19 +404,21 @@ def run_cayley_rotational_recovery(
     steps: int = 400,
     lr: float = 0.05,
     seeds: Sequence[int] = (0, 1, 2),
+    n_null: int = 1000,
     device: Optional[torch.device] = None,
 ) -> Dict[str, Any]:
-    """Optimize an orthogonal rotation `R in SO(d)` from random init to maximize activation kurtosis.
+    """Optimize an orthogonal rotation `R = Q_init @ exp(A) in SO(d)` to maximize activation kurtosis.
 
     Global context:
-        Implements Cammarata's rotational-recovery test (`already-clean.goodfire.com`):
-        if native neurons form a privileged sparse basis, maximizing excess
-        kurtosis `mean(u^4) / mean(u^2)^2` (equivalently L4 concentration on
-        unit-variance rotated coordinates) over `SO(d)` converges back to a
-        signed permutation of the native axes. For memory/speed efficiency on
-        `d_mlp=5120`, we run on the top-variance `subspace_dim` native neurons
-        (default 128, or full `d_mlp` when `d_mlp <= subspace_dim`) and compare
-        Hungarian-matched axis cosine similarity against 100 random orthogonal draws.
+        Implements Cammarata's rotational-recovery test (`already-clean.goodfire.com`)
+        via Lie-algebra matrix-exponential parameterization `R = Q_init @ exp(A)`
+        with skew-symmetric generator `A = 0.5 * (M - M^T)` and `det(Q_init) = +1`
+        so `R` remains strictly in `SO(d)`. (Retains function name
+        `run_cayley_rotational_recovery` with alias `run_lie_rotational_recovery`
+        for backward import compatibility.) Compares Hungarian-matched axis
+        cosine similarity against `n_null` (default 1,000) Haar-random orthogonal
+        draws (Mezzadri, 2007, arXiv:math-ph/0609050) so the preregistered
+        `p < 0.001` threshold is statistically achievable.
     """
     dev = device or (torch.device("cuda:0") if torch.cuda.is_available() else torch.device("cpu"))
     x_full = activations.float()
@@ -380,18 +434,30 @@ def run_cayley_rotational_recovery(
     x = x / (x.pow(2).mean(dim=0, keepdim=True).sqrt() + 1e-6)
     x = x.to(dev)
 
-    # Null distribution: Hungarian-matched max cosine similarity of random orthogonal matrices.
+    # Vectorized Haar-random orthogonal null distribution (Mezzadri, 2007, Eq. 5) in chunks.
     null_scores: List[float] = []
-    for n_seed in range(50):
-        q_rand = random_orthogonal_matrix(d, seed=9000 + n_seed, device=torch.device("cpu")).numpy()
-        cost = -np.abs(q_rand)
-        r_ind, c_ind = linear_sum_assignment(cost)
-        null_scores.append(float(np.abs(q_rand[r_ind, c_ind]).mean()))
+    gen_null = torch.Generator(device="cpu").manual_seed(9000)
+    chunk_sz = 100
+    for start in range(0, n_null, chunk_sz):
+        bs = min(chunk_sz, n_null - start)
+        g = torch.randn((bs, d, d), generator=gen_null, dtype=torch.float32)
+        q_b, r_b = torch.linalg.qr(g)
+        diag = torch.diagonal(r_b, dim1=-2, dim2=-1)
+        signs = torch.where(diag >= 0, torch.ones_like(diag), -torch.ones_like(diag))
+        q_b = (q_b * signs.unsqueeze(-2)).numpy()
+        for bi in range(bs):
+            q_rand = q_b[bi]
+            r_ind, c_ind = linear_sum_assignment(-np.abs(q_rand))
+            null_scores.append(float(np.abs(q_rand[r_ind, c_ind]).mean()))
 
     seed_runs: List[Dict[str, Any]] = []
     for s in seeds:
         q_init = random_orthogonal_matrix(d, seed=500 + s, device=dev)
-        # Parameterize `R = Q_init @ exp(A)` with skew-symmetric `A = M - M^T` (exact SO(d) Lie group!).
+        # Project `q_init` onto `SO(d)` (`det = +1`) so `Q_init @ exp(skew)` stays strictly in `SO(d)`.
+        if float(torch.linalg.det(q_init).item()) < 0.0:
+            q_init = q_init.clone()
+            q_init[:, 0] = -q_init[:, 0]
+        # Parameterize `R = Q_init @ exp(A)` with skew-symmetric `A = 0.5 * (M - M^T)`.
         m_param = nn.Parameter(torch.zeros((d, d), device=dev, dtype=torch.float32))
         opt = torch.optim.Adam([m_param], lr=lr)
 
@@ -434,14 +500,20 @@ def run_cayley_rotational_recovery(
     p_val = float((1 + sum(1 for v in null_scores if v >= mean_recovered)) / (len(null_scores) + 1))
 
     return {
+        "parameterization": "lie_matrix_exp_SO_d",
         "subspace_dim": int(d),
         "d_total": int(d_total),
+        "n_null": int(n_null),
         "seed_runs": seed_runs,
         "mean_hungarian_cos": mean_recovered,
         "null_mean_cos": null_mean,
         "null_std_cos": null_std,
         "p_value_vs_null": p_val,
     }
+
+
+# Explicit descriptive alias matching the actual Lie-algebra matrix-exponential implementation.
+run_lie_rotational_recovery = run_cayley_rotational_recovery
 
 
 def _l4_concentration(u: torch.Tensor) -> torch.Tensor:

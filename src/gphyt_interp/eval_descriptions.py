@@ -17,7 +17,7 @@ Global context:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -27,7 +27,11 @@ from sklearn.metrics import roc_auc_score
 from gphyt_interp.data_loader import TrajectoryWindow
 from gphyt_interp.hooks import random_orthogonal_matrix, temporary_hooks
 from gphyt_interp.observables import OBSERVABLE_NAMES, compute_patch_observables, compute_physics_losses
-from gphyt_interp.stats import paired_bootstrap_ci, paired_wilcoxon_and_effect
+from gphyt_interp.stats import (
+    bootstrap_median_ci,
+    paired_bootstrap_ci,
+    unpaired_mannwhitney_and_effect,
+)
 
 
 def fit_sparse_physics_rule(
@@ -93,10 +97,20 @@ def evaluate_rules_detection_and_recovery(
     dtype: torch.dtype,
     patch_size: Tuple[int, int, int] = (1, 16, 16),
     seed: int = 42,
+    unit_groups: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
-    """Evaluate held-out Detection AUROC & Causal Ablation-Damage Recovery vs. random directions."""
+    """Evaluate held-out Detection AUROC & Causal Ablation-Damage Recovery vs. random directions.
+
+    Global context:
+        Compares independently sampled native neurons and Haar-random orthogonal
+        directions using unpaired Mann-Whitney U tests, reporting BOTH medians
+        (preregistered H5 primary estimator) and means with 95% bootstrap CIs,
+        explicit non-positive ablation-damage rates, positive-damage-only
+        recovery, and unbiased random-subset breakdowns when `unit_groups` is given.
+    """
     d_mlp = model.attention_blocks[layer].mlp.mlp[0].out_features
     n_units = len(neuron_indices)
+    groups = list(unit_groups) if unit_groups is not None else ["native"] * n_units
     q_rand = random_orthogonal_matrix(d_mlp, seed=seed + 313 * layer, device=torch.device("cpu"))[:, :n_units]
 
     def _harvest(wins: Sequence[TrajectoryWindow]):
@@ -141,10 +155,14 @@ def evaluate_rules_detection_and_recovery(
             rule = fit_sparse_physics_rule(obs_disc, disc_acts[:, u_i], top_k_features=2)
             pred_test = predict_sparse_physics_rule(rule, obs_test)
 
-            # 1. Held-out Detection AUROC (firing > p95 vs same-dataset non-firing < p50).
+            # 1. Held-out Detection AUROC (firing > p95 vs strictly disjoint same-dataset non-firing <= p50).
             y_act = test_acts[:, u_i]
-            pos_mask = y_act >= rule["disc_p95"]
-            neg_mask = y_act <= rule["disc_p50"]
+            if rule["disc_p95"] > rule["disc_p50"]:
+                pos_mask = y_act >= rule["disc_p95"]
+                neg_mask = y_act <= rule["disc_p50"]
+            else:
+                pos_mask = y_act > rule["disc_p95"]
+                neg_mask = (y_act <= rule["disc_p50"]) & (~pos_mask)
             auroc_vals = []
             for ds_name in np.unique(ds_test):
                 in_ds = ds_test == ds_name
@@ -214,7 +232,8 @@ def evaluate_rules_detection_and_recovery(
             ablation_damage = float(np.mean(abl_mses) - np.mean(base_mses))
             sim_damage = float(np.mean(sim_mses) - np.mean(base_mses))
             # Recovery = (L_ablate - L_sim) / (L_ablate - L_intact), clipped to [-1, 1.5] for stability.
-            if ablation_damage > 1e-10:
+            has_pos_damage = bool(ablation_damage > 1e-10)
+            if has_pos_damage:
                 recovery = float(np.clip((ablation_damage - sim_damage) / ablation_damage, -1.0, 1.5))
             else:
                 recovery = 0.0
@@ -222,9 +241,11 @@ def evaluate_rules_detection_and_recovery(
             rows.append(
                 {
                     "unit_id": int(neuron_indices[u_i]) if is_native else int(u_i),
+                    "group": groups[u_i] if is_native else "random_dir",
                     "rule_features": rule["feature_names"],
                     "detection_auroc": det_auroc,
                     "ablation_damage_mse": ablation_damage,
+                    "has_positive_ablation_damage": has_pos_damage,
                     "simulation_recovery": recovery,
                     "r2_test": float(
                         1.0 - np.sum((y_act - pred_test) ** 2) / (np.sum((y_act - y_act.mean()) ** 2) + 1e-12)
@@ -236,25 +257,55 @@ def evaluate_rules_detection_and_recovery(
     native_rows = _eval_unit_group(nat_disc, nat_test, is_native=True)
     rand_rows = _eval_unit_group(rnd_disc, rnd_test, is_native=False)
 
+    def _build_eval_summary(nat_sub: List[Dict[str, Any]], rnd_sub: List[Dict[str, Any]]) -> Dict[str, Any]:
+        nat_pos = [r["simulation_recovery"] for r in nat_sub if r["has_positive_ablation_damage"]]
+        rnd_pos = [r["simulation_recovery"] for r in rnd_sub if r["has_positive_ablation_damage"]]
+        return {
+            "n_native": len(nat_sub),
+            "n_random": len(rnd_sub),
+            "native_auroc_ci": paired_bootstrap_ci([r["detection_auroc"] for r in nat_sub]),
+            "random_auroc_ci": paired_bootstrap_ci([r["detection_auroc"] for r in rnd_sub]),
+            "native_auroc_median_ci": bootstrap_median_ci([r["detection_auroc"] for r in nat_sub]),
+            "random_auroc_median_ci": bootstrap_median_ci([r["detection_auroc"] for r in rnd_sub]),
+            "native_recovery_ci": paired_bootstrap_ci([r["simulation_recovery"] for r in nat_sub]),
+            "random_recovery_ci": paired_bootstrap_ci([r["simulation_recovery"] for r in rnd_sub]),
+            "native_recovery_median_ci": bootstrap_median_ci([r["simulation_recovery"] for r in nat_sub]),
+            "random_recovery_median_ci": bootstrap_median_ci([r["simulation_recovery"] for r in rnd_sub]),
+            "native_positive_damage_count": len(nat_pos),
+            "random_positive_damage_count": len(rnd_pos),
+            "native_positive_damage_frac": float(len(nat_pos) / max(1, len(nat_sub))),
+            "random_positive_damage_frac": float(len(rnd_pos) / max(1, len(rnd_sub))),
+            "positive_damage_only_recovery": {
+                "native_ci": paired_bootstrap_ci(nat_pos),
+                "random_ci": paired_bootstrap_ci(rnd_pos),
+                "native_median_ci": bootstrap_median_ci(nat_pos),
+                "random_median_ci": bootstrap_median_ci(rnd_pos),
+                "stat_native_gt_random": unpaired_mannwhitney_and_effect(nat_pos, rnd_pos, alternative="greater"),
+            },
+            "stat_auroc_native_gt_random": unpaired_mannwhitney_and_effect(
+                [r["detection_auroc"] for r in nat_sub],
+                [r["detection_auroc"] for r in rnd_sub],
+                alternative="greater",
+            ),
+            "stat_recovery_native_gt_random": unpaired_mannwhitney_and_effect(
+                [r["simulation_recovery"] for r in nat_sub],
+                [r["simulation_recovery"] for r in rnd_sub],
+                alternative="greater",
+            ),
+        }
+
+    summary = _build_eval_summary(native_rows, rand_rows)
+    rand_native_rows = [r for r in native_rows if r["group"] == "rand"]
+    top_native_rows = [r for r in native_rows if r["group"] == "top"]
+    if rand_native_rows:
+        summary["unbiased_rand_subset"] = _build_eval_summary(rand_native_rows, rand_rows)
+    if top_native_rows:
+        summary["top_selected_subset"] = _build_eval_summary(top_native_rows, rand_rows)
+
     return {
         "layer": int(layer),
         "intact_mse_mean": intact_mse_mean,
         "native_units": native_rows,
         "random_units": rand_rows,
-        "summary": {
-            "native_auroc_ci": paired_bootstrap_ci([r["detection_auroc"] for r in native_rows]),
-            "random_auroc_ci": paired_bootstrap_ci([r["detection_auroc"] for r in rand_rows]),
-            "native_recovery_ci": paired_bootstrap_ci([r["simulation_recovery"] for r in native_rows]),
-            "random_recovery_ci": paired_bootstrap_ci([r["simulation_recovery"] for r in rand_rows]),
-            "stat_auroc_native_gt_random": paired_wilcoxon_and_effect(
-                [r["detection_auroc"] for r in native_rows],
-                [r["detection_auroc"] for r in rand_rows],
-                alternative="greater",
-            ),
-            "stat_recovery_native_gt_random": paired_wilcoxon_and_effect(
-                [r["simulation_recovery"] for r in native_rows],
-                [r["simulation_recovery"] for r in rand_rows],
-                alternative="greater",
-            ),
-        },
+        "summary": summary,
     }

@@ -1,7 +1,9 @@
-# Run 2 Learnings: Scale-Cleanliness Law & Redundancy Confounder
+# Run 2 Learnings: Scale-Cleanliness Law, Redundancy Confounder, and Pearson vs. Spearman
 
-1. **Exact Apple-to-Apple Scaling Across All 4 Checkpoints Took Only 7.5 Minutes**:
-   - Running all four scales (`S`, `M`, `L`, `XL`) through the identical `run2_cross_scale_variant` pipeline on the exact same 9 held-out trajectories eliminated any evaluation-set drift and delivered clean monotonic curves ($\rho = +1.000$).
-2. **Decomposing Goodfire's Scale Claim Into Two Distinct Effects**:
-   - **Absolute functional sparsity** strongly improves with scale (`Top-10%` `3.365× -> 1.377×`, $\rho=+1.000$): larger physics transformers genuinely concentrate computation into a smaller fraction of firing neurons.
-   - **Relative basis privilege (`Orth-Q / Native`)** actually decreases with scale (`9.34× -> 2.90×`) because higher-dimensional residual streams (`192 -> 1280`) also dilute random-rotation interference! Reporting both curves side-by-side prevents overclaiming and adds real theoretical depth to the paper.
+1. **4-Dataset Apple-to-Apple Scaling Across `N_test=18` Trajectories**:
+   - Refreshing all four official checkpoints (`S, M, L, XL`) on the exact same 18 held-out trajectories (with 0 TRL trajectories in Discovery/Validation) preserved the strict monotonic Top-10% scaling law (`3.439× -> 2.203× -> 1.690× -> 1.335×`, $\rho=+1.000$; $n=4$ exact directional floor $p=0.0833$).
+2. **Decomposing Scale Cleanliness Into Two Opposing Effects**:
+   - **Absolute native functional sparsity** improves monotonically across 100× parameter growth (`Top-10%` `3.44× -> 1.34×`; `Top-20%` `1.62× -> 0.965×`).
+   - **Relative basis privilege (`Orth-Q / Native`)** narrows monotonically (`7.31× -> 5.63× -> 2.73× -> 2.56×`, $\rho=-1.000$) because wider hidden spaces (`768 -> 5120`) also dampen random-rotation distortion.
+3. **Preregistered Spearman $|\rho|$ vs. Pearson $|r|$ Across Scale**:
+   - Adding preregistered Spearman $|\rho|$ revealed that mean rank selectivity rises strictly monotonically with scale (`0.4475 -> 0.4567 -> 0.4622 -> 0.4676`) while Pearson $|r|$ stays flat (`0.389 -> 0.382`)—**yet random orthogonal directions rise in lockstep (`0.4737 -> 0.4840`) and exceed native neurons at every scale**, ruling out scale-driven linear/rank monosemanticity.

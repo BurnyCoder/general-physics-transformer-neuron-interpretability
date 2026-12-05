@@ -13,7 +13,7 @@ from __future__ import annotations
 import gc
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -58,6 +58,64 @@ def _save_json(path: Path, payload: Dict[str, Any]) -> None:
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, default=float)
     tmp.replace(path)
+
+
+def _split_provenance(
+    splits: Dict[str, Sequence[TrajectoryWindow]],
+    ood_windows: Optional[Sequence[TrajectoryWindow]] = None,
+) -> Dict[str, Any]:
+    """Record exact dataset names, unique trajectory counts, and window counts per split for audit traceability."""
+    prov: Dict[str, Any] = {}
+    for split_name, wins in splits.items():
+        ds_list = sorted({w.dataset_name for w in wins})
+        trajs = sorted({w.unique_traj_key for w in wins})
+        prov[split_name] = {
+            "datasets": ds_list,
+            "n_trajectories": len(trajs),
+            "n_windows": len(wins),
+            "per_dataset_trajectories": {
+                d: len({w.trajectory_id for w in wins if w.dataset_name == d}) for d in ds_list
+            },
+        }
+    if ood_windows is not None:
+        ood_ds = sorted({w.dataset_name for w in ood_windows})
+        ood_trajs = sorted({w.unique_traj_key for w in ood_windows})
+        prov["ood_test"] = {
+            "datasets": ood_ds,
+            "n_trajectories": len(ood_trajs),
+            "n_windows": len(ood_windows),
+            "per_dataset_trajectories": {
+                d: len({w.trajectory_id for w in ood_windows if w.dataset_name == d}) for d in ood_ds
+            },
+        }
+    return prov
+
+
+@torch.inference_mode()
+def _estimate_layer_neuron_means(
+    model: nn.Module,
+    discovery_windows: Sequence[TrajectoryWindow],
+    layers: Sequence[int],
+    device: torch.device,
+    dtype: torch.dtype,
+) -> Dict[int, np.ndarray]:
+    """Compute exact per-neuron Discovery means across specified layers for unbiased control clamping."""
+    unique_layers = sorted(set(layers))
+    if not unique_layers:
+        return {}
+    d_mlp = model.attention_blocks[unique_layers[0]].mlp.mlp[0].out_features
+    sums = {l: torch.zeros(d_mlp, dtype=torch.float64) for l in unique_layers}
+    n_tok = 0
+    for win in discovery_windows:
+        x = win.x.unsqueeze(0).to(device=device, dtype=dtype)
+        with temporary_hooks(model) as hm:
+            cache = hm.record_mlp_activations(layers=unique_layers, store_pre_gelu=False, to_cpu=True)
+            _ = model(x)
+        for l in unique_layers:
+            flat = cache["post"][l].reshape(-1, d_mlp).to(torch.float64)
+            sums[l] += flat.sum(dim=0)
+        n_tok += cache["post"][unique_layers[0]].numel() // d_mlp
+    return {l: (sums[l] / max(n_tok, 1)).numpy().astype(np.float32) for l in unique_layers}
 
 
 def _select_representative_layers(num_layers: int) -> List[int]:
@@ -105,15 +163,21 @@ def run1_steer_main(
     rollout_test_windows: Sequence[TrajectoryWindow],
     ood_test_windows: Sequence[TrajectoryWindow],
     n_steering_controls: int = 30,
+    frozen_shortlist: Optional[Sequence[Dict[str, Any]]] = None,
+    high_power_neurons: Optional[Sequence[Tuple[int, int]]] = None,
+    high_power_controls: int = 100,
 ) -> Dict[str, Any]:
     """Experiment 1A (FIRST EXPERIMENT): Discover & causally validate steerable native physics neurons.
 
     Global context:
         Runs immediately after Run 0 locks our largest fitting model so we find
         and rigorously validate steerable native neurons (across 11 physical
-        observables, with M=30 norm-matched controls, localized 2x2 patch
-        steering, counterfactual activation patching, 10-step rollouts, and
-        zero-shot OOD transfer) before the longer sparsity/census/SAE sweeps.
+        observables, with norm-matched random controls, active-channel localized
+        2x2 patch steering, signed counterfactual activation patching, Discovery-
+        mean-clamped necessity, bounded 10-step rollouts, and zero-shot OOD
+        transfer) before the longer sparsity/census/SAE sweeps. When
+        `frozen_shortlist` is supplied, strictly re-verifies those frozen
+        Validation candidates with zero test-peeking.
     """
     logger = setup_run_logger(f"run1_steer_{variant}", cfg.logs_dir)
     live = LiveMetricsWriter(cfg.logs_dir)
@@ -127,140 +191,165 @@ def run1_steer_main(
     disc_wins = splits["discovery"]
     val_wins = splits["val"]
     test_wins = splits["test"]
+    provenance = _split_provenance(splits, ood_test_windows)
 
-    # ---- Step 1: Gradient-Attribution Causal Screening across ALL layers & 11 physical observables ----
-    logger.info("R1.6: Running gradient causal screening on Discovery windows across all %d layers...", num_layers)
-    screen_res = screen_steering_candidates_gradient(
-        model=model,
-        discovery_windows=disc_wins[:16],
-        layers=all_layers,
-        device=device,
-        dtype=dtype,
-        target_observables=STEERING_TARGET_OBSERVABLES,
-        top_k_per_observable=6,
-    )
-    _save_json(
-        cfg.results_dir / f"run1_steering_screen_{variant}.json",
-        {
-            "variant": variant,
-            "n_discovery_windows": screen_res["n_discovery_windows"],
-            "candidates_by_observable": screen_res["candidates_by_observable"],
-        },
-    )
-
-    # ---- Step 2: Fast Validation-split shortlisting (zero test peeking!) ----
-    # Pick top 1 overall + top 1 deep-interior (L4..L-5) distinct neuron per observable on Validation.
-    logger.info("R1.6b: Freezing steering shortlist on Validation split (%d val windows)...", len(val_wins))
-    shortlist: List[Dict[str, Any]] = []
-    used_neurons = set()
-    for oi, (obs_name, cand_list) in enumerate(screen_res["candidates_by_observable"].items()):
-        val_scored = []
-        for cand in cand_list[:8]:
-            ln = (cand["layer"], cand["neuron"])
-            if ln in used_neurons:
-                continue
-            qv = quick_val_score_candidate(
-                model=model,
-                val_windows=val_wins[:8],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                target_observable=obs_name,
-                device=device,
-                dtype=dtype,
-                operating_alpha=2.0,
-                n_controls=4,
-                seed=cfg.seed,
-            )
-            val_scored.append((qv["score"], cand))
-        val_scored.sort(key=lambda t: t[0], reverse=True)
-        # Always include top overall neuron AND (if distinct) top deep-interior circuit neuron (4 <= L <= num_layers-5).
-        chosen = []
-        if val_scored:
-            chosen.append(val_scored[0][1])
-            for _, c in val_scored[1:]:
-                if 4 <= c["layer"] <= num_layers - 5 and (c["layer"], c["neuron"]) != (chosen[0]["layer"], chosen[0]["neuron"]):
-                    chosen.append(c)
-                    break
-        for best_c in chosen:
-            shortlist.append(best_c)
-            used_neurons.add((best_c["layer"], best_c["neuron"]))
-        logger.info(
-            "  Val [%d/%d] %-17s -> froze %s",
-            oi + 1,
-            len(screen_res["candidates_by_observable"]),
-            obs_name,
-            ", ".join(f"L{c['layer']} N{c['neuron']}" for c in chosen),
+    if frozen_shortlist is not None:
+        shortlist = [dict(c) for c in frozen_shortlist]
+        needed_layers = sorted({int(c["layer"]) for c in shortlist})
+        logger.info("R1.6: Re-using %d frozen Validation candidates; computing exact Discovery layer means on %d layers...", len(shortlist), len(needed_layers))
+        layer_means = _estimate_layer_neuron_means(model, disc_wins[:24], needed_layers, device, dtype)
+    else:
+        # ---- Step 1: Gradient-Attribution Causal Screening across ALL layers & 11 physical observables ----
+        logger.info("R1.6: Running gradient causal screening on Discovery windows across all %d layers...", num_layers)
+        screen_res = screen_steering_candidates_gradient(
+            model=model,
+            discovery_windows=disc_wins[:16],
+            layers=all_layers,
+            device=device,
+            dtype=dtype,
+            target_observables=STEERING_TARGET_OBSERVABLES,
+            top_k_per_observable=6,
+        )
+        layer_means = {int(k): np.asarray(v, dtype=np.float32) for k, v in screen_res["neuron_means"].items()}
+        _save_json(
+            cfg.results_dir / f"run1_steering_screen_{variant}.json",
+            {
+                "variant": variant,
+                "split_provenance": provenance,
+                "n_discovery_windows": screen_res["n_discovery_windows"],
+                "candidates_by_observable": screen_res["candidates_by_observable"],
+            },
         )
 
-    # ---- Step 3: Full Preregistered H6 Causal Steering Validation on Held-Out Test & Zero-Shot OOD ----
-    logger.info("R1.7: Running full H6 causal steering validation on %d frozen candidates...", len(shortlist))
+        # ---- Step 2: Fast Validation-split shortlisting (zero test peeking!) ----
+        logger.info("R1.6b: Freezing steering shortlist on Validation split (%d val windows)...", len(val_wins))
+        shortlist = []
+        used_neurons = set()
+        for oi, (obs_name, cand_list) in enumerate(screen_res["candidates_by_observable"].items()):
+            val_scored = []
+            for cand in cand_list[:8]:
+                ln = (cand["layer"], cand["neuron"])
+                if ln in used_neurons:
+                    continue
+                qv = quick_val_score_candidate(
+                    model=model,
+                    val_windows=val_wins[:8],
+                    layer=cand["layer"],
+                    neuron_idx=cand["neuron"],
+                    neuron_std=cand["neuron_std"],
+                    target_observable=obs_name,
+                    device=device,
+                    dtype=dtype,
+                    operating_alpha=2.0,
+                    n_controls=4,
+                    seed=cfg.seed,
+                )
+                val_scored.append((qv["score"], cand))
+            val_scored.sort(key=lambda t: t[0], reverse=True)
+            chosen = []
+            if val_scored:
+                chosen.append(val_scored[0][1])
+                for _, c in val_scored[1:]:
+                    if 4 <= c["layer"] <= num_layers - 5 and (c["layer"], c["neuron"]) != (chosen[0]["layer"], chosen[0]["neuron"]):
+                        chosen.append(c)
+                        break
+            for best_c in chosen:
+                shortlist.append(best_c)
+                used_neurons.add((best_c["layer"], best_c["neuron"]))
+            logger.info(
+                "  Val [%d/%d] %-17s -> froze %s",
+                oi + 1,
+                len(screen_res["candidates_by_observable"]),
+                obs_name,
+                ", ".join(f"L{c['layer']} N{c['neuron']}" for c in chosen),
+            )
+
+    # ---- Step 3: Full Preregistered H6 Causal Steering Validation on ALL Held-Out ID Test & Zero-Shot OOD ----
+    hp_set = {(int(l), int(n)) for l, n in (high_power_neurons or ())}
+    id_eval_wins = test_wins[:24]
+    ood_eval_wins = ood_test_windows[:18]
+    logger.info(
+        "R1.7: Running full H6 causal steering validation on %d frozen candidates (%d ID test wins / %d trajs; %d OOD wins)...",
+        len(shortlist),
+        len(id_eval_wins),
+        len({w.unique_traj_key for w in id_eval_wins}),
+        len(ood_eval_wins),
+    )
     verified_list: List[Dict[str, Any]] = []
     raw_p_neurons: List[float] = []
     raw_p_dirs: List[float] = []
 
     for ci, cand in enumerate(shortlist):
+        cand_layer = int(cand["layer"])
+        cand_neuron = int(cand["neuron"])
+        n_ctrl_here = high_power_controls if (cand_layer, cand_neuron) in hp_set else n_steering_controls
         logger.info(
-            "  [%d/%d] Validating L%d N%d -> %s",
+            "  [%d/%d] Validating L%d N%d -> %s (M=%d controls)",
             ci + 1,
             len(shortlist),
-            cand["layer"],
-            cand["neuron"],
+            cand_layer,
+            cand_neuron,
             cand["observable"],
+            n_ctrl_here,
         )
         res_id = validate_steered_neuron(
             model=model,
-            test_windows=test_wins[:16],
-            layer=cand["layer"],
-            neuron_idx=cand["neuron"],
-            neuron_std=cand["neuron_std"],
-            neuron_mean=cand["neuron_mean"],
-            target_observable=cand["observable"],
+            test_windows=id_eval_wins,
+            layer=cand_layer,
+            neuron_idx=cand_neuron,
+            neuron_std=float(cand["neuron_std"]),
+            neuron_mean=float(layer_means[cand_layer][cand_neuron]) if cand_layer in layer_means else float(cand["neuron_mean"]),
+            target_observable=str(cand["observable"]),
             device=device,
             dtype=dtype,
             alphas=(-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0),
             operating_alpha=2.0,
-            n_random_controls=n_steering_controls,
+            n_random_controls=n_ctrl_here,
             rollout_steps=10,
             seed=cfg.seed,
+            layer_neuron_means=layer_means.get(cand_layer),
         )
         res_ood = None
-        if ood_test_windows:
+        if ood_eval_wins:
             res_ood = validate_steered_neuron(
                 model=model,
-                test_windows=ood_test_windows[:12],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                neuron_mean=cand["neuron_mean"],
-                target_observable=cand["observable"],
+                test_windows=ood_eval_wins,
+                layer=cand_layer,
+                neuron_idx=cand_neuron,
+                neuron_std=float(cand["neuron_std"]),
+                neuron_mean=float(cand["neuron_mean"]),
+                target_observable=str(cand["observable"]),
                 device=device,
                 dtype=dtype,
                 alphas=(-2.0, 0.0, 2.0),
                 operating_alpha=2.0,
-                n_random_controls=15,
+                n_random_controls=20,
                 rollout_steps=10,
                 seed=cfg.seed + 55,
+                layer_neuron_means=layer_means.get(cand_layer),
             )
 
-        lens_l = compute_direct_field_lens(model, cand["layer"])
-        neuron_stamp = lens_l[cand["neuron"]].numpy().tolist()
+        lens_l = compute_direct_field_lens(model, cand_layer)
+        neuron_stamp = lens_l[cand_neuron].numpy().tolist()
 
         entry = {
             **res_id,
             "ood_transfer": res_ood,
-            "direct_field_lens_l2": float(lens_l[cand["neuron"]].norm().item()),
-            "screening_composite": cand["composite_score"],
+            "direct_field_lens_l2": float(lens_l[cand_neuron].norm().item()),
+            "screening_composite": float(cand.get("composite_score", cand.get("screening_composite", 0.0))),
         }
         verified_list.append(entry)
         raw_p_neurons.append(res_id["vs_random_neurons"]["p_value"])
         raw_p_dirs.append(res_id["vs_random_directions"]["p_value"])
         logger.info(
-            "    -> rho=%+.2f | z_rn=%+.2f z_rd=%+.2f | loc=%.1f%% (%.1fx) | OOD_z=%s | H6_local=%s H6_bcast=%s",
+            "    -> rho=%+.2f | z_rn=%+.2f (p_perm=%.4f shapiro=%.2g) z_rd=%+.2f | loc=%.1f%% s3=%.1f%% (%.1fx) | OOD_z=%s | H6_local=%s H6_bcast=%s",
             res_id["monotonicity_spearman_rho"],
             res_id["vs_random_neurons"]["z_score"],
+            res_id["vs_random_neurons"]["p_value"],
+            res_id["vs_random_neurons"]["shapiro_p"],
             res_id["vs_random_directions"]["z_score"],
             100.0 * res_id["localized_patch_energy_frac"],
+            100.0 * res_id["localized_step3_energy_frac"],
             res_id["spatial_enrichment"],
             f"{res_ood['vs_random_neurons']['z_score']:+.2f}" if res_ood else "n/a",
             res_id["criteria"]["passes_all_h6"],
@@ -271,6 +360,7 @@ def run1_steer_main(
             cfg.results_dir / f"run1_steering_verified_{variant}.json",
             {
                 "variant": variant,
+                "split_provenance": provenance,
                 "n_shortlisted": len(shortlist),
                 "n_completed": len(verified_list),
                 "n_passing_all_h6": sum(1 for r in verified_list if r["criteria"]["passes_all_h6"]),
@@ -284,8 +374,8 @@ def run1_steer_main(
             "R1_steer",
             ci + 1,
             {
-                "layer": cand["layer"],
-                "neuron": cand["neuron"],
+                "layer": cand_layer,
+                "neuron": cand_neuron,
                 "observable": cand["observable"],
                 "z_vs_rand": res_id["vs_random_neurons"]["z_score"],
                 "passes_h6": res_id["criteria"]["passes_all_h6"],
@@ -295,31 +385,49 @@ def run1_steer_main(
             _save_steering_rollout_artifact(
                 model=model,
                 win=rollout_test_windows[0] if rollout_test_windows else test_wins[0],
-                layer=cand["layer"],
-                neuron_idx=cand["neuron"],
-                neuron_std=cand["neuron_std"],
-                target_observable=cand["observable"],
+                layer=cand_layer,
+                neuron_idx=cand_neuron,
+                neuron_std=float(cand["neuron_std"]),
+                target_observable=str(cand["observable"]),
                 lens_stamp=np.asarray(neuron_stamp, dtype=np.float32),
-                out_path=cfg.results_dir / f"rollout_L{cand['layer']}_N{cand['neuron']}_{cand['observable']}.npz",
+                out_path=cfg.results_dir / f"rollout_L{cand_layer}_N{cand_neuron}_{cand['observable']}.npz",
                 device=device,
                 dtype=dtype,
                 rollout_steps=min(15, rollout_test_windows[0].y.shape[0] if rollout_test_windows else 1),
             )
 
+    # Apply Holm-Bonferroni family-wise error control to BOTH C2 AND C5 tests across all candidates.
     adj_n = holm_bonferroni(raw_p_neurons)
     adj_d = holm_bonferroni(raw_p_dirs)
     adj_nt = holm_bonferroni([r["vs_random_neurons"]["p_value_t"] for r in verified_list])
     adj_dt = holm_bonferroni([r["vs_random_directions"]["p_value_t"] for r in verified_list])
-    for row, pn, pd, pnt, pdt in zip(verified_list, adj_n, adj_d, adj_nt, adj_dt):
-        row["vs_random_neurons"]["p_adj_holm"] = pn
-        row["vs_random_directions"]["p_adj_holm"] = pd
-        row["vs_random_neurons"]["p_t_adj_holm"] = pnt
-        row["vs_random_directions"]["p_t_adj_holm"] = pdt
-        # Enforce Holm-Bonferroni corrected Student-t < 0.001 on C2 as well!
-        row["criteria"]["c2_vs_controls"] = bool(
-            row["criteria"]["c2_vs_controls"] and pnt < 0.001 and pdt < 0.001
+    adj_patch = holm_bonferroni([r["counterfactual_patch_vs_random"]["p_value"] for r in verified_list])
+    adj_ablate = holm_bonferroni([r["mean_ablation_vs_random"]["p_value"] for r in verified_list])
+    for row, pn, pd, pnt, pdt, pp, pa in zip(verified_list, adj_n, adj_d, adj_nt, adj_dt, adj_patch, adj_ablate):
+        rn = row["vs_random_neurons"]
+        rd = row["vs_random_directions"]
+        rn["p_adj_holm"] = pn
+        rd["p_adj_holm"] = pd
+        rn["p_t_adj_holm"] = pnt
+        rd["p_t_adj_holm"] = pdt
+        row["counterfactual_patch_vs_random"]["p_adj_holm"] = pp
+        row["mean_ablation_vs_random"]["p_adj_holm"] = pa
+
+        # Enforce Holm-adjusted Student-t when controls are Gaussian; otherwise require non-parametric exceedance.
+        c2_rn_ok = bool(
+            abs(rn["z_score"]) > 1.5
+            and rn["p_value"] < 0.05
+            and (pnt < 0.001 if rn.get("controls_normal", False) else rn.get("ratio_to_max_control", 0.0) > 1.0)
+        )
+        c2_rd_ok = bool(
+            abs(rd["z_score"]) > 1.5
+            and rd["p_value"] < 0.05
+            and (pdt < 0.001 if rd.get("controls_normal", False) else rd.get("ratio_to_max_control", 0.0) > 1.0)
         )
         c = row["criteria"]
+        c["c2_vs_controls"] = bool(c2_rn_ok and c2_rd_ok)
+        c["c2_perm_holm_lt_005"] = bool(pn < 0.05 and pd < 0.05)
+        c["c2_parametric_t_holm_lt_0001"] = bool(pnt < 0.001 and pdt < 0.001)
         c["passes_all_h6"] = bool(
             c["c1_monotonic"]
             and c["c2_vs_controls"]
@@ -336,8 +444,18 @@ def run1_steer_main(
         )
 
     # ---- Step 4: Controlled Analytical PDE Counterfactual Probes on Top Verified Neurons ----
+    # Include all local passes, deep-localized broadcast passes, AND global domain-wide dials passing C1+C2+C3+C5.
     top_for_synth = [
-        r for r in verified_list if r["criteria"]["passes_all_h6"] or r["criteria"]["passes_h6_broadcast"]
+        r
+        for r in verified_list
+        if r["criteria"]["passes_all_h6"]
+        or r["criteria"]["passes_h6_broadcast"]
+        or (
+            r["criteria"]["c1_monotonic"]
+            and r["criteria"]["c2_vs_controls"]
+            and r["criteria"]["c3_spec_and_rollout"]
+            and r["criteria"]["c5_necessity_or_patch"]
+        )
     ]
     if not top_for_synth:
         top_for_synth = sorted(
@@ -358,13 +476,16 @@ def run1_steer_main(
     )
     steering_summary = {
         "variant": variant,
+        "split_provenance": provenance,
         "n_shortlisted": len(verified_list),
         "n_passing_all_h6": n_passing,
         "n_passing_h6_broadcast": n_broadcast,
         "n_id_discovery_windows": len(disc_wins),
         "n_id_val_windows": len(val_wins),
-        "n_id_test_windows": len(test_wins),
-        "n_ood_test_windows": len(ood_test_windows),
+        "n_id_test_windows": len(id_eval_wins),
+        "n_id_test_trajectories": len({w.unique_traj_key for w in id_eval_wins}),
+        "n_ood_test_windows": len(ood_eval_wins),
+        "n_ood_test_trajectories": len({w.unique_traj_key for w in ood_eval_wins}),
         "verified_neurons": verified_list,
     }
     _save_json(cfg.results_dir / f"run1_steering_verified_{variant}.json", steering_summary)
@@ -388,8 +509,17 @@ def run1_clean_main(
     dtype_name: str,
     splits: Dict[str, List[TrajectoryWindow]],
     rollout_test_windows: Sequence[TrajectoryWindow],
+    ood_test_windows: Optional[Sequence[TrajectoryWindow]] = None,
 ) -> Dict[str, Any]:
-    """Experiment 1B: Goodfire Already-Clean pillars (Sparsity, Rotation, Census, Subcircuits, Recovery)."""
+    """Experiment 1B: Goodfire Already-Clean pillars (Sparsity, Rotation, Census, Subcircuits, Recovery).
+
+    Global context:
+        Discovery windows NEVER include 100% held-out zero-shot OOD physics
+        (`turbulent_radiative_layer_2D`), while sparsity evaluation tests on ALL
+        held-out split trajectories plus optional zero-shot OOD trajectories
+        (yielding `N_test >= 12`, resolving the Holm-Bonferroni Wilcoxon power
+        floor) and enables PCA on BOTH 1-step and 10-step rollouts.
+    """
     logger = setup_run_logger(f"run1_clean_{variant}", cfg.logs_dir)
     live = LiveMetricsWriter(cfg.logs_dir)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -401,14 +531,22 @@ def run1_clean_main(
     all_layers = list(range(num_layers))
     rep_layers = _select_representative_layers(num_layers)
     disc_wins = splits["discovery"]
-    test_wins = splits["test"]
+    test_wins = list(splits["test"])
+    all_eval_test_wins = test_wins + (list(ood_test_windows) if ood_test_windows else [])
+    provenance = _split_provenance(splits, ood_test_windows)
 
-    # ---- R1.1: Pillar 1 Functional Sparsity & Privileged-Basis Suite (1-step & 10-step rollout) ----
-    logger.info("R1.1: Running 1-step & 10-step sparsity sweeps across %d layers...", num_layers)
+    # ---- R1.1: Pillar 1 Functional Sparsity & Privileged-Basis Suite (1-step & 10-step rollout, WITH PCA!) ----
+    logger.info(
+        "R1.1: Running 1-step (%d test wins / %d trajs) & 10-step (%d rollout wins) sparsity sweeps across %d layers...",
+        len(all_eval_test_wins),
+        len({w.unique_traj_key for w in all_eval_test_wins}),
+        len(rollout_test_windows),
+        num_layers,
+    )
     sparsity_1step = run_sparsity_and_privileged_basis_suite(
         model=model,
-        discovery_windows=disc_wins[:32],
-        test_windows=test_wins[:32],
+        discovery_windows=disc_wins[:36],
+        test_windows=all_eval_test_wins,
         layers=all_layers,
         device=device,
         dtype=dtype,
@@ -421,40 +559,52 @@ def run1_clean_main(
     sparsity_10step = run_sparsity_and_privileged_basis_suite(
         model=model,
         discovery_windows=disc_wins[:24],
-        test_windows=rollout_test_windows[:12],
+        test_windows=list(rollout_test_windows)[:18],
         layers=all_layers,
         device=device,
         dtype=dtype,
         k_fractions=(0.05, 0.10, 0.20, 0.50),
         orth_seeds=(101, 202, 303),
         rollout_steps=10,
-        include_pca=False,
+        include_pca=True,
         use_mean_baseline=True,
     )
     _save_json(
         cfg.results_dir / f"run1_sparsity_{variant}.json",
-        {"variant": variant, "dtype": dtype_name, "step1": sparsity_1step, "rollout10": sparsity_10step},
+        {
+            "variant": variant,
+            "dtype": dtype_name,
+            "split_provenance": provenance,
+            "step1": sparsity_1step,
+            "rollout10": sparsity_10step,
+        },
     )
     live.emit("R1.1_sparsity", 1, {"variant": variant, "intact_nmse": sparsity_1step["intact"]["nmse_ci"]["mean"]})
     logger.info("R1.1 complete -> saved run1_sparsity_%s.json", variant)
 
-    # ---- R1.2: Cayley Rotational Kurtosis Recovery across early/mid/late layers ----
-    logger.info("R1.2: Running Cayley rotational recovery on representative layers %s...", rep_layers)
+    # ---- R1.2: Lie-Algebra Rotational Kurtosis Recovery across early/mid/late layers (n_null=1000) ----
+    logger.info("R1.2: Running Lie-algebra rotational recovery (n_null=1000) on representative layers %s...", rep_layers)
     rot_results: Dict[str, Any] = {}
     for l in rep_layers:
         acts_l, _ = _collect_layer_activations_and_obs(model, disc_wins[:24], l, device, dtype, max_tokens=4096)
-        rot_l = run_cayley_rotational_recovery(acts_l, subspace_dim=128, steps=350, lr=0.05, seeds=(0, 1, 2), device=device)
+        rot_l = run_cayley_rotational_recovery(
+            acts_l, subspace_dim=128, steps=350, lr=0.05, seeds=(0, 1, 2), n_null=1000, device=device
+        )
         rot_results[f"L{l}"] = rot_l
         logger.info(
-            "  Layer %d rotational recovery: mean_cos=%.4f (null=%.4f, p=%.4f)",
+            "  Layer %d rotational recovery: mean_cos=%.4f (null=%.4f, n_null=%d, p=%.4f)",
             l,
             rot_l["mean_hungarian_cos"],
             rot_l["null_mean_cos"],
+            rot_l["n_null"],
             rot_l["p_value_vs_null"],
         )
-    _save_json(cfg.results_dir / f"run1_rotation_{variant}.json", {"variant": variant, "layers": rot_results})
+    _save_json(
+        cfg.results_dir / f"run1_rotation_{variant}.json",
+        {"variant": variant, "split_provenance": provenance, "layers": rot_results},
+    )
 
-    # ---- R1.3: Full-Model Neuron Census + Direct Field Lens ----
+    # ---- R1.3: Full-Model Neuron Census (Pearson |r|, Spearman |rho|, Tail Purity, Direct Field Lens) ----
     logger.info("R1.3: Running full-model neuron census across all %d layers...", num_layers)
     census_res = run_neuron_census(
         model=model,
@@ -466,15 +616,21 @@ def run1_clean_main(
     )
     census_arrays = census_res.pop("arrays")
     np.savez_compressed(cfg.results_dir / f"run1_census_{variant}.npz", **census_arrays)
-    _save_json(cfg.results_dir / f"run1_census_{variant}.json", {"variant": variant, **census_res})
+    _save_json(
+        cfg.results_dir / f"run1_census_{variant}.json",
+        {"variant": variant, "split_provenance": provenance, **census_res},
+    )
     logger.info(
-        "R1.3 complete: native max|r|=%.4f vs random=%.4f (p=%.4g)",
+        "R1.3 complete: Pearson native=%.4f vs rnd=%.4f | Spearman native=%.4f vs rnd=%.4f (p=%.4g)",
         census_res["overall_native_corr_ci"]["mean"],
         census_res["overall_random_corr_ci"]["mean"],
-        census_res["overall_selectivity_stat"]["p_value"],
+        census_res["overall_native_spearman_ci"]["mean"],
+        census_res["overall_random_spearman_ci"]["mean"],
+        census_res["overall_spearman_stat"]["p_value"],
     )
 
     # ---- R1.4 & R1.5: Stratified Subcircuits/Modes + Held-Out Detection AUROC & Recovery Score ----
+    # Tags `top` vs unbiased `rand` native subsets explicitly so unbiased comparisons are first-class!
     logger.info("R1.4/R1.5: Analyzing subcircuits, Leiden modes, detection AUROC & ablation recovery...")
     subcircuit_out: Dict[str, Any] = {}
     recovery_out: Dict[str, Any] = {}
@@ -486,6 +642,7 @@ def run1_clean_main(
         rem = [i for i in range(d_mlp) if i not in set(top20)]
         rand20 = rng.choice(rem, size=min(20, len(rem)), replace=False).tolist()
         strat_neurons = top20 + rand20
+        strat_groups = ["top"] * len(top20) + ["rand"] * len(rand20)
 
         sub_l = analyze_subcircuits_and_modes(
             model=model,
@@ -496,33 +653,43 @@ def run1_clean_main(
             dtype=dtype,
             n_firings_per_unit=28,
             seed=cfg.seed,
+            unit_groups=strat_groups,
         )
         subcircuit_out[f"L{l}"] = sub_l
 
         rec_l = evaluate_rules_detection_and_recovery(
             model=model,
             discovery_windows=disc_wins[:24],
-            test_windows=test_wins[:24],
+            test_windows=all_eval_test_wins[:24],
             layer=l,
             neuron_indices=strat_neurons,
             device=device,
             dtype=dtype,
             patch_size=cfg.patch_size,
             seed=cfg.seed,
+            unit_groups=strat_groups,
         )
         recovery_out[f"L{l}"] = rec_l
+        unb_rec = rec_l["summary"].get("unbiased_rand_subset", rec_l["summary"])
         logger.info(
-            "  Layer %d: modes=%.2f vs rnd=%.2f | AUROC=%.3f vs rnd=%.3f | Recovery=%.3f vs rnd=%.3f",
+            "  Layer %d: modes=%.2f vs rnd=%.2f | unbiased AUROC=%.3f vs rnd=%.3f (MWU p=%.3f) | Recovery med=%.3f vs rnd=%.3f",
             l,
             sub_l["summary"]["native_modes_mean"]["mean"],
             sub_l["summary"]["random_modes_mean"]["mean"],
-            rec_l["summary"]["native_auroc_ci"]["mean"],
-            rec_l["summary"]["random_auroc_ci"]["mean"],
-            rec_l["summary"]["native_recovery_ci"]["mean"],
-            rec_l["summary"]["random_recovery_ci"]["mean"],
+            unb_rec["native_auroc_ci"]["mean"],
+            unb_rec["random_auroc_ci"]["mean"],
+            unb_rec["stat_auroc_native_gt_random"]["p_value"],
+            rec_l["summary"]["native_recovery_median_ci"]["median"],
+            rec_l["summary"]["random_recovery_median_ci"]["median"],
         )
-    _save_json(cfg.results_dir / f"run1_subcircuits_{variant}.json", {"variant": variant, "layers": subcircuit_out})
-    _save_json(cfg.results_dir / f"run1_eval_recovery_{variant}.json", {"variant": variant, "layers": recovery_out})
+    _save_json(
+        cfg.results_dir / f"run1_subcircuits_{variant}.json",
+        {"variant": variant, "split_provenance": provenance, "layers": subcircuit_out},
+    )
+    _save_json(
+        cfg.results_dir / f"run1_eval_recovery_{variant}.json",
+        {"variant": variant, "split_provenance": provenance, "layers": recovery_out},
+    )
 
     del model
     gc.collect()
@@ -563,6 +730,7 @@ def run1_main_interpretability(
         dtype_name=dtype_name,
         splits=splits,
         rollout_test_windows=rollout_test_windows,
+        ood_test_windows=ood_test_windows,
     )
     return {"steering": steering, **clean}
 
@@ -648,8 +816,9 @@ def run2_cross_scale_variant(
     variant: str,
     dtype_name: str,
     splits: Dict[str, List[TrajectoryWindow]],
+    ood_test_windows: Optional[Sequence[TrajectoryWindow]] = None,
 ) -> Dict[str, Any]:
-    """Run 2: Cross-scale replication (Sparsity, Census selectivity, and top Steering) for one GPhyT scale."""
+    """Run 2: Cross-scale replication (Sparsity, Census selectivity) for one GPhyT scale."""
     logger = setup_run_logger(f"run2_scale_{variant}", cfg.logs_dir)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     dtype = torch.bfloat16 if dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
@@ -657,11 +826,13 @@ def run2_cross_scale_variant(
     num_layers = len(model.attention_blocks)
     all_layers = list(range(num_layers))
     num_params = sum(p.numel() for p in model.parameters())
+    eval_test_wins = list(splits["test"]) + (list(ood_test_windows) if ood_test_windows else [])
+    provenance = _split_provenance(splits, ood_test_windows)
 
     sparsity = run_sparsity_and_privileged_basis_suite(
         model=model,
         discovery_windows=splits["discovery"][:24],
-        test_windows=splits["test"][:24],
+        test_windows=eval_test_wins,
         layers=all_layers,
         device=device,
         dtype=dtype,
@@ -684,6 +855,7 @@ def run2_cross_scale_variant(
     out = {
         "variant": variant,
         "dtype": dtype_name,
+        "split_provenance": provenance,
         "num_params": int(num_params),
         "num_layers": num_layers,
         "d_mlp": int(MODEL_VARIANTS[variant]["mlp_dim"]),
@@ -714,7 +886,9 @@ def run3_sae_and_probe_baselines(
     seeds: Sequence[int] = (0, 1, 2),
     k_values: Sequence[int] = (16, 32, 64),
     expansion: int = 4,
-    train_steps: int = 500,
+    train_steps: int = 1200,
+    max_train_tokens: int = 32768,
+    ood_test_windows: Optional[Sequence[TrajectoryWindow]] = None,
 ) -> Dict[str, Any]:
     """Run 3: Multi-seed BatchTopK SAE baselines, Goodfire near-copy/unique ablation, & Sparse Linear Probes."""
     logger = setup_run_logger(f"run3_sae_probes_{variant}", cfg.logs_dir)
@@ -724,17 +898,21 @@ def run3_sae_and_probe_baselines(
     model = load_gphyt_model(variant, cfg, device=device, dtype=dtype, load_weights=True)
     num_layers = len(model.attention_blocks)
     rep_layers = _select_representative_layers(num_layers)
+    eval_test_wins = list(splits["test"]) + (list(ood_test_windows) if ood_test_windows else [])
+    provenance = _split_provenance(splits, ood_test_windows)
 
     sae_results: Dict[str, Any] = {}
     probe_results: Dict[str, Any] = {}
 
     for l in rep_layers:
-        logger.info("Run 3 Layer %d: Harvesting Discovery/Val/Test activations...", l)
-        tr_acts, tr_obs = _collect_layer_activations_and_obs(model, splits["discovery"][:32], l, device, dtype, max_tokens=12288)
-        va_acts, _ = _collect_layer_activations_and_obs(model, splits["val"][:12], l, device, dtype, max_tokens=4096)
-        te_acts, te_obs = _collect_layer_activations_and_obs(model, splits["test"][:16], l, device, dtype, max_tokens=4096)
+        logger.info("Run 3 Layer %d: Harvesting Discovery (up to %d tokens) / Val / Held-Out Test activations...", l, max_train_tokens)
+        tr_acts, tr_obs = _collect_layer_activations_and_obs(
+            model, splits["discovery"], l, device, dtype, max_tokens=max_train_tokens
+        )
+        va_acts, _ = _collect_layer_activations_and_obs(model, splits["val"], l, device, dtype, max_tokens=8192)
+        te_acts, te_obs = _collect_layer_activations_and_obs(model, eval_test_wins, l, device, dtype, max_tokens=8192)
 
-        # Sparse linear probes (Walrus `arXiv:2606.11657` comparison) on this layer.
+        # Sparse linear probes (Gurnee et al., 2023; Hewitt & Liang, 2019) on this layer.
         probe_results[f"L{l}"] = run_sparse_linear_probes(
             tr_acts.numpy()[:4096],
             tr_obs[:4096],
@@ -743,10 +921,10 @@ def run3_sae_and_probe_baselines(
             alpha=0.05,
         )
 
-        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds).
+        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds, calibrated JumpReLU inference).
         seed_audits = []
         for s in seeds:
-            ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k32_s{s}.pt"
+            ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k32_s{s}_v2.pt"
             sae, tr_meta = train_batchtopk_sae(
                 train_acts=tr_acts,
                 val_acts=va_acts,
@@ -765,7 +943,7 @@ def run3_sae_and_probe_baselines(
                 model=model,
                 sae=sae,
                 layer=l,
-                test_windows=splits["test"][:20],
+                test_windows=eval_test_wins[:20],
                 device=device,
                 dtype=dtype,
             )
@@ -777,16 +955,21 @@ def run3_sae_and_probe_baselines(
                     layer=l,
                     disc_acts=tr_acts,
                     disc_obs=tr_obs,
-                    test_windows=splits["test"][:12],
+                    test_windows=eval_test_wins[:16],
                     device=device,
                     dtype=dtype,
+                    test_acts=te_acts,
+                    test_obs=te_obs,
+                    disc_windows_for_grad=splits["discovery"][:12],
                 )
             logger.info(
-                "  L%d seed=%d | val_fvu=%.4f dead=%.1f%% | near_copy(>0.8)=%.1f%% mass=%.1f%% | full=%.3fx keep_aligned=%.3fx keep_unique=%.3fx",
+                "  L%d seed=%d | n_tok=%d val_fvu=%.4f dead=%.1f%% L0=%.1f | near_copy(>0.8)=%.1f%% mass=%.1f%% | full=%.3fx keep_aligned=%.3fx keep_unique=%.3fx",
                 l,
                 s,
+                tr_acts.shape[0],
                 tr_meta["final"].get("val_fvu", 0.0),
                 100.0 * tr_meta["final"].get("dead_latent_frac", 0.0),
+                audit.get("eval_mean_l0", 0.0),
                 100.0 * audit["near_copy_atom_frac_gt_08"],
                 100.0 * audit["near_copy_activity_mass_frac_gt_08"],
                 audit["full_sae_ratio"],
@@ -802,7 +985,7 @@ def run3_sae_and_probe_baselines(
         k_sweep = []
         if l == rep_layers[len(rep_layers) // 2]:
             for kv in k_values:
-                ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k{kv}_sweep.pt"
+                ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k{kv}_sweep_v2.pt"
                 sae_k, meta_k = train_batchtopk_sae(
                     train_acts=tr_acts,
                     val_acts=va_acts,
@@ -821,7 +1004,7 @@ def run3_sae_and_probe_baselines(
                     model=model,
                     sae=sae_k,
                     layer=l,
-                    test_windows=splits["test"][:16],
+                    test_windows=eval_test_wins[:16],
                     device=device,
                     dtype=dtype,
                 )
@@ -832,7 +1015,20 @@ def run3_sae_and_probe_baselines(
 
         sae_results[f"L{l}"] = {"seed_runs": seed_audits, "k_sweep": k_sweep}
 
-    out = {"variant": variant, "dtype": dtype_name, "sae": sae_results, "sparse_probes": probe_results}
+    out = {
+        "variant": variant,
+        "dtype": dtype_name,
+        "split_provenance": provenance,
+        "train_config": {
+            "expansion": expansion,
+            "train_steps": train_steps,
+            "max_train_tokens": max_train_tokens,
+            "batch_size": 512,
+            "lr": 1e-3,
+        },
+        "sae": sae_results,
+        "sparse_probes": probe_results,
+    }
     _save_json(cfg.results_dir / f"run3_sae_probes_{variant}.json", out)
     del model
     gc.collect()
@@ -847,17 +1043,19 @@ def run4_ablations(
     dtype_name: str,
     splits: Dict[str, List[TrajectoryWindow]],
     top_steered: Sequence[Dict[str, Any]],
+    ood_test_windows: Optional[Sequence[TrajectoryWindow]] = None,
 ) -> Dict[str, Any]:
-    """Run 4: Controlled ablations (zero vs mean, GELU positive vs negative trough, clamp vs add, single vs circuit)."""
+    """Run 4: Controlled ablations (zero vs mean, GELU sign, matched add vs clamp, pair circuits, boundary-matched impulse)."""
     logger = setup_run_logger(f"run4_ablations_{variant}", cfg.logs_dir)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     dtype = torch.bfloat16 if dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
     model = load_gphyt_model(variant, cfg, device=device, dtype=dtype, load_weights=True)
     all_layers = list(range(len(model.attention_blocks)))
     disc_wins = splits["discovery"][:24]
-    test_wins = splits["test"][:24]
+    test_wins = list(splits["test"]) + (list(ood_test_windows) if ood_test_windows else [])
+    provenance = _split_provenance(splits, ood_test_windows)
 
-    # 1. Zero-ablation vs Mean-ablation at Top-10% & Top-20%.
+    # 1. Zero-ablation vs Mean-ablation at Top-5%, Top-10%, & Top-20%.
     zero_abl = run_sparsity_and_privileged_basis_suite(
         model, disc_wins, test_wins, all_layers, device, dtype,
         k_fractions=(0.05, 0.10, 0.20), orth_seeds=(101,), rollout_steps=1,
@@ -883,7 +1081,7 @@ def run4_ablations(
     res_no_neg = evaluate_model_on_windows(model, test_wins, device, dtype, _ablate_neg, rollout_steps=1)
     res_no_pos = evaluate_model_on_windows(model, test_wins, device, dtype, _ablate_pos, rollout_steps=1)
 
-    # 3. Steering Mode Ablation (clamp vs additive) on top 4 verified H6 neurons across depths.
+    # 3. Matched Steering Mode Ablation (additive vs clamp evaluated on the EXACT SAME test windows & M=15!).
     ranked_steered = sorted(
         top_steered,
         key=lambda r: (
@@ -893,7 +1091,6 @@ def run4_ablations(
         ),
         reverse=True,
     )
-    # Pick diverse top verified knobs (strict local + deep vorticity + L9 clock dial).
     picked: List[Dict[str, Any]] = []
     seen_obs = set()
     for e in ranked_steered:
@@ -903,11 +1100,34 @@ def run4_ablations(
         if len(picked) >= 4:
             break
 
+    id_only_test = [w for w in splits["test"] if w.dataset_name in ("rayleigh_benard", "shear_flow")]
+    mode_eval_wins = (id_only_test or splits["test"])[:12]
+    needed_layers_r4 = sorted({int(e["layer"]) for e in picked})
+    layer_means_r4 = _estimate_layer_neuron_means(model, disc_wins, needed_layers_r4, device, dtype)
+
     steering_mode_ablations = []
     for entry in picked:
+        res_add = validate_steered_neuron(
+            model=model,
+            test_windows=mode_eval_wins,
+            layer=entry["layer"],
+            neuron_idx=entry["neuron"],
+            neuron_std=entry["neuron_std"],
+            neuron_mean=entry["neuron_mean"],
+            target_observable=entry["target_observable"],
+            device=device,
+            dtype=dtype,
+            alphas=(-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0),
+            operating_alpha=2.0,
+            n_random_controls=15,
+            rollout_steps=6,
+            steering_mode="add",
+            seed=cfg.seed,
+            layer_neuron_means=layer_means_r4.get(int(entry["layer"])),
+        )
         res_clamp = validate_steered_neuron(
             model=model,
-            test_windows=test_wins[:12],
+            test_windows=mode_eval_wins,
             layer=entry["layer"],
             neuron_idx=entry["neuron"],
             neuron_std=entry["neuron_std"],
@@ -921,22 +1141,25 @@ def run4_ablations(
             rollout_steps=6,
             steering_mode="clamp",
             seed=cfg.seed,
+            layer_neuron_means=layer_means_r4.get(int(entry["layer"])),
         )
         steering_mode_ablations.append(
             {
                 "layer": entry["layer"],
                 "neuron": entry["neuron"],
                 "observable": entry["target_observable"],
-                "add_shift": entry["operating_target_shift"],
-                "add_mono_rho": entry["monotonicity_spearman_rho"],
-                "add_z_vs_rand": entry["vs_random_neurons"]["z_score"],
+                "n_matched_windows": len(mode_eval_wins),
+                "n_matched_controls": 15,
+                "add_shift": res_add["operating_target_shift"],
+                "add_mono_rho": res_add["monotonicity_spearman_rho"],
+                "add_z_vs_rand": res_add["vs_random_neurons"]["z_score"],
                 "clamp_shift": res_clamp["operating_target_shift"],
                 "clamp_mono_rho": res_clamp["monotonicity_spearman_rho"],
                 "clamp_z_vs_rand": res_clamp["vs_random_neurons"]["z_score"],
             }
         )
 
-    # 4. Single-Neuron vs. Multi-Neuron Coherent Pair Steering & Impulse vs. Sustained Rollout Steering.
+    # 4. Single-Neuron vs. Multi-Neuron Coherent Pair Steering & Boundary-Condition-Aware Impulse Rollouts.
     from gphyt_interp.observables import compute_global_observable_scalars
 
     pair_ablations = []
@@ -951,7 +1174,7 @@ def run4_ablations(
             sign_b = 1.0 if (a["operating_target_shift"] * b["operating_target_shift"] >= 0) else -1.0
             sh_a, sh_b, sh_ab = [], [], []
             with torch.inference_mode():
-                for w in test_wins[:12]:
+                for w in mode_eval_wins:
                     x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
                     y0 = model(x)
                     base_v = float(compute_global_observable_scalars(y0, last_input_frame=x[:, -1:])[obs_name].item())
@@ -978,28 +1201,69 @@ def run4_ablations(
                 }
             )
 
-    # Impulse (step 1 only) vs Sustained (all 10 steps) steering rollout on top verified knob.
-    impulse_vs_sustained = {}
+    # Impulse (step 1 only) vs Sustained (all 10 steps) steering rollout tested separately on:
+    #   (a) wall-bounded `rayleigh_benard` (where impermeable walls physically enforce mean u_y = 0 ->
+    #       retaining a uniform u_y shift measures autoregressive Galilean-shift persistence, NOT conservation!),
+    #   (b) doubly-periodic `shear_flow` (where net momentum IS physically conserved by periodic BCs!).
+    impulse_vs_sustained: Dict[str, Any] = {}
     if picked:
         top0 = picked[0]
-        x0 = test_wins[0].x.unsqueeze(0).to(device=device, dtype=dtype)
-        with torch.inference_mode():
-            for mode_lbl in ("base", "impulse_t1", "sustained_10"):
-                x_ar = x0.clone()
-                vals = []
-                for step_i in range(10):
-                    with temporary_hooks(model) as hm:
-                        if mode_lbl == "sustained_10" or (mode_lbl == "impulse_t1" and step_i == 0):
-                            hm.intervene_steer_neurons(top0["layer"], [top0["neuron"]], [2.0 * top0["neuron_std"]], mode="add")
-                        yn = model(x_ar)
-                    vals.append(float(compute_global_observable_scalars(yn, last_input_frame=x_ar[:, -1:])[top0["target_observable"]].item()))
-                    x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
-                impulse_vs_sustained[mode_lbl] = vals
-        impulse_vs_sustained["neuron"] = f"L{top0['layer']} N{top0['neuron']} ({top0['target_observable']})"
+        rb_win = next(
+            (w for w in test_wins if w.dataset_name == "rayleigh_benard" and w.time_idx > 0),
+            next((w for w in test_wins if w.dataset_name == "rayleigh_benard"), test_wins[0]),
+        )
+        sf_win = next(
+            (w for w in test_wins if w.dataset_name == "shear_flow" and w.time_idx > 0),
+            next((w for w in test_wins if w.dataset_name == "shear_flow"), None),
+        )
+
+        def _run_impulse_on_window(mdl: nn.Module, win_sel: TrajectoryWindow, bc_label: str) -> Dict[str, Any]:
+            x0_w = win_sel.x.unsqueeze(0).to(device=device, dtype=dtype)
+            rec: Dict[str, Any] = {
+                "dataset": win_sel.dataset_name,
+                "boundary_condition": bc_label,
+                "trajectory_id": int(win_sel.trajectory_id),
+                "time_idx": int(win_sel.time_idx),
+            }
+            with torch.inference_mode():
+                for mode_lbl in ("base", "impulse_t1", "sustained_10"):
+                    x_ar = x0_w.clone()
+                    vals = []
+                    for step_i in range(10):
+                        with temporary_hooks(mdl) as hm:
+                            if mode_lbl == "sustained_10" or (mode_lbl == "impulse_t1" and step_i == 0):
+                                hm.intervene_steer_neurons(top0["layer"], [top0["neuron"]], [2.0 * top0["neuron_std"]], mode="add")
+                            yn = mdl(x_ar)
+                        vals.append(
+                            float(compute_global_observable_scalars(yn, last_input_frame=x_ar[:, -1:])[top0["target_observable"]].item())
+                        )
+                        x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
+                    rec[mode_lbl] = vals
+            d1 = rec["impulse_t1"][0] - rec["base"][0]
+            d10 = rec["impulse_t1"][-1] - rec["base"][-1]
+            rec["impulse_retention_step10_over_step1"] = float(d10 / d1) if abs(d1) > 1e-12 else float("nan")
+            return rec
+
+        rb_res = _run_impulse_on_window(model, rb_win, "wall_bounded_impermeable_y")
+        by_regime: Dict[str, Any] = {"rayleigh_benard_wall_bc": rb_res}
+        if sf_win is not None:
+            by_regime["shear_flow_periodic_bc"] = _run_impulse_on_window(model, sf_win, "doubly_periodic")
+
+        impulse_vs_sustained = {
+            "neuron": f"L{top0['layer']} N{top0['neuron']} ({top0['target_observable']})",
+            "dataset": rb_res["dataset"],
+            "boundary_condition": rb_res["boundary_condition"],
+            "base": rb_res["base"],
+            "impulse_t1": rb_res["impulse_t1"],
+            "sustained_10": rb_res["sustained_10"],
+            "impulse_retention_step10_over_step1": rb_res["impulse_retention_step10_over_step1"],
+            "by_regime": by_regime,
+        }
 
     intact_m = max(intact["nmse_ci"]["mean"], 1e-12)
     out = {
         "variant": variant,
+        "split_provenance": provenance,
         "intact_nmse": intact["nmse_ci"],
         "zero_vs_mean_ablation": {"zero": zero_abl["topk_sweep"], "mean": mean_abl["topk_sweep"]},
         "gelu_sign_ablation": {
@@ -1015,6 +1279,131 @@ def run4_ablations(
     _save_json(cfg.results_dir / f"run4_ablations_{variant}.json", out)
     logger.info("Run 4 ablations complete -> saved run4_ablations_%s.json", variant)
 
+    del model
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return out
+
+
+def run4_recovery_finetune(
+    cfg: InterpConfig,
+    variant: str = "S",
+    dtype_name: str = "float32",
+    splits: Optional[Dict[str, List[TrajectoryWindow]]] = None,
+    rollout_test_windows: Optional[Sequence[TrajectoryWindow]] = None,
+    k_fraction: float = 0.10,
+    steps: int = 120,
+    lr: float = 5e-5,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """Run 4.2 (Reproducible): Sparse-regime Top-K recovery fine-tuning on Discovery trajectories.
+
+    Global context:
+        Tests whether brief fine-tuning under active Top-10% MLP mean-ablation
+        hooks (Goodfire §2 `Sparsified recovery`) closes the sparse 1-step and
+        10-step autoregressive rollout gap on held-out Test trajectories, and
+        saves the exact reproducible result to `results/run4_recovery_finetune_{variant}.json`.
+    """
+    from gphyt_interp.observables import compute_physics_losses
+    from gphyt_interp.sparsity import estimate_discovery_neuron_baselines
+
+    logger = setup_run_logger(f"run4_recovery_ft_{variant}", cfg.logs_dir)
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    dtype = torch.bfloat16 if dtype_name == "bfloat16" and device.type == "cuda" else torch.float32
+
+    if splits is None:
+        raise ValueError("`splits` must be supplied to run4_recovery_finetune")
+    disc_wins = splits["discovery"]
+    test_wins = splits["test"]
+    roll_wins = list(rollout_test_windows) if rollout_test_windows is not None else test_wins
+    provenance = _split_provenance(splits)
+
+    model = load_gphyt_model(variant, cfg, device=device, dtype=dtype, load_weights=True)
+    all_layers = list(range(len(model.attention_blocks)))
+    d_mlp = model.attention_blocks[0].mlp.mlp[0].out_features
+    k_keep = max(1, int(round(d_mlp * k_fraction)))
+
+    # 1. Estimate Discovery neuron means strictly on Discovery split (zero test leakage).
+    disc_stats = estimate_discovery_neuron_baselines(model, disc_wins[:24], all_layers, device, dtype)
+
+    def _top_k_setup(hm):
+        for l in all_layers:
+            hm.intervene_topk(l, k_keep, baseline=disc_stats[l]["mean"], complement=False, random_mask=False)
+
+    # 2. Pre-FT intact & Top-10% 1-step and 10-step rollout baselines on Held-Out Test.
+    intact_1 = evaluate_model_on_windows(model, test_wins, device, dtype, hook_setup_fn=None, rollout_steps=1)
+    pre_ft_1 = evaluate_model_on_windows(model, test_wins, device, dtype, hook_setup_fn=_top_k_setup, rollout_steps=1)
+    intact_10 = evaluate_model_on_windows(model, roll_wins, device, dtype, hook_setup_fn=None, rollout_steps=10)
+    pre_ft_10 = evaluate_model_on_windows(model, roll_wins, device, dtype, hook_setup_fn=_top_k_setup, rollout_steps=10)
+
+    # 3. Fine-tune under active differentiable Top-K mean-ablation hooks strictly on Discovery windows.
+    model.train()
+    for p in model.parameters():
+        p.requires_grad_(True)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    rng = np.random.default_rng(seed)
+    train_curve: List[Dict[str, float]] = []
+
+    with temporary_hooks(model) as hm:
+        _top_k_setup(hm)
+        for step in range(1, steps + 1):
+            w = disc_wins[int(rng.integers(0, len(disc_wins)))]
+            x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
+            y_tgt = w.y[:1].unsqueeze(0).to(device=device, dtype=torch.float32)
+            opt.zero_grad(set_to_none=True)
+            y_hat = model(x)
+            loss = compute_physics_losses(y_hat, y_tgt, active_channels=w.active_channels)["mse"].mean()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            if step == 1 or step % 30 == 0 or step == steps:
+                train_curve.append({"step": int(step), "mse": float(loss.item())})
+                logger.info("  R4.2 FT step %d/%d -> train_mse=%.6f", step, steps, float(loss.item()))
+
+    model.eval()
+    for p in model.parameters():
+        p.requires_grad_(False)
+
+    # 4. Post-FT sparse (1-step & 10-step) and dense (1-step) evaluation on Held-Out Test.
+    post_ft_1 = evaluate_model_on_windows(model, test_wins, device, dtype, hook_setup_fn=_top_k_setup, rollout_steps=1)
+    post_ft_10 = evaluate_model_on_windows(model, roll_wins, device, dtype, hook_setup_fn=_top_k_setup, rollout_steps=10)
+    post_ft_dense_1 = evaluate_model_on_windows(model, test_wins, device, dtype, hook_setup_fn=None, rollout_steps=1)
+
+    i1 = max(intact_1["nmse_ci"]["mean"], 1e-12)
+    i10 = max(intact_10["nmse_ci"]["mean"], 1e-12)
+    out = {
+        "variant": variant,
+        "dtype": dtype_name,
+        "split_provenance": provenance,
+        "k_fraction": float(k_fraction),
+        "steps": int(steps),
+        "lr": float(lr),
+        "seed": int(seed),
+        "intact_step1_nmse": intact_1["nmse_ci"],
+        "pre_ft_top10_step1_nmse": pre_ft_1["nmse_ci"],
+        "pre_ft_top10_step1_ratio": float(pre_ft_1["nmse_ci"]["mean"] / i1),
+        "post_ft_top10_step1_nmse": post_ft_1["nmse_ci"],
+        "post_ft_top10_step1_ratio": float(post_ft_1["nmse_ci"]["mean"] / i1),
+        "intact_rollout10_nmse": intact_10["nmse_ci"],
+        "pre_ft_top10_rollout10_nmse": pre_ft_10["nmse_ci"],
+        "pre_ft_top10_rollout10_ratio": float(pre_ft_10["nmse_ci"]["mean"] / i10),
+        "post_ft_top10_rollout10_nmse": post_ft_10["nmse_ci"],
+        "post_ft_top10_rollout10_ratio": float(post_ft_10["nmse_ci"]["mean"] / i10),
+        "post_ft_dense_step1_ratio": float(post_ft_dense_1["nmse_ci"]["mean"] / i1),
+        "train_curve": train_curve,
+    }
+    _save_json(cfg.results_dir / f"run4_recovery_finetune_{variant}.json", out)
+    logger.info(
+        "Run 4.2 recovery FT (%s) complete: 1-step %.3fx -> %.3fx | 10-step %.3fx -> %.3fx",
+        variant,
+        out["pre_ft_top10_step1_ratio"],
+        out["post_ft_top10_step1_ratio"],
+        out["pre_ft_top10_rollout10_ratio"],
+        out["post_ft_top10_rollout10_ratio"],
+    )
     del model
     gc.collect()
     if torch.cuda.is_available():

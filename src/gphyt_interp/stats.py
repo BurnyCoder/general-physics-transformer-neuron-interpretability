@@ -87,20 +87,110 @@ def paired_wilcoxon_and_effect(
     }
 
 
+def unpaired_mannwhitney_and_effect(
+    treatment: Sequence[float],
+    control: Sequence[float],
+    alternative: str = "two-sided",
+) -> Dict[str, float]:
+    """Unpaired Mann-Whitney U test, Cliff's delta (rank-biserial), and group medians/means.
+
+    Global context:
+        Used whenever comparing two independent sets of units (such as native
+        neurons vs. independently sampled Haar-random orthogonal directions in
+        `subcircuits.py` and `eval_descriptions.py`) where observations have no
+        natural 1-to-1 pairing and a paired Wilcoxon test is statistically invalid.
+        Cliff's delta equals `(2 * U1) / (n_x * n_y) - 1` in `[-1, +1]`.
+    """
+    x = np.asarray(treatment, dtype=np.float64)
+    y = np.asarray(control, dtype=np.float64)
+    nx, ny = len(x), len(y)
+    if nx == 0 or ny == 0:
+        return {
+            "statistic": 0.0,
+            "p_value": 1.0,
+            "cliffs_delta": 0.0,
+            "rank_biserial": 0.0,
+            "median_treatment": float("nan"),
+            "median_control": float("nan"),
+            "mean_treatment": float("nan"),
+            "mean_control": float("nan"),
+            "n_treatment": int(nx),
+            "n_control": int(ny),
+        }
+
+    # Exact method for small samples without ties is handled automatically by SciPy 'auto'.
+    res = stats.mannwhitneyu(x, y, alternative=alternative, method="auto")
+    u_stat = float(res.statistic)
+    # Rank-biserial / Cliff's delta: positive when treatment tends to exceed control.
+    cliffs_delta = float((2.0 * u_stat) / float(nx * ny) - 1.0)
+    return {
+        "statistic": u_stat,
+        "p_value": float(res.pvalue),
+        "cliffs_delta": cliffs_delta,
+        "rank_biserial": cliffs_delta,
+        "median_treatment": float(np.median(x)),
+        "median_control": float(np.median(y)),
+        "mean_treatment": float(np.mean(x)),
+        "mean_control": float(np.mean(y)),
+        "n_treatment": int(nx),
+        "n_control": int(ny),
+    }
+
+
+def bootstrap_median_ci(
+    a: Sequence[float],
+    n_resamples: int = 10_000,
+    ci: float = 0.95,
+    seed: int = 42,
+) -> Dict[str, float]:
+    """Compute percentile bootstrap CI for the sample median.
+
+    Local explanation:
+        Complements `paired_bootstrap_ci` (mean CI) for skewed distributions
+        such as causal ablation-damage recovery scores where preregistration H5
+        explicitly specifies the median rather than the mean.
+    """
+    vals = np.asarray(a, dtype=np.float64)
+    n = len(vals)
+    if n == 0:
+        return {"median": float("nan"), "ci_low": float("nan"), "ci_high": float("nan"), "n": 0}
+    if n == 1:
+        v = float(vals[0])
+        return {"median": v, "ci_low": v, "ci_high": v, "n": 1}
+
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(n_resamples, n))
+    boot_meds = np.median(vals[idx], axis=1)
+    alpha = (1.0 - ci) / 2.0
+    lo, hi = np.quantile(boot_meds, [alpha, 1.0 - alpha])
+    return {
+        "median": float(np.median(vals)),
+        "ci_low": float(lo),
+        "ci_high": float(hi),
+        "n": int(n),
+    }
+
+
 def permutation_test_against_controls(
     target_effect: float,
     control_effects: Sequence[float],
     two_sided: bool = True,
 ) -> Dict[str, float]:
-    """Exact Monte Carlo p-value, prediction-interval Student-t p-value, and z-score vs M controls.
+    """Exact Monte Carlo p-value, normality diagnostics, robust effect size, and parametric Student-t vs M controls.
 
     Local explanation:
-        Computes both (1) Phipson & Smyth (2010) non-parametric permutation
-        p-value `p = (1 + #{|ctrl| >= |target|}) / (M + 1)` and (2) parametric
-        prediction-interval Student-t p-value (`df = M - 1`,
-        `t = (target - c_mean) / (c_std * sqrt(1 + 1/M))`) so finite-M runs
-        (e.g., M=30 where non-parametric p >= 1/31) retain resolution in the
-        extreme tail while preserving exact distribution-free inference.
+        Computes:
+          1. Exact Phipson & Smyth (2010) non-parametric permutation p-value
+             `p = (1 + #{extreme}) / (M + 1)` (distribution-free, lower-bounded
+             by `1 / (M + 1)`).
+          2. Shapiro-Wilk normality p-value (`shapiro_p`) and unbiased Fisher
+             excess kurtosis (`control_excess_kurtosis`) on `control_effects`
+             so heavy-tailed control distributions are explicitly flagged before
+             interpreting the parametric Student-t prediction-interval p-value.
+          3. Robust magnitude metrics: ratio to max control magnitude
+             (`ratio_to_max_control`) and MAD-based robust z-score (`robust_z`).
+          4. Parametric prediction-interval Student-t p-value (`df = M - 1`,
+             valid only when `controls_normal` is True).
     """
     ctrl = np.asarray(control_effects, dtype=np.float64)
     m = len(ctrl)
@@ -109,18 +199,43 @@ def permutation_test_against_controls(
             "p_value": 1.0,
             "p_value_t": 1.0,
             "z_score": 0.0,
+            "robust_z": 0.0,
+            "ratio_to_max_control": 0.0,
             "control_mean": float("nan"),
             "control_std": float("nan"),
+            "control_median": float("nan"),
+            "control_p95": float("nan"),
+            "shapiro_p": float("nan"),
+            "control_excess_kurtosis": float("nan"),
+            "controls_normal": False,
             "m": 0,
         }
     c_mean = float(ctrl.mean())
     c_std = float(ctrl.std(ddof=1)) if m > 1 else 0.0
+    c_med = float(np.median(ctrl))
+    c_mad = float(np.median(np.abs(ctrl - c_med)))
+    c_max_abs = float(np.max(np.abs(ctrl)))
     if two_sided:
         n_extreme = int(np.sum(np.abs(ctrl) >= abs(target_effect)))
     else:
         n_extreme = int(np.sum(ctrl >= target_effect))
+    # Exact Phipson & Smyth (2010) permutation p-value (never reports p=0).
     p_val = float((n_extreme + 1) / (m + 1))
     z_score = float((target_effect - c_mean) / c_std) if c_std > 1e-12 else 0.0
+    robust_z = float((target_effect - c_med) / (1.4826 * c_mad)) if c_mad > 1e-12 else z_score
+    ratio_to_max = float(abs(target_effect) / max(c_max_abs, 1e-12))
+
+    # Normality diagnostic on control draws so heavy-tailed Student-t violations are never hidden.
+    if 3 <= m <= 5000 and c_std > 1e-12:
+        shapiro_p = float(stats.shapiro(ctrl).pvalue)
+    else:
+        shapiro_p = float("nan")
+    if m >= 4 and c_std > 1e-12:
+        ctrl_kurt = float(stats.kurtosis(ctrl, fisher=True, bias=False))
+    else:
+        ctrl_kurt = float("nan")
+    controls_normal = bool(np.isfinite(shapiro_p) and shapiro_p >= 0.05)
+
     if m > 1 and c_std > 1e-12:
         t_stat = (target_effect - c_mean) / (c_std * np.sqrt(1.0 + 1.0 / m))
         p_t = float(2.0 * stats.t.sf(abs(t_stat), df=m - 1)) if two_sided else float(stats.t.sf(t_stat, df=m - 1))
@@ -130,9 +245,15 @@ def permutation_test_against_controls(
         "p_value": p_val,
         "p_value_t": p_t,
         "z_score": z_score,
+        "robust_z": robust_z,
+        "ratio_to_max_control": ratio_to_max,
         "control_mean": c_mean,
         "control_std": c_std,
+        "control_median": c_med,
         "control_p95": float(np.quantile(np.abs(ctrl), 0.95)),
+        "shapiro_p": shapiro_p,
+        "control_excess_kurtosis": ctrl_kurt,
+        "controls_normal": controls_normal,
         "m": int(m),
     }
 

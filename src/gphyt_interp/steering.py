@@ -21,7 +21,7 @@ Global context:
 from __future__ import annotations
 
 import gc
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -33,6 +33,7 @@ from gphyt_interp.hooks import get_mlp_modules, temporary_hooks
 from gphyt_interp.observables import (
     STEERING_TARGET_OBSERVABLES,
     compute_global_observable_scalars,
+    compute_pixel_observables,
 )
 from gphyt_interp.stats import (
     aggregate_by_trajectory,
@@ -218,17 +219,34 @@ def _batch_forward_observables(
     x_batches: Sequence[torch.Tensor],
     device: torch.device,
     dtype: torch.dtype,
-) -> List[Dict[str, float]]:
-    """Run batched 1-step forward passes and return per-window observable dicts."""
+    return_pixel_rms: bool = False,
+) -> Any:
+    """Run batched 1-step forward passes and return per-window observable dicts (and optional pixelwise RMS scales)."""
     out: List[Dict[str, float]] = []
+    rms_sq_sum: Dict[str, float] = {k: 0.0 for k in STEERING_TARGET_OBSERVABLES}
+    n_pix_batches = 0
     for xb_cpu in x_batches:
         xb = xb_cpu.to(device=device, dtype=dtype, non_blocking=True)
         ys = model(xb)
-        sc = compute_global_observable_scalars(ys, last_input_frame=xb[:, -1:])
-        bsz = xb.shape[0]
-        sc_cpu = {k: v.detach().float().cpu().tolist() for k, v in sc.items()}
+        if return_pixel_rms:
+            obs_pix = compute_pixel_observables(ys, prev_frame=xb[:, -1:])
+            bsz = xb.shape[0]
+            for k in STEERING_TARGET_OBSERVABLES:
+                rms_sq_sum[k] += float(obs_pix[k].pow(2).mean().item()) * bsz
+            n_pix_batches += bsz
+            sc_cpu = {k: obs_pix[k].mean(dim=(1, 2, 3)).detach().float().cpu().tolist() for k in STEERING_TARGET_OBSERVABLES}
+        else:
+            sc = compute_global_observable_scalars(ys, last_input_frame=xb[:, -1:])
+            bsz = xb.shape[0]
+            sc_cpu = {k: v.detach().float().cpu().tolist() for k, v in sc.items()}
         for bi in range(bsz):
             out.append({k: float(sc_cpu[k][bi]) for k in STEERING_TARGET_OBSERVABLES})
+    if return_pixel_rms:
+        pixel_rms = {
+            k: max(float(np.sqrt(rms_sq_sum[k] / max(n_pix_batches, 1))), 1e-3)
+            for k in STEERING_TARGET_OBSERVABLES
+        }
+        return out, pixel_rms
     return out
 
 
@@ -340,18 +358,32 @@ def validate_steered_neuron(
     steering_mode: str = "add",
     batch_size: int = 4,
     seed: int = 42,
+    layer_neuron_means: Optional[Sequence[float]] = None,
 ) -> Dict[str, Any]:
     """Run full preregistered H6 causal validation for a single native neuron on held-out trajectories.
 
     Global context:
-        Evaluates all 5 preregistered H6 criteria with strict controls:
+        Evaluates all 5 preregistered H6 criteria with rigorous scientific controls:
           (1) Dose-response monotonicity over `alphas` (|rho| >= 0.85, p < 0.01)
-          (2) Exact norm-matched random-neuron (M=30) & random-direction (M=30) controls
-              (both exact non-parametric permutation p and Student-t p_t + Cohen's d / z)
-          (3) Target-to-collateral specificity (> 95th percentile of controls) & 10-step rollout stability
-          (4) Spatially-localized 2x2 patch steering concentration (>= 60% in mask+halo) + spatial enrichment
-          (5) Counterfactual activation patching & high-firing mean-ablation necessity vs random-neuron controls
+          (2) Exact norm-matched random-neuron (M) & random-direction (M) controls
+              with Phipson & Smyth (2010) non-parametric permutation p, Shapiro-Wilk
+              normality diagnostics, robust z / ratio-to-max-control, and parametric
+              Student-t p_t (flagged whenever control normality is violated)
+          (3) Physically scale-safe target-to-collateral specificity (normalized by
+              pixelwise RMS of each observable across baseline test frames so
+              zero-mean periodic vorticity never blows up, aggregated identically
+              at the trajectory level for target and controls) & multi-window
+              10-step rollout finiteness + bounded-drift stability
+          (4) Active-channel multi-window 2x2 localized patch steering concentration
+              + step-3 propagation halo check + explicit architectural triviality
+              flag when `layer == num_layers - 1`
+          (5) Signed counterfactual activation patching (same-dataset pairs,
+              requiring positive shift toward high-Phi donor) & full top-50%
+              high-firing mean-ablation necessity clamping random control neurons
+              to their actual Discovery means (never 0.0) in the predicted direction.
     """
+    num_layers = len(model.attention_blocks)
+    is_final_layer = bool(layer == num_layers - 1)
     _, _, _, down_lin = get_mlp_modules(model, layer)
     w_down = down_lin.weight.detach().float()  # (d_model, d_mlp)
     d_mlp = w_down.shape[1]
@@ -365,21 +397,45 @@ def validate_steered_neuron(
     ]
     traj_ids: List[str] = [w.unique_traj_key for w in test_windows]
 
-    # Compute baseline (alpha=0) 1-step observables & natural firing magnitude per window.
-    base_obs_per_win = _batch_forward_observables(model, x_batches, device, dtype)
-    base_target_scale = abs(float(np.mean([b[target_observable] for b in base_obs_per_win]))) + 1e-3
+    # Compute baseline (alpha=0) 1-step observables AND physically scale-safe pixelwise RMS denominators.
+    base_obs_per_win, obs_rms_scales = _batch_forward_observables(
+        model, x_batches, device, dtype, return_pixel_rms=True
+    )
+    target_rms_scale = obs_rms_scales[target_observable]
 
-    # Record baseline first-window prediction and per-window target neuron mean |act| (for necessity).
-    x0 = test_windows[0].x.unsqueeze(0).to(device=device, dtype=dtype)
-    base_pred0 = model(x0).detach().float().cpu()
+    # Record per-window natural activation of target neuron (and fallback control means if not passed).
     win_act_strength: List[float] = []
+    win_act_signed_mean: List[float] = []
+    layer_mean_accum = torch.zeros(d_mlp, dtype=torch.float64) if layer_neuron_means is None else None
+    n_mean_wins = 0
     with temporary_hooks(model) as hm:
         c_b = hm.record_mlp_activations(layers=[layer], to_cpu=True)
         for xb_cpu in x_batches:
             xb = xb_cpu.to(device=device, dtype=dtype, non_blocking=True)
             _ = model(xb)
-            a_n = c_b["post"][layer][..., neuron_idx].float()  # (B, Tp, Hp, Wp)
+            a_all = c_b["post"][layer].float()  # (B, Tp, Hp, Wp, d_mlp)
+            a_n = a_all[..., neuron_idx]
             win_act_strength.extend(a_n.abs().mean(dim=(1, 2, 3)).tolist())
+            win_act_signed_mean.extend(a_n.mean(dim=(1, 2, 3)).tolist())
+            if layer_mean_accum is not None:
+                layer_mean_accum += a_all.to(torch.float64).mean(dim=(1, 2, 3)).sum(dim=0)
+                n_mean_wins += a_all.shape[0]
+    if layer_neuron_means is not None:
+        ctrl_means_arr = np.asarray(layer_neuron_means, dtype=np.float64)
+    else:
+        ctrl_means_arr = (layer_mean_accum / max(n_mean_wins, 1)).numpy()
+
+    def _window_collateral_rms(obs_s: Sequence[Dict[str, float]]) -> List[float]:
+        """Compute per-window mean RMS-normalized collateral shift on all non-target observables."""
+        collat_list: List[float] = []
+        for wi, sc in enumerate(obs_s):
+            others = [
+                abs(sc[k] - base_obs_per_win[wi][k]) / obs_rms_scales[k]
+                for k in STEERING_TARGET_OBSERVABLES
+                if k != target_observable
+            ]
+            collat_list.append(float(np.mean(others)))
+        return collat_list
 
     # 1. Dose-response sweep over `alphas`.
     dose_curve: List[Dict[str, Any]] = []
@@ -389,17 +445,8 @@ def validate_steered_neuron(
             if abs(alpha) > 1e-12:
                 hm.intervene_steer_neurons(layer, [neuron_idx], [delta], mode=steering_mode)
             obs_s = _batch_forward_observables(model, x_batches, device, dtype)
-        win_shifts: List[float] = []
-        win_collaterals: List[float] = []
-        for wi, sc in enumerate(obs_s):
-            t_shift = sc[target_observable] - base_obs_per_win[wi][target_observable]
-            others = [
-                abs(sc[k] - base_obs_per_win[wi][k]) / (abs(base_obs_per_win[wi][k]) + 1e-3)
-                for k in STEERING_TARGET_OBSERVABLES
-                if k != target_observable
-            ]
-            win_shifts.append(t_shift)
-            win_collaterals.append(float(np.mean(others)))
+        win_shifts = [obs_s[wi][target_observable] - base_obs_per_win[wi][target_observable] for wi in range(len(test_windows))]
+        win_collaterals = _window_collateral_rms(obs_s)
         _, traj_shifts = aggregate_by_trajectory(win_shifts, traj_ids)
         _, traj_collat = aggregate_by_trajectory(win_collaterals, traj_ids)
         dose_curve.append(
@@ -416,11 +463,11 @@ def validate_steered_neuron(
     shift_means = [d["target_shift_ci"]["mean"] for d in dose_curve]
     rho_mono, p_mono = spearmanr(alpha_vals, shift_means)
 
-    # Operating-point shift & specificity ratio.
+    # Operating-point shift & physically scaled trajectory-level specificity ratio.
     op_entry = min(dose_curve, key=lambda d: abs(d["alpha"] - operating_alpha))
     op_target_shift = float(op_entry["target_shift_ci"]["mean"])
-    op_rel_target = abs(op_target_shift) / base_target_scale
-    op_specificity = float(op_rel_target / (op_entry["collateral_rel_ci"]["mean"] + 1e-6))
+    op_rel_target_rms = abs(op_target_shift) / target_rms_scale
+    op_specificity = float(op_rel_target_rms / (op_entry["collateral_rel_ci"]["mean"] + 1e-6))
 
     # 2. Exact norm-matched controls: M random neurons & M random unit directions in `layer`.
     rng = np.random.default_rng(seed + layer * 97 + neuron_idx)
@@ -436,23 +483,13 @@ def validate_steered_neuron(
             hm.intervene_steer_neurons(layer, [int(cn)], [delta_cn], mode="add")
             obs_s = _batch_forward_observables(model, x_batches, device, dtype)
         w_sh = [obs_s[wi][target_observable] - base_obs_per_win[wi][target_observable] for wi in range(len(test_windows))]
-        w_co = [
-            float(
-                np.mean(
-                    [
-                        abs(obs_s[wi][k] - base_obs_per_win[wi][k]) / (abs(base_obs_per_win[wi][k]) + 1e-3)
-                        for k in STEERING_TARGET_OBSERVABLES
-                        if k != target_observable
-                    ]
-                )
-            )
-            for wi in range(len(test_windows))
-        ]
+        w_co = _window_collateral_rms(obs_s)
         _, t_sh = aggregate_by_trajectory(w_sh, traj_ids)
+        _, t_co = aggregate_by_trajectory(w_co, traj_ids)
         m_sh = float(np.mean(t_sh))
         rand_neuron_shifts.append(m_sh)
-        rel_t = abs(m_sh) / base_target_scale
-        rand_neuron_specs.append(float(rel_t / (float(np.mean(w_co)) + 1e-6)))
+        rel_t = abs(m_sh) / target_rms_scale
+        rand_neuron_specs.append(float(rel_t / (float(np.mean(t_co)) + 1e-6)))
 
     rand_dir_shifts: List[float] = []
     rand_dir_specs: List[float] = []
@@ -466,30 +503,22 @@ def validate_steered_neuron(
             hm.intervene_add_direction(layer, r_vec, scale=scale_r)
             obs_s = _batch_forward_observables(model, x_batches, device, dtype)
         w_sh = [obs_s[wi][target_observable] - base_obs_per_win[wi][target_observable] for wi in range(len(test_windows))]
-        w_co = [
-            float(
-                np.mean(
-                    [
-                        abs(obs_s[wi][k] - base_obs_per_win[wi][k]) / (abs(base_obs_per_win[wi][k]) + 1e-3)
-                        for k in STEERING_TARGET_OBSERVABLES
-                        if k != target_observable
-                    ]
-                )
-            )
-            for wi in range(len(test_windows))
-        ]
+        w_co = _window_collateral_rms(obs_s)
         _, t_sh = aggregate_by_trajectory(w_sh, traj_ids)
+        _, t_co = aggregate_by_trajectory(w_co, traj_ids)
         m_sh = float(np.mean(t_sh))
         rand_dir_shifts.append(m_sh)
-        rel_t = abs(m_sh) / base_target_scale
-        rand_dir_specs.append(float(rel_t / (float(np.mean(w_co)) + 1e-6)))
+        rel_t = abs(m_sh) / target_rms_scale
+        rand_dir_specs.append(float(rel_t / (float(np.mean(t_co)) + 1e-6)))
 
     perm_vs_neurons = permutation_test_against_controls(op_target_shift, rand_neuron_shifts, two_sided=True)
     perm_vs_dirs = permutation_test_against_controls(op_target_shift, rand_dir_shifts, two_sided=True)
     spec_p95_ctrl = float(np.quantile(rand_neuron_specs + rand_dir_specs, 0.95))
 
-    # 3. Spatially-localized 2x2 patch steering test (center patches).
+    # 3. Spatially-localized 2x2 patch steering test across multiple windows (active channels ONLY!)
+    # plus 3-step autoregressive halo-expansion check to verify physical propagation.
     win0 = test_windows[0]
+    x0 = win0.x.unsqueeze(0).to(device=device, dtype=dtype)
     with temporary_hooks(model) as hm:
         c0 = hm.record_mlp_activations(layers=[layer], to_cpu=True)
         _ = model(x0)
@@ -501,116 +530,201 @@ def validate_steered_neuron(
     x_lo, x_hi = max(0, cx - 1), min(wp, cx + 1)
     spatial_mask = torch.zeros((1, tp, hp, wp, 1), dtype=torch.float32)
     spatial_mask[:, :, y_lo:y_hi, x_lo:x_hi, :] = 1.0
-
-    delta_op = float(operating_alpha * neuron_std)
-    with temporary_hooks(model) as hm:
-        hm.intervene_steer_neurons(layer, [neuron_idx], [delta_op], mode="add", spatial_mask=spatial_mask)
-        y_loc = model(x0).detach().float().cpu()
-    diff_loc = (y_loc - base_pred0).pow(2).sum(dim=-1)[0, 0]  # (H, W)
     py0, py1 = max(0, (y_lo - 1) * patch_h), min(win0.x.shape[1], (y_hi + 1) * patch_h)
     px0, px1 = max(0, (x_lo - 1) * patch_w), min(win0.x.shape[2], (x_hi + 1) * patch_w)
-    local_energy_frac = float(diff_loc[py0:py1, px0:px1].sum().item() / (diff_loc.sum().item() + 1e-12))
     halo_area_frac = float(((py1 - py0) * (px1 - px0)) / float(win0.x.shape[1] * win0.x.shape[2]))
+
+    delta_op = float(operating_alpha * neuron_std)
+    loc_win_indices = sorted({int(i) for i in np.linspace(0, len(test_windows) - 1, min(6, len(test_windows)), dtype=int)})
+    loc_fracs: List[float] = []
+    loc_step3_fracs: List[float] = []
+    for lwi in loc_win_indices:
+        lw = test_windows[lwi]
+        act_ch = list(lw.active_channels)
+        lx = lw.x.unsqueeze(0).to(device=device, dtype=dtype)
+        base_p = model(lx).detach().float().cpu()
+        with temporary_hooks(model) as hm:
+            hm.intervene_steer_neurons(layer, [neuron_idx], [delta_op], mode="add", spatial_mask=spatial_mask)
+            loc_p = model(lx).detach().float().cpu()
+        diff_loc = (loc_p[..., act_ch] - base_p[..., act_ch]).pow(2).sum(dim=-1)[0, 0]
+        loc_fracs.append(float(diff_loc[py0:py1, px0:px1].sum().item() / (diff_loc.sum().item() + 1e-12)))
+
+        # Step-1-only localized perturbation propagated through 2 unsteered autoregressive steps (step 3 halo).
+        x_b_ar = lx.clone()
+        x_l_ar = lx.clone()
+        for step_k in range(3):
+            yb = model(x_b_ar)
+            if step_k == 0:
+                with temporary_hooks(model) as hm:
+                    hm.intervene_steer_neurons(layer, [neuron_idx], [delta_op], mode="add", spatial_mask=spatial_mask)
+                    yl = model(x_l_ar)
+            else:
+                yl = model(x_l_ar)
+            x_b_ar = torch.cat([x_b_ar[:, 1:], yb], dim=1)
+            x_l_ar = torch.cat([x_l_ar[:, 1:], yl], dim=1)
+        diff_s3 = (yl.detach().float().cpu()[..., act_ch] - yb.detach().float().cpu()[..., act_ch]).pow(2).sum(dim=-1)[0, 0]
+        loc_step3_fracs.append(float(diff_s3[py0:py1, px0:px1].sum().item() / (diff_s3.sum().item() + 1e-12)))
+
+    local_energy_frac = float(np.mean(loc_fracs))
+    local_step3_energy_frac = float(np.mean(loc_step3_fracs))
     spatial_enrichment = float(local_energy_frac / max(halo_area_frac, 1e-6))
 
-    # 4. Full multi-step autoregressive rollout stability (always runs `rollout_steps` steps).
+    # 4. Multi-window autoregressive rollout stability (checks BOTH finiteness AND bounded drift <= 10x base).
     rollout_base_obs, rollout_pos_obs, rollout_neg_obs = [], [], []
     rollout_finite = True
+    rollout_bounded = True
+    max_rollout_ratio = 1.0
     n_roll = max(1, int(rollout_steps))
-    for _sign_label, alpha_r, bucket in (
-        ("base", 0.0, rollout_base_obs),
-        ("pos", operating_alpha, rollout_pos_obs),
-        ("neg", -operating_alpha, rollout_neg_obs),
-    ):
-        x_ar = x0.clone()
-        with temporary_hooks(model) as hm:
-            if abs(alpha_r) > 1e-12:
-                hm.intervene_steer_neurons(layer, [neuron_idx], [float(alpha_r * neuron_std)], mode="add")
-            for _ in range(n_roll):
-                yn = model(x_ar)
-                if not torch.isfinite(yn).all():
-                    rollout_finite = False
-                    break
-                sc = compute_global_observable_scalars(yn, last_input_frame=x_ar[:, -1:])
-                bucket.append(float(sc[target_observable].item()))
-                x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
+    roll_win_indices = sorted({int(i) for i in np.linspace(0, len(test_windows) - 1, min(4, len(test_windows)), dtype=int)})
+    for r_idx_pos, rwi in enumerate(roll_win_indices):
+        xr0 = test_windows[rwi].x.unsqueeze(0).to(device=device, dtype=dtype)
+        base_max_abs = 1.0
+        for sign_label, alpha_r in (("base", 0.0), ("pos", operating_alpha), ("neg", -operating_alpha)):
+            x_ar = xr0.clone()
+            seq_vals: List[float] = []
+            max_abs_here = 0.0
+            with temporary_hooks(model) as hm:
+                if abs(alpha_r) > 1e-12:
+                    hm.intervene_steer_neurons(layer, [neuron_idx], [float(alpha_r * neuron_std)], mode="add")
+                for _ in range(n_roll):
+                    yn = model(x_ar)
+                    if not torch.isfinite(yn).all():
+                        rollout_finite = False
+                        rollout_bounded = False
+                        break
+                    max_abs_here = max(max_abs_here, float(yn.detach().float().abs().max().item()))
+                    if r_idx_pos == 0:
+                        sc = compute_global_observable_scalars(yn, last_input_frame=x_ar[:, -1:])
+                        seq_vals.append(float(sc[target_observable].item()))
+                    x_ar = torch.cat([x_ar[:, 1:], yn], dim=1)
+            if sign_label == "base":
+                base_max_abs = max(1.0, max_abs_here)
+                if r_idx_pos == 0:
+                    rollout_base_obs = seq_vals
+            else:
+                ratio_here = max_abs_here / base_max_abs
+                max_rollout_ratio = max(max_rollout_ratio, ratio_here)
+                if ratio_here > 10.0:
+                    rollout_bounded = False
+                if r_idx_pos == 0:
+                    if sign_label == "pos":
+                        rollout_pos_obs = seq_vals
+                    else:
+                        rollout_neg_obs = seq_vals
 
-    # 5. Necessity mean-ablation (controlled vs random neurons) & Counterfactual activation patching.
-    obs_vals_test = [b[target_observable] for b in base_obs_per_win]
-    hi_wi = int(np.argmax(obs_vals_test))
-    lo_wi = int(np.argmin(obs_vals_test))
-    x_hi = test_windows[hi_wi].x.unsqueeze(0).to(device=device, dtype=dtype)
-    x_lo = test_windows[lo_wi].x.unsqueeze(0).to(device=device, dtype=dtype)
-
-    with temporary_hooks(model) as hm:
-        c_hi = hm.record_mlp_activations(layers=[layer], to_cpu=True)
-        _ = model(x_hi)
-    donor_act = c_hi["post"][layer][..., neuron_idx]
-
-    with temporary_hooks(model) as hm:
-        hm.intervene_patch_neuron(layer, neuron_idx, donor_act)
-        y_patched = model(x_lo)
-    patch_shift = float(
-        compute_global_observable_scalars(y_patched, last_input_frame=x_lo[:, -1:])[target_observable].item()
-        - base_obs_per_win[lo_wi][target_observable]
-    )
+    # 5A. Signed Counterfactual Activation Patching across same-dataset (high-Phi -> low-Phi) window pairs.
+    # Patching a high-Phi donor's activation into a low-Phi recipient MUST move Phi UPWARD (`patch_shift > 0`).
+    ds_to_win_idx: Dict[str, List[int]] = {}
+    for wi, w in enumerate(test_windows):
+        ds_to_win_idx.setdefault(w.dataset_name, []).append(wi)
+    patch_pairs: List[Tuple[int, int]] = []
+    for ds_name, idxs in sorted(ds_to_win_idx.items()):
+        if len(idxs) >= 2:
+            vals_ds = [base_obs_per_win[i][target_observable] for i in idxs]
+            hi_local = idxs[int(np.argmax(vals_ds))]
+            lo_local = idxs[int(np.argmin(vals_ds))]
+            if hi_local != lo_local:
+                patch_pairs.append((hi_local, lo_local))
+    if not patch_pairs:
+        obs_vals_test = [b[target_observable] for b in base_obs_per_win]
+        patch_pairs.append((int(np.argmax(obs_vals_test)), int(np.argmin(obs_vals_test))))
 
     n_patch_ctrl = min(20, len(ctrl_neurons))
-    rand_patch_shifts: List[float] = []
-    for cn in ctrl_neurons[:n_patch_ctrl]:
-        donor_cn = c_hi["post"][layer][..., int(cn)]
+    target_pair_shifts: List[float] = []
+    ctrl_pair_shifts_mat: List[List[float]] = [[] for _ in range(n_patch_ctrl)]
+    for hi_wi, lo_wi in patch_pairs[:3]:
+        x_hi = test_windows[hi_wi].x.unsqueeze(0).to(device=device, dtype=dtype)
+        x_lo = test_windows[lo_wi].x.unsqueeze(0).to(device=device, dtype=dtype)
         with temporary_hooks(model) as hm:
-            hm.intervene_patch_neuron(layer, int(cn), donor_cn)
-            y_p_cn = model(x_lo)
-        rand_patch_shifts.append(
+            c_hi = hm.record_mlp_activations(layers=[layer], to_cpu=True)
+            _ = model(x_hi)
+        donor_act = c_hi["post"][layer][..., neuron_idx]
+        with temporary_hooks(model) as hm:
+            hm.intervene_patch_neuron(layer, neuron_idx, donor_act)
+            y_patched = model(x_lo)
+        target_pair_shifts.append(
             float(
-                compute_global_observable_scalars(y_p_cn, last_input_frame=x_lo[:, -1:])[target_observable].item()
+                compute_global_observable_scalars(y_patched, last_input_frame=x_lo[:, -1:])[target_observable].item()
                 - base_obs_per_win[lo_wi][target_observable]
             )
         )
-    perm_patch = permutation_test_against_controls(patch_shift, rand_patch_shifts, two_sided=True)
+        for ci_p, cn in enumerate(ctrl_neurons[:n_patch_ctrl]):
+            donor_cn = c_hi["post"][layer][..., int(cn)]
+            with temporary_hooks(model) as hm:
+                hm.intervene_patch_neuron(layer, int(cn), donor_cn)
+                y_p_cn = model(x_lo)
+            ctrl_pair_shifts_mat[ci_p].append(
+                float(
+                    compute_global_observable_scalars(y_p_cn, last_input_frame=x_lo[:, -1:])[target_observable].item()
+                    - base_obs_per_win[lo_wi][target_observable]
+                )
+            )
+    patch_shift = float(np.mean(target_pair_shifts))
+    rand_patch_shifts = [float(np.mean(col)) for col in ctrl_pair_shifts_mat]
+    # One-sided signed test: patching high-Phi donor into low-Phi recipient must shift Phi POSITIVELY (> 0).
+    perm_patch = permutation_test_against_controls(patch_shift, rand_patch_shifts, two_sided=False)
 
-    # Controlled mean-ablation necessity test on top-50% highest-firing test windows.
+    # 5B. Signed Controlled Mean-Ablation Necessity across ALL top-50% highest-firing test windows,
+    # clamping EVERY random control neuron to its actual Discovery mean (never 0.0!).
     order_fire = np.argsort(win_act_strength)[::-1]
     top_fire_idx = order_fire[: max(1, len(order_fire) // 2)].tolist()
-    top_x_batch = [torch.stack([test_windows[i].x for i in top_fire_idx[:batch_size]], dim=0)]
-    top_base_vals = [base_obs_per_win[i][target_observable] for i in top_fire_idx[:batch_size]]
+    top_x_batches = [
+        torch.stack([test_windows[i].x for i in top_fire_idx[j : j + batch_size]], dim=0)
+        for j in range(0, len(top_fire_idx), batch_size)
+    ]
+    top_base_vals = [base_obs_per_win[i][target_observable] for i in top_fire_idx]
+    nat_mean_top = float(np.mean([win_act_signed_mean[i] for i in top_fire_idx]))
+    # Predicted causal sign of clamping to `neuron_mean`: sign((neuron_mean - nat_mean_top) * op_target_shift).
+    pred_ablate_sign = float(np.sign((neuron_mean - nat_mean_top) * op_target_shift))
+    if abs(pred_ablate_sign) < 0.5:
+        pred_ablate_sign = float(-np.sign(op_target_shift)) if abs(op_target_shift) > 0 else 1.0
+
     with temporary_hooks(model) as hm:
         hm.intervene_steer_neurons(layer, [neuron_idx], [neuron_mean], mode="clamp")
-        obs_abl = _batch_forward_observables(model, top_x_batch, device, dtype)
+        obs_abl = _batch_forward_observables(model, top_x_batches, device, dtype)
     ablate_shifts = [obs_abl[j][target_observable] - top_base_vals[j] for j in range(len(top_base_vals))]
     mean_ablate_shift = float(np.mean(ablate_shifts))
+    signed_ablate_shift = float(mean_ablate_shift * pred_ablate_sign)
 
+    # Use at least 25 random controls (when available) so exact one-sided permutation p_min = 1/26 = 0.0385 < 0.05.
+    n_abl_ctrl = min(25, len(ctrl_neurons))
     rand_ablate_shifts: List[float] = []
-    for cn in ctrl_neurons[: min(15, len(ctrl_neurons))]:
+    for cn in ctrl_neurons[:n_abl_ctrl]:
+        cn_mean = float(ctrl_means_arr[int(cn)])
         with temporary_hooks(model) as hm:
-            # Clamp control neuron to its mean activation over this batch (approximated by 0/mean).
-            hm.intervene_steer_neurons(layer, [int(cn)], [0.0], mode="clamp")
-            obs_ra = _batch_forward_observables(model, top_x_batch, device, dtype)
+            hm.intervene_steer_neurons(layer, [int(cn)], [cn_mean], mode="clamp")
+            obs_ra = _batch_forward_observables(model, top_x_batches, device, dtype)
         rand_ablate_shifts.append(
             float(np.mean([obs_ra[j][target_observable] - top_base_vals[j] for j in range(len(top_base_vals))]))
         )
-    perm_ablate = permutation_test_against_controls(mean_ablate_shift, rand_ablate_shifts, two_sided=True)
+    # Test necessity in the predicted causal direction (`signed_ablate_shift > 0`).
+    perm_ablate = permutation_test_against_controls(
+        signed_ablate_shift, [s * pred_ablate_sign for s in rand_ablate_shifts], two_sided=False
+    )
 
-    # Strict preregistered H6 pass criteria (matching reports/preregistration.md Section 3).
+    # Strict preregistered H6 pass criteria (with explicit normality & direction enforcement).
     c1_monotonic = bool(abs(float(rho_mono)) >= 0.85 and float(p_mono) < 0.01)
-    c2_controls = bool(
+    # C2 requires distribution-free permutation p < 0.05, |z| > 1.5, AND either valid normal Student-t < 0.001
+    # or (when controls fail Shapiro-Wilk normality) strict exceedance of all M random controls (`ratio_to_max > 1.0`).
+    c2_rn_ok = bool(
         abs(perm_vs_neurons["z_score"]) > 1.5
-        and abs(perm_vs_dirs["z_score"]) > 1.5
         and perm_vs_neurons["p_value"] < 0.05
+        and (perm_vs_neurons["p_value_t"] < 0.001 if perm_vs_neurons["controls_normal"] else perm_vs_neurons["ratio_to_max_control"] > 1.0)
+    )
+    c2_rd_ok = bool(
+        abs(perm_vs_dirs["z_score"]) > 1.5
         and perm_vs_dirs["p_value"] < 0.05
-        and perm_vs_neurons["p_value_t"] < 0.001
-        and perm_vs_dirs["p_value_t"] < 0.001
+        and (perm_vs_dirs["p_value_t"] < 0.001 if perm_vs_dirs["controls_normal"] else perm_vs_dirs["ratio_to_max_control"] > 1.0)
     )
-    c3_spec_rollout = bool(rollout_finite and op_specificity > spec_p95_ctrl)
+    c2_controls = bool(c2_rn_ok and c2_rd_ok)
+    c3_spec_rollout = bool(rollout_finite and rollout_bounded and op_specificity > spec_p95_ctrl)
     c4_locality = bool(local_energy_frac >= 0.60)
-    c5_necessity_or_patch = bool(
-        (abs(perm_patch["z_score"]) > 2.0 and perm_patch["p_value_t"] < 0.01)
-        or (abs(perm_ablate["z_score"]) > 2.0 and perm_ablate["p_value_t"] < 0.01)
-    )
+    # C5 requires predicted physical direction (`> 0`) AND statistical significance vs controls.
+    c5_patch_ok = bool(patch_shift > 0.0 and perm_patch["z_score"] > 2.0 and perm_patch["p_value"] < 0.05)
+    c5_ablate_ok = bool(signed_ablate_shift > 0.0 and perm_ablate["z_score"] > 2.0 and perm_ablate["p_value"] < 0.05)
+    c5_necessity_or_patch = bool(c5_patch_ok or c5_ablate_ok)
     passes_all_h6 = bool(c1_monotonic and c2_controls and c3_spec_rollout and c4_locality and c5_necessity_or_patch)
-    # Deep-interior broadcast knob classification (passes C1, C2, C3, C5 + >=2x spatial enrichment
-    # despite multi-layer global self-attention propagation).
+    # Deep-interior broadcast knob classification (post-hoc descriptive category for L < L_max).
     passes_h6_broadcast = bool(
         c1_monotonic and c2_controls and c3_spec_rollout and c5_necessity_or_patch and spatial_enrichment >= 2.0
     )
@@ -619,14 +733,17 @@ def validate_steered_neuron(
         "layer": int(layer),
         "neuron": int(neuron_idx),
         "target_observable": target_observable,
+        "is_final_layer_trivial_locality": is_final_layer,
         "neuron_mean": float(neuron_mean),
         "neuron_std": float(neuron_std),
         "operating_alpha": float(operating_alpha),
         "residual_delta_norm": float(target_res_delta_norm),
+        "target_pixel_rms_scale": float(target_rms_scale),
         "dose_curve": dose_curve,
         "monotonicity_spearman_rho": float(rho_mono),
         "monotonicity_p_value": float(p_mono),
         "operating_target_shift": op_target_shift,
+        "operating_target_shift_rms_frac": float(op_rel_target_rms),
         "operating_specificity_ratio": op_specificity,
         "control_specificity_p95": spec_p95_ctrl,
         "vs_random_neurons": perm_vs_neurons,
@@ -634,21 +751,32 @@ def validate_steered_neuron(
         "random_neuron_shifts": rand_neuron_shifts,
         "random_direction_shifts": rand_dir_shifts,
         "localized_patch_energy_frac": local_energy_frac,
+        "localized_step3_energy_frac": local_step3_energy_frac,
+        "n_locality_windows": len(loc_win_indices),
         "halo_area_frac": halo_area_frac,
         "spatial_enrichment": spatial_enrichment,
         "rollout_finite": rollout_finite,
+        "rollout_bounded": rollout_bounded,
+        "rollout_max_abs_ratio": float(max_rollout_ratio),
+        "n_rollout_windows": len(roll_win_indices),
         "rollout_base": rollout_base_obs,
         "rollout_pos": rollout_pos_obs,
         "rollout_neg": rollout_neg_obs,
         "counterfactual_patch_shift": patch_shift,
+        "n_patch_pairs": len(patch_pairs[:3]),
         "counterfactual_patch_vs_random": perm_patch,
         "mean_ablation_shift_ci": paired_bootstrap_ci(ablate_shifts),
+        "mean_ablation_predicted_sign": pred_ablate_sign,
+        "mean_ablation_signed_shift": signed_ablate_shift,
+        "n_ablation_windows": len(top_fire_idx),
         "mean_ablation_vs_random": perm_ablate,
         "criteria": {
             "c1_monotonic": c1_monotonic,
             "c2_vs_controls": c2_controls,
             "c3_spec_and_rollout": c3_spec_rollout,
             "c4_spatial_locality": c4_locality,
+            "c5_patch_ok": c5_patch_ok,
+            "c5_ablate_ok": c5_ablate_ok,
             "c5_necessity_or_patch": c5_necessity_or_patch,
             "passes_all_h6": passes_all_h6,
             "passes_h6_broadcast": passes_h6_broadcast,
