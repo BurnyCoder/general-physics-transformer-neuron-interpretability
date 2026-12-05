@@ -1,0 +1,13 @@
+\begin{tabular}{@{}lll@{}}
+\toprule
+Ablation / Stress Test & Configuration & Held-Out Result \\
+\midrule
+GELU Sign Split (XL) & Remove neg. trough ($a<0$) vs. pos. tail ($a>0$) & \textbf{1.1245$\times$} vs. 136.78$\times$ \\
+Mean vs. Zero Top-10\% (XL) & Mean (Nat / $Q$) vs. Zero (Nat / $Q$) & 1.377$\times$ / 4.067$\times$ vs. 3.018$\times$ / 12.845$\times$ \\
+Pair Circuit (L9 \texttt{temporal\_rate}) & N4765 $(+1)$ N1899 additivity & \textbf{0.980} (linear composition) \\
+Pair Circuit (L26 \texttt{vorticity}) & N3787 $(-1)$ N886 additivity & \textbf{1.040} (linear composition) \\
+Impulse vs. Sustained (L31 N213) & $t=1$ impulse ($t{=}1\to 10$) vs. sustained $t{=}10$ & +0.0108 $\to$ +0.0103 (\textbf{95.8\%} cons.) vs. +0.0801 \\
+Hard Clamp vs. Additive (4 knobs) & All 4 maintain $\rho=+1.00$ & Clamp $|z| \in [4.30, 27.70]$ \\
+R4.2 Top-10\% Recovery FT (S, 120 st) & 1-step / 10-step NMSE ratio (Pre $\to$ Post) & 3.577$\times \to$ 1.374$\times$ ; \textbf{41.49$\times \to$ 1.138$\times$} \\
+\bottomrule
+\end{tabular}
