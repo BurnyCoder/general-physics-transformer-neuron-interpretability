@@ -1198,8 +1198,14 @@ def run4_ablations(
     impulse_vs_sustained: Dict[str, Any] = {}
     if picked:
         top0 = picked[0]
-        rb_win = next((w for w in test_wins if w.dataset_name == "rayleigh_benard"), test_wins[0])
-        sf_win = next((w for w in test_wins if w.dataset_name == "shear_flow"), None)
+        rb_win = next(
+            (w for w in test_wins if w.dataset_name == "rayleigh_benard" and w.time_idx > 0),
+            next((w for w in test_wins if w.dataset_name == "rayleigh_benard"), test_wins[0]),
+        )
+        sf_win = next(
+            (w for w in test_wins if w.dataset_name == "shear_flow" and w.time_idx > 0),
+            next((w for w in test_wins if w.dataset_name == "shear_flow"), None),
+        )
 
         def _run_impulse_on_window(mdl: nn.Module, win_sel: TrajectoryWindow, bc_label: str) -> Dict[str, Any]:
             x0_w = win_sel.x.unsqueeze(0).to(device=device, dtype=dtype)
