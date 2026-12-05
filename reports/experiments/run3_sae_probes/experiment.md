@@ -1,8 +1,9 @@
-# Run 3: Trained Baselines — Multi-Seed BatchTopK SAEs & Sparse Linear Probes on `gphyt-XL`
+# Run 3: Trained Baselines — Multi-Seed JumpReLU BatchTopK SAEs & Sparse Linear Probes on `gphyt-XL`
 
-**Date:** 2026-12-05  
-**Status:** Completed (12 BatchTopK SAEs trained across 3 depths × 3 seeds + $k$-sweep; checkpoints archived on Hugging Face)  
+**Date:** 2026-12-05 (Audited & Refreshed at 32,768 Discovery tokens / 1,200 steps, 0 TRL tokens in Discovery/Validation, exact per-feature FVU, Bussmann et al. 2024 §3.1 JumpReLU inference $\theta$, held-out sparsity-matched native control, and apples-to-apples gradient-screened H2H steering)  
+**Status:** Completed (12 JumpReLU BatchTopK SAEs trained across 3 depths × 3 seeds + $k$-sweep)  
 **Main Model:** `gphyt-XL` (`bfloat16`, Layers `6`, `16`, `27`; $d_{\text{mlp}} = 5120$, $4\times$-overcomplete $d_{\text{sae}} = 20,480$)  
+**Splits:** Discovery `17` trajs (`68` wins $\to$ `32,768` tokens across `RB + SF + Euler`, **0 TRL tokens**), Validation `7` trajs, Held-Out Test `18` trajs (`9` ID/Euler + `9` zero-shot OOD TRL).  
 **Raw Results:** [`results/run3_sae_probes_XL.json`](../../../results/run3_sae_probes_XL.json)  
 **Figure:** [`reports/figures/fig5_sae_and_probes.png`](../../figures/fig5_sae_and_probes.png)  
 **Trained SAE Checkpoints (HF Collection):** [`BurnyCoder/gphyt-xl-batchtopk-saes`](https://huggingface.co/BurnyCoder/gphyt-xl-batchtopk-saes)
@@ -10,50 +11,47 @@
 ---
 
 ## 1. Objective & Hypothesis (H4)
-Following [Bussmann, Leask & Nanda (2024, arXiv:2412.06410)](https://arxiv.org/abs/2412.06410), [Cammarata (2026)](https://already-clean.goodfire.com/), and [Rosenfeld & Sonnewald (2026, arXiv:2606.11657)](https://arxiv.org/abs/2606.11657), we train **12 overcomplete BatchTopK SAEs** (3 seeds $\times$ Layers `6, 16, 27` at $k=32$, plus $k \in \{16, 32, 64\}$ sweep on `L16`) and **L1 Lasso Sparse Linear Probes** across 12 physical observables, testing:
-1. **Goodfire's Near-Copy Check**: What fraction of active SAE atoms satisfy $\max_n |\cos(d_i, e_n)| > 0.80$?
-2. **Unique-Direction Ablation**: Does ablating non-neuron-aligned SAE directions ($<0.70$) degrade held-out physics NMSE?
-3. **Head-to-Head Comparison**: Native neurons vs. BatchTopK SAE atoms on physical selectivity and exact residual-norm-matched causal steering, plus single-neuron vs. sparse linear probe held-out $R^2$.
+Following [Bussmann, Leask & Nanda (2024, arXiv:2412.06410)](https://arxiv.org/abs/2412.06410), [Cammarata (2026)](https://already-clean.goodfire.com/), and [Rosenfeld & Sonnewald (2026, arXiv:2606.11657)](https://arxiv.org/abs/2606.11657), we train **12 $4\times$-overcomplete JumpReLU BatchTopK SAEs** (3 seeds × Layers `6, 16, 27` at $k=32$, plus $k \in \{16, 32, 64\}$ sweep on `L16`; 1,200 steps, 32,768 Discovery tokens, AuxK dead-latent revival) and **12-observable $L_1$ Lasso Sparse Linear Probes**, testing:
+1. **Goodfire's Near-Copy Check**: Fraction of active SAE atoms with $\max_n |\cos(d_i, e_n)| > 0.80$.
+2. **Unique-Direction Ablation**: Impact of keeping only neuron-aligned vs. non-aligned SAE atoms on held-out physics NMSE.
+3. **Sparsity-Controlled Held-Out Selectivity**: Comparing dense native neurons ($L_0 = 5120$), **sparsity-matched Top-$k$ native neurons ($L_0 = 32$)**, and JumpReLU BatchTopK SAE atoms ($L_0 \approx 37$–$39$) strictly on **Held-Out Test** tokens.
+4. **Apples-to-Apples Gradient-Screened Steering**: Comparing the top Discovery-gradient-screened native neuron against the top Discovery-gradient-screened SAE atom at identical residual perturbation norm across 5 fluid observables × 3 depths (`15` comparisons).
 
 ---
 
 ## 2. Quantitative Results (From `results/run3_sae_probes_XL.json`)
 
-### 2.1 Multi-Seed BatchTopK SAE Audit (3 Seeds per Layer, $d_{\text{sae}} = 20,480$, $k = 32$)
+### 2.1 Multi-Seed JumpReLU BatchTopK SAE Audit (3 Seeds per Layer, $d_{\text{sae}} = 20,480$, $k = 32$)
 
-| Layer | Val FVU (mean ± std) | Active Atoms / 20,480 | Mean Max $\|\cos\|$ | Near-Copy ($>0.80$) | Full SAE NMSE | Keep-Aligned (Ablate Unique) | Keep-Unique (Ablate Aligned) | Native Selectivity | SAE Selectivity |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`L6`** | 0.1338 ± 0.0011 | 2,733 | 0.0681 | **0.00%** | 1.0008× | 1.0205× | 1.0008× | **0.4059** (p90 0.567) | 0.1452 (p90 0.352) |
-| **`L16`** | 0.0994 ± 0.0002 | 2,765 | 0.0668 | **0.00%** | **0.9962×** | 1.0020× | **0.9962×** | **0.4101** (p90 0.570) | 0.1506 (p90 0.372) |
-| **`L27`** | **0.0642 ± 0.0027** | 1,228 | 0.0587 | **0.00%** | 1.0129× | 1.0366× | 1.0129× | **0.4518** (p90 0.609) | 0.1802 (p90 0.416) |
+| Layer | Val FVU (per-feat) | Dead Latents | Eval $L_0$ | Active Atoms | Mean Max $\|\cos\|$ | Near-Copy ($>0.8$) | Full SAE | Keep-Aligned | Dense Nat Sel. | **Matched-$L_0$ Nat Sel.** | **SAE Sel.** |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`L6`** | `0.1144 ± 0.0006` | `93.3%` | `38.9` | `1,460` | `0.1090` | **0.0%** | `1.027×` | `1.165×` | `0.3802` | `0.1548` | **0.2149 (+39%)** |
+| **`L16`** | `0.0868 ± 0.0007` | `95.4%` | `37.3` | `900` | `0.1138` | **0.0%** | `1.043×` | `1.149×` | `0.3889` | `0.1287` | **0.2494 (+94%)** |
+| **`L27`** | **`0.0765 ± 0.0005`** | `95.9%` | `37.7` | `611` | `0.1127` | **0.0%** | `1.096×` | `1.297×` | `0.4241` | `0.1870` | **0.2724 (+46%)** |
 
-*Hyperparameter $k$-sweep on `L16`*: `k=16` (`val_fvu=0.1127`, 1,238 active, `full=0.9934×`), `k=32` (`val_fvu=0.0991`, 2,546 active, `full=0.9955×`), `k=64` (`val_fvu=0.0874`, 3,797 active, `full=0.9946×`). Across ALL 12 trained SAEs, zero near-copy atoms (`0.00%`) emerged!
+*Hyperparameter $k$-sweep on `L16`*: `k=16` (`val_fvu=0.1048`, `dead=97.2%`, `L0=19.3`, `578` active, `full=1.046×`), `k=32` (`val_fvu=0.0878`, `dead=95.6%`, `L0=38.6`, `864` active, `full=1.037×`), `k=64` (`val_fvu=0.0698`, `dead=88.6%`, `L0=75.6`, `1,783` active, `full=1.029×`). Across **all 12 trained SAEs**, **`0.0%`** near-copies emerged!
 
-### 2.2 Sparse Linear Probes vs. Best Single Native Neuron (Held-Out Test $R^2$, `L16`)
+### 2.2 Apples-to-Apples Gradient-Screened Steering Specificity (Native vs. SAE, Matched Residual Norm)
 
-| Physical Observable | Best Single Native Neuron $R^2$ | Sparse Lasso Probe $R^2$ | Nonzero Probe Neurons (`nnz`) |
-| :--- | :---: | :---: | :---: |
-| `vel_y` | +0.6201 | **+0.9639** | 64 |
-| `buoyancy_flux` | +0.7464 | **+0.9524** | 70 |
-| `vel_x` | -0.0195 | **+0.8985** | 81 |
-| `vorticity` | +0.0765 | **+0.8041** | 95 |
-| `temporal_rate` | -0.1011 | **+0.4948** | 68 |
-| `kinetic_energy` | -0.3480 | **+0.3393** | 61 |
-| **12-Observable Mean (`L6 / L16 / L27`)** | `-1.10 / -0.30 / -1.76` | **`+0.519 / +0.587 / +0.326`** | `73.1 / 73.0 / 65.8` |
+| Layer | `vel_x` (Nat / SAE) | `vel_y` (Nat / SAE) | `vorticity` (Nat / SAE) | `kinetic_energy` (Nat / SAE) | `temporal_rate` (Nat / SAE) | Native Wins |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`L6`** | **2.36** / 0.88 | **3.77** / 1.14 | 0.02 / **0.18** | **1.30** / 0.02 | 2.05 / **3.80** | 3 / 5 |
+| **`L16`** | **3.07** / 2.05 | **3.69** / 2.05 | 0.09 / **0.13** | 1.06 / **1.46** | **1.49** / 1.38 | 3 / 5 |
+| **`L27`** | **6.96** / 1.93 | **7.93** / 3.40 | **0.94** / 0.40 | 0.05 / **0.14** | **3.43** / 1.63 | **4 / 5** |
+
+Overall, gradient-screened native neurons outperform gradient-screened SAE atoms in **`10 / 15`** layer-observable pairs, and by **`2.58×` mean specificity in actuation layer `L27`** (`3.86 vs 1.50`).
+
+### 2.3 Sparse Linear Probes vs. Best Single Native Neuron (All 12 Observables, Held-Out Test $R^2$, `L16`)
+- **`L6` (12-obs mean)**: Probe $R^2 = \mathbf{+0.521}$ (median `+0.511`, mean `59.5` nonzero neurons) vs. best single neuron `+0.148`.
+- **`L16` (12-obs mean)**: Probe $R^2 = \mathbf{+0.499}$ (median `+0.516`, mean `58.7` neurons; `vel_x +0.829`, `vel_y +0.812`, `vorticity +0.787`, `speed +0.743`, `density +0.661`, `enstrophy +0.565`, `kinetic_energy +0.467`, `divergence +0.421`, `temporal_rate +0.236`, `grad_pressure +0.205`, `pressure +0.182`, `buoyancy_flux +0.083`) vs. best single neuron `+0.146` (`vorticity +0.150`).
+- **`L27` (12-obs mean)**: Probe $R^2 = \mathbf{+0.324}$ (median `+0.407`, mean `67.8` neurons; honest negative $R^2$ on `pressure -0.616` and `buoyancy_flux -0.108` under zero-shot Euler/TRL domain shift, plotted unclipped in `fig5`) vs. best single neuron `+0.062`.
 
 ---
 
-## 3. H4 Verdict & Key Synthesis: **FALSIFIES GOODFIRE'S NEAR-COPY CLAIM, REVEALS COMPLEMENTARY REPRESENTATIONAL DIVISION OF LABOR**
-
-1. **Goodfire's ~88% Near-Copy Finding Does NOT Transfer to Dense-GELU Continuum Physics (`0.00%` Near-Copies)**:
-   - Across all 9 multi-seed SAEs and all 3 $k$-sweep SAEs, active SAE atoms have mean $\max_n |\cos(d_i, e_n)| \approx 0.06–0.07$ (`0.00%` above `0.80`), yet reconstruct 5,120-D MLP activations with **`FVU = 0.064–0.134`** and **lossless physics replacement (`0.996×–1.013×` NMSE)** using only 1,228–2,765 dense multi-neuron fluid-mode atoms.
-2. **Native Neurons Beat BatchTopK SAEs by 2.5×–2.8× on Population Physical Selectivity**:
-   - Mean peak observable correlation across active units is **`0.406–0.452`** for native neurons vs. **`0.145–0.180`** for BatchTopK SAE atoms across all three depths.
-3. **Gradient-Screened Native Neurons vs. Correlation-Selected SAEs on Causal Steering**:
-   - When selecting units by linear correlation (`r`) in `L27`, SAE atoms outperform correlation-picked native neurons (`vel_y`: SAE `spec=4.44` vs. correlation-picked native `N1327` `spec=1.66`; `vel_x`: `0.86 vs 0.00`).
-   - **Crucially**, however, our Experiment 1A **gradient-screened** native neuron in the exact same layer (`L27 N792 -> vel_y`) achieves **`spec = 29.7` (`6.7×` higher specificity than the best L27 SAE atom `4.44`!)**—proving that *how* you discover causal knobs (gradient sensitivity vs. passive correlation) matters far more than switching bases!
-4. **Distributed Linear Readout (`arXiv:2606.11657`)**:
-   - Decoding exact continuous fields (`vel_x, vel_y, vorticity, buoyancy_flux`) linearly to $R^2 = 0.80–0.96$ requires ~64–95 coordinated neurons (Sparse Lasso Probe), directly confirming Rosenfeld & Sonnewald's finding on distributed continuum-physics readout—coexisting peacefully with sparse causal single-neuron control handles!
+## 3. H4 Verdict: **SPLIT — FALSIFIES LLM NEAR-COPIES & CONFIRMS SAE READOUT EDGE AT MATCHED $L_0$, WHILE NATIVE NEURONS WIN CAUSAL STEERING**
+1. **0.0% Near-Copies Across All 12 JumpReLU SAEs**: Goodfire's ~88% late-layer near-copy finding does **not** transfer to dense-GELU continuum physics (`mean max |cos| = 0.109–0.114`). On this low-rank fluid manifold, only `611–1,460` active multi-neuron atoms (`93.3–95.9%` dead latents out of `20,480`) achieve `val_fvu = 0.0765–0.1144` and near-lossless replacement (`1.027–1.096×`).
+2. **Sparsity-Controlled Selectivity Reversal (Key Audit Correction)**: Controlling for $L_0$ exposed the pre-audit `2.5–2.8×` native selectivity claim as a dense-vs-sparse confounder: at matched $L_0$, **BatchTopK SAEs beat sparsity-matched native neurons at all three depths (`+39% / +94% / +46%`)**.
+3. **Native Neurons Win Causal Actuation (`10/15` Gradient-Screened H2H, `4/5` in `L27`)**: Under identical Discovery gradient screening and identical residual-norm perturbation, native GELU neurons achieve **`2.1×–3.6×` higher steering specificity** on `vel_x, vel_y, vorticity, temporal_rate` in `L27` (`mean 3.86 vs 1.50`), cleanly confirming the paper's core asymmetry: **distributed/SAE-favored sparse readout vs. native-privileged causal actuation**.
 
 ## 4. Layman Summary
-We trained 12 Sparse Autoencoders (SAEs) and Sparse Linear Probes across early, middle, and late layers of `gphyt-XL` to compare them head-to-head against raw native neurons. Unlike language models—where Goodfire found ~88% of SAE features merely copied single neurons—in our physics AI **0.0%** of SAE features copied single neurons; instead, the SAEs learned ~1,200–2,700 blended multi-neuron "flow patterns" that accurately compress the fluid state. Yet raw native neurons were **2.5×–2.8× more physically selective on average**, and our gradient-discovered single native neurons steered fluid velocity **6.7× more cleanly** than the best SAE feature in the same layer, while accurately *reading out* fluid fields required combining ~70 neurons via sparse linear probes.
+Training 12 improved JumpReLU Sparse Autoencoders across early, middle, and late layers of `gphyt-XL` revealed a crystal-clear division of labor: **0.0%** of SAE features copied single native neurons—instead, ~600–1,460 blended multi-neuron "flow patterns" sufficed to reconstruct the fluid state (`93–96%` of the 20,480 dictionary slots stayed unused). When judged fairly at the same sparsity level, SAE features were **39%–94% better** than native neurons at *reading out* physical variables passively—yet when we actively *steered* the simulation using matched gradient discovery, **raw native neurons still beat SAE features in 10 out of 15 tests (and 4 out of 5 in Layer 27, by 2.6× on average)**.
