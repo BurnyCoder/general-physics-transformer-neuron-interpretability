@@ -2,12 +2,12 @@
 \toprule
 Ablation / Stress Test & Configuration & Held-Out Result \\
 \midrule
-GELU Sign Split (XL) & Remove neg. trough ($a<0$) vs. pos. tail ($a>0$) & \textbf{1.1245$\times$} vs. 136.78$\times$ \\
-Mean vs. Zero Top-10\% (XL) & Mean (Nat / $Q$) vs. Zero (Nat / $Q$) & 1.377$\times$ / 4.067$\times$ vs. 3.018$\times$ / 12.845$\times$ \\
-Pair Circuit (L9 \texttt{temporal\_rate}) & N4765 $(+1)$ N1899 additivity & \textbf{0.980} (linear composition) \\
-Pair Circuit (L26 \texttt{vorticity}) & N3787 $(-1)$ N886 additivity & \textbf{1.040} (linear composition) \\
-Impulse vs. Sustained (L31 N213) & $t=1$ impulse ($t{=}1\to 10$) vs. sustained $t{=}10$ & +0.0108 $\to$ +0.0103 (\textbf{95.8\%} cons.) vs. +0.0801 \\
-Hard Clamp vs. Additive (4 knobs) & All 4 maintain $\rho=+1.00$ & Clamp $|z| \in [4.30, 27.70]$ \\
-R4.2 Top-10\% Recovery FT (S, 120 st) & 1-step / 10-step NMSE ratio (Pre $\to$ Post) & 3.577$\times \to$ 1.374$\times$ ; \textbf{41.49$\times \to$ 1.138$\times$} \\
+GELU Sign Split (XL) & Remove neg. trough ($a<0$) vs. pos. tail ($a>0$) & \textbf{1.1811$\times$} vs. 90.77$\times$ \\
+Mean vs. Zero Top-10\% (XL) & Mean (Nat / $Q$) vs. Zero (Nat / $Q$) & 1.335$\times$ / 3.410$\times$ vs. 2.401$\times$ / 8.992$\times$ \\
+Pair Circuit (L9 \texttt{temporal\_rate}) & N4765 $(+1)$ N1899 additivity & \textbf{0.945} (linear composition) \\
+Pair Circuit (L26 \texttt{vorticity}) & N886 $(-1)$ N3787 additivity & \textbf{0.995} (linear composition) \\
+Impulse Rollout (L31 N213 (vel\_y)) & Wall-BC RB ($\bar{u}_y$ persist.) / Periodic SF ($t{=}1\to 10$) & \textbf{58.2\%} (RB) / \textbf{117.0\%} (SF) vs. +0.0764 sust. \\
+Matched Clamp vs. Additive (4 knobs) & 2/4 clamp $|\rho|=1.00$ on matched ID split & Clamp $|z| \in [5.00, 24.75]$ \\
+R4.2 Top-10\% Recovery FT (S, 120 st) & 1-step / 10-step NMSE ratio (Pre $\to$ Post) & 22.389$\times \to$ 4.134$\times$ ; \textbf{102.14$\times \to$ 6.574$\times$} \\
 \bottomrule
 \end{tabular}

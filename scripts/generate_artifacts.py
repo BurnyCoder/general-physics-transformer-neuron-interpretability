@@ -32,6 +32,43 @@ import numpy as np
 from gphyt_interp.config import CHANNEL_NAMES, InterpConfig
 
 
+def _safe_replace(tmp: Path, dst: Path) -> None:
+    """Windows-safe atomic replace resilient to transient file-mapping locks."""
+    import os
+    import time
+
+    for attempt in range(5):
+        try:
+            os.replace(tmp, dst)
+            return
+        except OSError:
+            if attempt == 4:
+                try:
+                    dst.unlink(missing_ok=True)
+                    os.replace(tmp, dst)
+                    return
+                except OSError:
+                    # If target is still exclusively locked by an external previewer, keep existing bytes & clean tmp.
+                    tmp.unlink(missing_ok=True)
+                    return
+            time.sleep(0.30 * (attempt + 1))
+
+
+def _safe_copy(src: Path, dst: Path) -> None:
+    """Windows-safe atomic copy resilient to transient WinError 1224 / Defender mapping locks."""
+    tmp = dst.with_name(dst.name + ".tmp")
+    shutil.copy2(src, tmp)
+    _safe_replace(tmp, dst)
+
+
+def _safe_savefig(path: Path, **kwargs: Any) -> None:
+    """Save current matplotlib figure via sibling tmp file + atomic replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.stem + "_tmp" + path.suffix)
+    plt.savefig(tmp, **kwargs)
+    _safe_replace(tmp, path)
+
+
 def load_json_if_exists(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return None
@@ -197,7 +234,7 @@ def _plot_steered_neuron_card(
         fontweight="bold",
     )
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(out_png, dpi=170, bbox_inches="tight")
+    _safe_savefig(out_png, dpi=170, bbox_inches="tight")
     plt.close(fig)
 
     # Build animated side-by-side rollout GIF (Base vs Steered +2σ vs Norm-Matched Random Ctrl vs Δ).
@@ -438,7 +475,7 @@ def _generate_latex_macros_and_tables(
         n_sp_trajs = sparsity["step1"]["intact"]["n_trajectories"]
         macros.append(f"\\newcommand{{\\IntactStepOneNMSE}}{{{intact_s1:.5f}}}")
         macros.append(f"\\newcommand{{\\SparsityTestTrajs}}{{{n_sp_trajs}}}")
-        md_lines.append(f"## Functional Sparsity & Privileged Basis (GPhyT-{main_v}, $N={n_sp_trajs}$ Held-Out Trajectories, Official Per-Channel NMSE Ratio)\n")
+        md_lines.append(f"## Functional Sparsity & Privileged Basis (GPhyT-{main_v}, $N={n_sp_trajs}$ Held-Out Trajectories, Total-Field Energy NMSE Ratio)\n")
         md_lines.append("| Retained K (%) | Ablated (%) | Native 1-st | Orth-Q 1-st | PCA 1-st | Random-K 1-st | Complement 1-st | p_adj (Orth vs Nat) | Native 10-st | Orth-Q 10-st | PCA 10-st |")
         md_lines.append("| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
         tex_sp_rows: list[str] = []
@@ -457,6 +494,9 @@ def _generate_latex_macros_and_tables(
                     macros.append(f"\\newcommand{{\\RollTenPCATwenty}}{{{rr['pca_ratio']:.3f}}}" if rr.get("pca_ratio") is not None else "\\newcommand{\\RollTenPCATwenty}{---}")
                     macros.append(f"\\newcommand{{\\RollTenRandTwenty}}{{{rr['random_k_ratio']:,.1f}}}")
                     macros.append(f"\\newcommand{{\\RollTenCompTwenty}}{{{rr['complement_ratio']:,.1f}}}")
+                    pdr_r10 = rr.get("per_dataset_ratios") or {}
+                    if "turbulent_radiative_layer_2D" in pdr_r10:
+                        macros.append(f"\\newcommand{{\\RollTenNatTwentyTRL}}{{{pdr_r10['turbulent_radiative_layer_2D']['native_ratio']:.3f}}}")
                 if abs(rr["k_fraction"] - 0.10) < 1e-6:
                     macros.append(f"\\newcommand{{\\RollTenNatTen}}{{{rr['native_ratio']:.2f}}}")
                     macros.append(f"\\newcommand{{\\RollTenOrthTen}}{{{rr['orth_q_ratio']:.2f}}}")
@@ -495,6 +535,11 @@ def _generate_latex_macros_and_tables(
                 macros.append(f"\\newcommand{{\\RandTopTenRatio}}{{{row['random_k_ratio']:.3f}}}")
                 macros.append(f"\\newcommand{{\\CompTopTenRatio}}{{{row['complement_ratio']:.2f}}}")
                 macros.append(f"\\newcommand{{\\SparsityHolmP}}{{{p_orth_tex}}}")
+                pdr10 = row.get("per_dataset_ratios") or {}
+                for ds_k, ds_lbl in (("rayleigh_benard", "RB"), ("shear_flow", "SF"), ("euler_multi_quadrants_openBC", "Euler"), ("turbulent_radiative_layer_2D", "TRL")):
+                    if ds_k in pdr10:
+                        macros.append(f"\\newcommand{{\\NativeTopTen{ds_lbl}}}{{{pdr10[ds_k]['native_ratio']:.2f}}}")
+                        macros.append(f"\\newcommand{{\\PCATopTen{ds_lbl}}}{{{pdr10[ds_k]['pca_ratio']:.2f}}}")
             if abs(row["k_fraction"] - 0.20) < 1e-6:
                 macros.append(f"\\newcommand{{\\NativeTopTwentyRatio}}{{{row['native_ratio']:.3f}}}")
                 macros.append(f"\\newcommand{{\\OrthTopTwentyRatio}}{{{row['orth_q_ratio']:.3f}}}")
@@ -502,6 +547,11 @@ def _generate_latex_macros_and_tables(
                 macros.append(f"\\newcommand{{\\RandTopTwentyRatio}}{{{row['random_k_ratio']:.3f}}}")
                 macros.append(f"\\newcommand{{\\CompTopTwentyRatio}}{{{row['complement_ratio']:.2f}}}")
                 macros.append(f"\\newcommand{{\\SparsityHolmPTwenty}}{{{p_orth_tex}}}")
+                pdr20 = row.get("per_dataset_ratios") or {}
+                for ds_k, ds_lbl in (("rayleigh_benard", "RB"), ("shear_flow", "SF"), ("euler_multi_quadrants_openBC", "Euler"), ("turbulent_radiative_layer_2D", "TRL")):
+                    if ds_k in pdr20:
+                        macros.append(f"\\newcommand{{\\NativeTopTwenty{ds_lbl}}}{{{pdr20[ds_k]['native_ratio']:.2f}}}")
+                        macros.append(f"\\newcommand{{\\PCATopTwenty{ds_lbl}}}{{{pdr20[ds_k]['pca_ratio']:.2f}}}")
         for b in sparsity["step1"].get("percentile_bands", []):
             bname = _BAND_MACRO.get(b["band"])
             if bname:
@@ -637,6 +687,9 @@ def _generate_latex_macros_and_tables(
             macros.append(f"\\newcommand{{\\Scale{v}GapTen}}{{{gap10:.2f}}}")
             macros.append(f"\\newcommand{{\\Scale{v}NatTwenty}}{{{n20:.3f}}}")
             macros.append(f"\\newcommand{{\\Scale{v}NatR}}{{{nat_r:.4f}}}")
+            if "overall_native_spearman_ci" in d["census"]:
+                macros.append(f"\\newcommand{{\\Scale{v}NatRho}}{{{d['census']['overall_native_spearman_ci']['mean']:.4f}}}")
+                macros.append(f"\\newcommand{{\\Scale{v}RndRho}}{{{d['census']['overall_random_spearman_ci']['mean']:.4f}}}")
         md_lines.append("")
         tab_sc = tables_dir / "tab_scale.tex"
         tab_sc.write_text(
@@ -687,6 +740,8 @@ def _generate_latex_macros_and_tables(
             macros.append(f"\\newcommand{{\\SAE{lm}NearCopy}}{{{nc_m:.1f}}}")
             macros.append(f"\\newcommand{{\\SAE{lm}MeanCos}}{{{cos_m:.4f}}}")
             macros.append(f"\\newcommand{{\\SAE{lm}FullRatio}}{{{full_m:.3f}}}")
+            macros.append(f"\\newcommand{{\\SAE{lm}KeepAligned}}{{{float(np.mean([r['audit']['ablate_unique_keep_aligned_ratio'] for r in sr])):.3f}}}")
+            macros.append(f"\\newcommand{{\\SAE{lm}EvalLZero}}{{{float(np.mean([r['audit'].get('eval_mean_l0', 0.0) for r in sr])):.1f}}}")
             macros.append(f"\\newcommand{{\\SAE{lm}NatSel}}{{{nat_sel:.4f}}}")
             macros.append(f"\\newcommand{{\\SAE{lm}NatMatchSel}}{{{nat_match_sel:.4f}}}")
             macros.append(f"\\newcommand{{\\SAE{lm}SAESel}}{{{sae_sel:.4f}}}")
@@ -697,8 +752,40 @@ def _generate_latex_macros_and_tables(
                 macros.append(f"\\newcommand{{\\ProbeLSixteenSingleVelYRsq}}{{{pr['vel_y']['single_neuron_r2']:.3f}}}")
                 macros.append(f"\\newcommand{{\\ProbeLSixteenBuoyRsq}}{{{pr['buoyancy_flux']['sparse_probe_r2']:.3f}}}")
                 macros.append(f"\\newcommand{{\\ProbeLSixteenVortRsq}}{{{pr['vorticity']['sparse_probe_r2']:.3f}}}")
+                macros.append(f"\\newcommand{{\\ProbeLSixteenSingleVortRsq}}{{{pr['vorticity']['single_neuron_r2']:.3f}}}")
                 macros.append(f"\\newcommand{{\\ProbeLSixteenVelXRsq}}{{{pr['vel_x']['sparse_probe_r2']:.3f}}}")
+                macros.append(f"\\newcommand{{\\ProbeLSixteenVelXNNZ}}{{{pr['vel_x']['probe_nonzero_neurons']}}}")
                 macros.append(f"\\newcommand{{\\ProbeLSixteenEnstRsq}}{{{pr['enstrophy']['sparse_probe_r2']:.3f}}}")
+                ks_l16 = sae_probes["sae"][lk].get("k_sweep") or []
+                for row_k in ks_l16:
+                    k_lbl = {16: "Sixteen", 32: "ThirtyTwo", 64: "SixtyFour"}.get(int(row_k["k"]))
+                    if k_lbl:
+                        macros.append(f"\\newcommand{{\\SAEK{k_lbl}FVU}}{{{row_k['train']['val_fvu']:.4f}}}")
+                        macros.append(f"\\newcommand{{\\SAEK{k_lbl}DeadPct}}{{{100.0 * row_k['train'].get('dead_latent_frac', 0.0):.1f}}}")
+            if lk == "L27":
+                gh = h2h.get("gradient_steering_head_to_head") or {}
+                if gh:
+                    nat_specs = [v["native_specificity"] for v in gh.values()]
+                    sae_specs = [v["sae_specificity"] for v in gh.values()]
+                    macros.append(f"\\newcommand{{\\SAELTwentySevenGradNatMeanSpec}}{{{float(np.mean(nat_specs)):.2f}}}")
+                    macros.append(f"\\newcommand{{\\SAELTwentySevenGradSAEMeanSpec}}{{{float(np.mean(sae_specs)):.2f}}}")
+                    if "vel_y" in gh:
+                        macros.append(f"\\newcommand{{\\SAELTwentySevenGradNatVelYSpec}}{{{gh['vel_y']['native_specificity']:.2f}}}")
+                        macros.append(f"\\newcommand{{\\SAELTwentySevenGradSAEVelYSpec}}{{{gh['vel_y']['sae_specificity']:.2f}}}")
+                    if "vel_x" in gh:
+                        macros.append(f"\\newcommand{{\\SAELTwentySevenGradNatVelXSpec}}{{{gh['vel_x']['native_specificity']:.2f}}}")
+                        macros.append(f"\\newcommand{{\\SAELTwentySevenGradSAEVelXSpec}}{{{gh['vel_x']['sae_specificity']:.2f}}}")
+        # Overall count of gradient-screened H2H wins across all 3 layers x 5 observables
+        all_gh_wins = 0
+        all_gh_total = 0
+        for lk in sorted(sae_probes["sae"].keys(), key=lambda s: int(s[1:])):
+            gh_l = (sae_probes["sae"][lk]["seed_runs"][0].get("head_to_head") or {}).get("gradient_steering_head_to_head") or {}
+            for v in gh_l.values():
+                all_gh_total += 1
+                if v["native_specificity"] > v["sae_specificity"]:
+                    all_gh_wins += 1
+        macros.append(f"\\newcommand{{\\SAEGradHtoHNatWins}}{{{all_gh_wins}}}")
+        macros.append(f"\\newcommand{{\\SAEGradHtoHTotal}}{{{all_gh_total}}}")
         md_lines.append("")
         tab_sae = tables_dir / "tab_sae_probes.tex"
         tab_sae.write_text(
@@ -783,6 +870,7 @@ def _generate_latex_macros_and_tables(
             macros.append(f"\\newcommand{{\\RecFTPostTen}}{{{recovery_ft['post_ft_top10_rollout10_ratio']:.3f}}}")
             gain_10 = recovery_ft["pre_ft_top10_rollout10_ratio"] / recovery_ft["post_ft_top10_rollout10_ratio"]
             macros.append(f"\\newcommand{{\\RecFTRollGain}}{{{gain_10:.1f}}}")
+            macros.append(f"\\newcommand{{\\RecFTDenseRatio}}{{{recovery_ft['post_ft_dense_step1_ratio']:.3f}}}")
             md_lines.append(f"- **R4.2 Top-10% Recovery FT (`gphyt-S`, 120 steps)**: 1-step `{recovery_ft['pre_ft_top10_step1_ratio']:.3f}× -> {recovery_ft['post_ft_top10_step1_ratio']:.3f}×`; 10-step rollout **`{recovery_ft['pre_ft_top10_rollout10_ratio']:.2f}× -> {recovery_ft['post_ft_top10_rollout10_ratio']:.3f}×`**.")
             tex_ab_rows.append(
                 f"R4.2 Top-10\\% Recovery FT (S, 120 st) & 1-step / 10-step NMSE ratio (Pre $\\to$ Post) & {recovery_ft['pre_ft_top10_step1_ratio']:.3f}$\\times \\to$ {recovery_ft['post_ft_top10_step1_ratio']:.3f}$\\times$ ; \\textbf{{{recovery_ft['pre_ft_top10_rollout10_ratio']:.2f}$\\times \\to$ {recovery_ft['post_ft_top10_rollout10_ratio']:.3f}$\\times$}} \\\\"
@@ -854,7 +942,7 @@ def _render_architecture_diagram(out_path: Path) -> None:
     ax.text(10.40, 5.96, "Direct Field Lens (W_down → Detok)", ha="center", va="bottom", fontsize=8.4, color="#15803d", fontweight="bold")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(out_path, dpi=200, bbox_inches="tight")
+    _safe_savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -919,8 +1007,9 @@ def _render_twitter_overview(
     fig.text(0.50, 0.930, f"Libor \"Burny\" Burian (Hypercurious Lab)  ·  163,840 Native GELU Neurons  ·  4 Well PDE Datasets (N={n_sp_trajs} Held-Out Trajs, 100% OOD TRL)  ·  12 BatchTopK SAEs", ha="center", va="center", fontsize=9.8, color="#94a3b8")
 
     # Top KPI Strip (3 dark cards, 100% data-driven)
+    h6_hdr = "H6 CONFIRMED: Causal Knobs" if steering.get("n_passing_all_h6", 0) >= 1 else "H6 FALSIFIED: Causal Knobs"
     kpis = [
-        ("H6 PARTIAL/CONFIRMED: Causal Knobs", f"{steering['n_passing_all_h6']} Strict Local + {steering.get('n_passing_h6_broadcast', 0)} Deep Broadcast Knobs\nTop: {top0_str}", "#38bdf8"),
+        (h6_hdr, f"{steering['n_passing_all_h6']} Strict Local + {steering.get('n_passing_h6_broadcast', 0)} Deep Broadcast Knobs\nTop: {top0_str}", "#38bdf8"),
         ("H1 & H3c: Functional Sparsity & Scale", f"Top-20% Native = {nat20_1:.3f}× 1-st & {nat20_10:.3f}× 10-st ({r10_gap:.1f}× vs Q)\nScale S→XL Top-10%: {s_n10:.2f}×→{xl_n10:.2f}× | S FT: {ft_pre10:.1f}×→{ft_post10:.2f}×", "#34d399"),
         ("H2b, H3a/b, H4, H5: Key Null Results", f"12 SAEs: {nc_all:.1f}% near-copies, FVU={fvu_mid:.3f} ({dead_all:.0f}% dead)\nLinear |r|={mean_nat_r:.3f} vs {mean_rnd_r:.3f} rnd | Top Probe R²={top_probe_r2:.2f}", "#fbbf24"),
     ]
@@ -997,9 +1086,10 @@ def _render_twitter_overview(
     ax4.bar(xs - w, nat_d, w, color="#38bdf8", label="Dense Native")
     ax4.bar(xs, nat_m, w, color="#a78bfa", label="Sparsity-Matched Nat")
     ax4.bar(xs + w, sae_v, w, color="#fbbf24", label="BatchTopK SAE")
+    ax4.set_ylim(0, max(max(nat_d), max(sae_v)) * 1.35)
     ax4.set_xticks(xs); ax4.set_xticklabels(lks_sae); ax4.set_ylabel("Mean Peak Physical |r|")
     _style_dark(ax4, f"4. Held-Out Selectivity (Near-Copy={nc_all:.1f}%)")
-    ax4.legend(fontsize=7.0, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155")
+    ax4.legend(fontsize=7.0, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155", loc="upper left")
 
     # Panel (2,1): Impulse Rollout Persistence (Boundary-Condition Aware!)
     ax5 = fig.add_subplot(gs[2, 1])
@@ -1045,7 +1135,7 @@ def _render_twitter_overview(
 
     fig.text(0.50, 0.022, "Code, Data, Interactive Atlas & Paper: github.com/BurnyCoder/general-physics-transformer-neuron-interpretability  ·  HF Collection: BurnyCoder/gphyt-neuron-interpretability", ha="center", va="center", fontsize=8.8, color="#64748b")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(out_path, dpi=200)
+    _safe_savefig(out_path, dpi=200)
     plt.close(fig)
 
 
@@ -1098,9 +1188,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 out_png = fig_dir / f"steer_L{l_idx}_N{n_idx}_{obs}.png"
                 out_gif = fig_dir / f"steer_L{l_idx}_N{n_idx}_{obs}.gif"
                 info = _plot_steered_neuron_card(npz_p, n_meta, out_png, out_gif, main_variant)
-                shutil.copy2(out_png, site_media_dir / out_png.name)
+                _safe_copy(out_png, site_media_dir / out_png.name)
                 if out_gif.exists():
-                    shutil.copy2(out_gif, site_media_dir / out_gif.name)
+                    _safe_copy(out_gif, site_media_dir / out_gif.name)
                 generated_files.extend([str(out_png), str(out_gif)])
                 steering_media.append(info)
 
@@ -1124,9 +1214,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 ax.grid(True, axis="y", alpha=0.3)
                 out_bar = fig_dir / "fig_steering_summary.png"
                 plt.tight_layout()
-                plt.savefig(out_bar, dpi=180)
+                _safe_savefig(out_bar, dpi=180)
                 plt.close(fig)
-                shutil.copy2(out_bar, site_media_dir / out_bar.name)
+                _safe_copy(out_bar, site_media_dir / out_bar.name)
                 generated_files.append(str(out_bar))
 
         # 2. Sparsity & Privileged Basis Curve Figure (Experiment 1B)
@@ -1159,9 +1249,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 ax2.grid(True, axis="y", alpha=0.3)
             out_sp = fig_dir / "fig1_sparsity_privileged_basis.png"
             plt.tight_layout()
-            plt.savefig(out_sp, dpi=180)
+            _safe_savefig(out_sp, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_sp, site_media_dir / out_sp.name)
+            _safe_copy(out_sp, site_media_dir / out_sp.name)
             generated_files.append(str(out_sp))
 
         # 3. Census & Rotation Recovery Figure
@@ -1170,8 +1260,12 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             layers = [r["layer"] for r in ls]
             fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 4.8))
             ax1.plot(layers, [r["native_max_abs_corr_mean"] for r in ls], "o-", color="#0284c7", lw=2.2, label="Native Neurons (mean max |r|)")
-            ax1.plot(layers, [r["random_max_abs_corr_mean"] for r in ls], "s--", color="#e11d48", lw=2.0, label="Random Orthogonal Dirs")
-            ax1.plot(layers, [r["native_max_abs_corr_p90"] for r in ls], "^:", color="#0369a1", lw=1.6, label="Native p90")
+            ax1.plot(layers, [r["random_max_abs_corr_mean"] for r in ls], "s--", color="#e11d48", lw=2.0, label="Random Orthogonal Dirs (|r|)")
+            if "native_max_abs_spearman_mean" in ls[0]:
+                ax1.plot(layers, [r["native_max_abs_spearman_mean"] for r in ls], "d-", color="#7c3aed", lw=1.7, alpha=0.85, label="Native Spearman |ρ| (Prereg)")
+                ax1.plot(layers, [r["random_max_abs_spearman_mean"] for r in ls], "^:", color="#f59e0b", lw=1.7, alpha=0.85, label="Random Spearman |ρ|")
+            else:
+                ax1.plot(layers, [r["native_max_abs_corr_p90"] for r in ls], "^:", color="#0369a1", lw=1.6, label="Native p90")
             ax1.set_xlabel("Transformer Layer")
             ax1.set_ylabel("Peak Physical Observable Correlation |r|")
             ax1.set_title(f"GPhyT-{main_variant}: Layerwise Physical Selectivity")
@@ -1187,9 +1281,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             ax2.grid(True, alpha=0.3)
             out_c = fig_dir / "fig2_census_depth.png"
             plt.tight_layout()
-            plt.savefig(out_c, dpi=180)
+            _safe_savefig(out_c, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_c, site_media_dir / out_c.name)
+            _safe_copy(out_c, site_media_dir / out_c.name)
             generated_files.append(str(out_c))
 
         # 4. Subcircuits & Recovery Figure (with 95% bootstrap error bars!)
@@ -1236,9 +1330,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
 
             out_sub = fig_dir / "fig3_subcircuits_recovery.png"
             plt.tight_layout()
-            plt.savefig(out_sub, dpi=180)
+            _safe_savefig(out_sub, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_sub, site_media_dir / out_sub.name)
+            _safe_copy(out_sub, site_media_dir / out_sub.name)
             generated_files.append(str(out_sub))
 
         # 5. Cross-Scale Cleanliness Figure (Run 2: S -> M -> L -> XL)
@@ -1295,9 +1389,9 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
 
             out_sc = fig_dir / "fig4_cross_scale.png"
             plt.tight_layout()
-            plt.savefig(out_sc, dpi=180)
+            _safe_savefig(out_sc, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_sc, site_media_dir / out_sc.name)
+            _safe_copy(out_sc, site_media_dir / out_sc.name)
             generated_files.append(str(out_sc))
 
         # 6. Run 3: BatchTopK SAEs vs. Native Neurons & Sparse Linear Probes Figure
@@ -1313,10 +1407,11 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 h = np.asarray(sae_probes["sae"][lk]["seed_runs"][0]["audit"]["max_cos_histogram"], dtype=float)
                 h_norm = h / (h.sum() + 1e-12)
                 ax1.plot(centers, h_norm, "o-", lw=2.2, color=col, label=f"{lk} (mean={sae_probes['sae'][lk]['seed_runs'][0]['audit']['mean_max_cos_active']:.3f})")
-            ax1.axvline(0.80, ls="--", color="#e11d48", lw=1.6, label="Goodfire Near-Copy (>0.80): 0.0%")
+            nc_pct_all = 100.0 * float(np.mean([r["audit"]["near_copy_atom_frac_gt_08"] for lk in l_keys for r in sae_probes["sae"][lk]["seed_runs"]]))
+            ax1.axvline(0.80, ls="--", color="#e11d48", lw=1.6, label=f"Goodfire Near-Copy (>0.80): {nc_pct_all:.1f}%")
             ax1.set_xlabel("Max Cosine Similarity to Any Native Neuron")
             ax1.set_ylabel("Fraction of Active SAE Atoms")
-            ax1.set_title("SAE Atom Alignment (0% Near-Copies)")
+            ax1.set_title(f"SAE Atom Alignment ({nc_pct_all:.1f}% Near-Copies)")
             ax1.legend(fontsize=7.8)
             ax1.grid(True, alpha=0.3)
 
@@ -1333,11 +1428,12 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             ax2.bar(xs - w, nat_s, w, color="#0284c7", label="Dense Native Neurons")
             ax2.bar(xs, nat_ms, w, color="#7c3aed", label="Sparsity-Matched Native")
             ax2.bar(xs + w, sae_s, w, color="#f59e0b", label="BatchTopK SAE (JumpReLU)")
+            ax2.set_ylim(0, max(max(nat_s), max(sae_s)) * 1.28)
             ax2.set_xticks(xs)
             ax2.set_xticklabels(l_keys)
             ax2.set_ylabel("Mean Peak Physical Observable |r|")
             ax2.set_title(f"Selectivity ({sel_split.title()} Split, Sparsity-Controlled)")
-            ax2.legend(fontsize=7.5)
+            ax2.legend(fontsize=7.5, loc="upper left")
             ax2.grid(True, axis="y", alpha=0.3)
 
             # Panel 3: Single-Neuron vs Sparse Lasso Linear Probe Held-Out R² (ALL 12 observables, ZERO clipping!)
@@ -1351,19 +1447,25 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             ax3.bar(xo - w3 / 2, s_r2, w3, color="#0284c7", label="Best Single Native Neuron")
             ax3.bar(xo + w3 / 2, p_r2, w3, color="#10b981", label="Sparse Lasso Probe")
             ax3.axhline(0.0, color="#0f172a", lw=0.9)
-            ax3.set_yscale("symlog", linthresh=0.5)
+            min_r2 = min(min(s_r2), min(p_r2))
+            max_r2 = max(max(s_r2), max(p_r2))
+            if min_r2 <= -0.5:
+                ax3.set_yscale("symlog", linthresh=0.5)
+                ax3.set_ylabel("Held-Out Test R² (symlog, unclipped)")
+            else:
+                ax3.set_ylim(min(min_r2 - 0.08, -0.12), max(max_r2 + 0.24, 1.08))
+                ax3.set_ylabel("Held-Out Test R² (linear, unclipped)")
             ax3.set_xticks(xo)
             ax3.set_xticklabels([k.replace("_", "\n") for k in show_obs], rotation=32, ha="right", fontsize=7.0)
-            ax3.set_ylabel("Held-Out Test R² (symlog, unclipped)")
             ax3.set_title(f"{mid_lk} Linear Decoding: All {len(show_obs)} Observables (Unclipped)")
-            ax3.legend(fontsize=7.5)
+            ax3.legend(fontsize=7.5, loc="upper right")
             ax3.grid(True, axis="y", alpha=0.3)
 
             out_sae = fig_dir / "fig5_sae_and_probes.png"
             plt.tight_layout()
-            plt.savefig(out_sae, dpi=180)
+            _safe_savefig(out_sae, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_sae, site_media_dir / out_sae.name)
+            _safe_copy(out_sae, site_media_dir / out_sae.name)
             generated_files.append(str(out_sae))
 
         # 7. Run 4: Controlled Ablations & Sparsity-Recovery Fine-Tune Figure
@@ -1451,14 +1553,14 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 ax.grid(True, axis="y", alpha=0.25)
 
             out_ab = fig_dir / "fig6_ablations_and_recovery.png"
-            plt.savefig(out_ab, dpi=180)
+            _safe_savefig(out_ab, dpi=180)
             plt.close(fig)
-            shutil.copy2(out_ab, site_media_dir / out_ab.name)
+            _safe_copy(out_ab, site_media_dir / out_ab.name)
             generated_files.append(str(out_ab))
 
         # 8. Paper Architecture Diagram (fig0_architecture.png) & X/Twitter Whole-Paper Overview (twitter_overview.png)
         _render_architecture_diagram(fig_dir / "fig0_architecture.png")
-        shutil.copy2(fig_dir / "fig0_architecture.png", site_media_dir / "fig0_architecture.png")
+        _safe_copy(fig_dir / "fig0_architecture.png", site_media_dir / "fig0_architecture.png")
         generated_files.append(str(fig_dir / "fig0_architecture.png"))
 
         if steering is not None and sparsity is not None and sae_probes is not None and scale_runs:
@@ -1474,7 +1576,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 census=census,
                 fig_dir=fig_dir,
             )
-            shutil.copy2(fig_dir / "twitter_overview.png", site_media_dir / "twitter_overview.png")
+            _safe_copy(fig_dir / "twitter_overview.png", site_media_dir / "twitter_overview.png")
             generated_files.append(str(fig_dir / "twitter_overview.png"))
 
     bundle = {
