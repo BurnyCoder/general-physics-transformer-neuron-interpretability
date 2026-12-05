@@ -42,3 +42,21 @@ This log records insights gained from literature review, architectural audits, d
      - **L31** (`L31 N213`, `L31 N445`): 100.0% spatially confined patch writers (`Direct Field Lens` 96% pure `vel_y` Gaussian stamp for `L31 N213`), transferring zero-shot OOD at up to **`OOD_z = +64.71`**.
 9. **GPU-Accelerated Orthogonal QR & PCA (`eigh`) Eliminated Compute Bottlenecks**:
    - Moving Haar-random QR (`hooks.py`) and PCA covariance `eigh` (`sparsity.py`) to CUDA and hoisting orthogonal basis generation outside the `k_fractions` loop accelerated `d_mlp = 5120` 32-layer orthogonal controls by >400× (from ~56 min CPU down to ~8 seconds GPU) while preserving exact float32 orthogonality.
+
+
+---
+
+## Experiment 1B, Run 2, Run 3, Run 4, & Stage 4 Learnings (Unified Synthesis)
+
+10. **Rollout-10 Top-20% Stabilization (`0.386×`) Is a Convective-Drift Variance Collapse**:
+    - Auditing raw per-trajectory errors in `results/run1_sparsity_XL.json` (`n=6`: 4 `rayleigh_benard` + 2 `shear_flow`) revealed that intact 10-step NMSE (`0.2413 ± 0.2577`, 95% CI `[0.0715, 0.4244]`) was dominated by 3 high-drift turbulent Rayleigh–Bénard trajectories (`0.5371, 0.4970, 0.3814`). Ablating the bottom 80% weak GELU activations damps small-amplitude autoregressive error accumulation, collapsing mean NMSE to `0.0932` (`0.3864×`) and std `6×` (`0.0425`, CI `[0.0649, 0.1265]`)—whereas doing the exact same Top-20% truncation in a random orthogonal basis explodes error to `25.857×` (`6.2389`, $W=21, r=1.00$).
+11. **Reconciling Goodfire (*Already Clean*) vs. Rosenfeld & Sonnewald (*Murky Physics*)**:
+    - Experiment 1B, Run 2, and Run 3 resolved the apparent contradiction between Goodfire's LLM findings and Walrus's "Murky Physics" (`arXiv:2606.11657`): continuum fluid states live on strongly correlated low-rank POD manifolds, so **bulk linear readout** is distributed (PCA beats native at $K \le 10\%$, global mean $|r|$ is null `0.388 vs 0.407`, $L_1$ probes need `~64–95` neurons for `R² = 0.80–0.96`, and BatchTopK SAEs learn multi-neuron fluid modes with **0.0% near-copies**). Yet **causal actuation** is sharply sparse and native-privileged (`45×–78×` excess kurtosis, `2.5–2.8×` higher native selectivity than SAE atoms, `6.7×` cleaner gradient-screened native steering than best SAE atom, and zero-shot OOD velocity/vorticity/clock knobs).
+12. **Cross-Scale Dual Trend (`S -> M -> L -> XL`)**:
+    - While absolute Top-10% native sparsity improves strictly monotonically with scale (`3.365× -> 1.377×`, $\rho = +1.000$), random orthogonal $Q$ also benefits from wider hidden dimensions (`31.42× -> 3.99×`), narrowing the *relative* $Q$/Native gap from `9.34×` to `2.90×`—a crucial nuance that prevents overclaiming scale-driven basis privilege.
+13. **Dense-GELU Physics Mechanics (Run 4)**:
+    - GELU's bounded negative trough ($a \in [-0.17, 0)$) is nearly redundant (`1.1245×`), while its unbounded positive tail ($a > 0$) carries `>99%` of functional compute (`136.78×`).
+    - Autoregressive `L31 N213` impulse steering (`t=1` only) reveals genuine learned Navier–Stokes momentum inertia: `95.8%` of injected vertical velocity persists across 9 untouched forward steps (`+0.01076 -> +0.01031`), cleanly separating instantaneous momentum injection from continuous body-force driving (`+0.08014`).
+    - Lightweight 120-step Top-10% recovery fine-tuning on `GPhyT-S` slashes 10-step rollout error `36.5×` (`41.49× -> 1.138×`), proving that dense-GELU physics transformers can adapt rapidly to 90% hard sparsity.
+14. **TeX Programmatic Macro Discipline & Zero Hand-Typed Numbers**:
+    - Generating 240 pure-letter LaTeX macros (`generated_macros.tex`) and 7 booktabs tables (`tab_*.tex`) directly from raw `results/*.json` eliminated transcription drift across 21 pages. Key TeX hygiene lessons: (a) never include digits in LaTeX macro names (`\SAELSixFVU`, not `\SAEL6FVU`); (b) use `lmodern` + `\usepackage[expansion=false]{microtype}` on MiKTeX; (c) write `-{}-` for CLI flags inside `\texttt{}` to prevent en-dash ligatures.
