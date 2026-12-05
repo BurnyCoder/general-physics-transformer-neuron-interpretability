@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
+from scipy.stats import rankdata
 
 from gphyt_interp.config import CHANNEL_NAMES
 from gphyt_interp.data_loader import TrajectoryWindow
@@ -94,15 +95,16 @@ def run_neuron_census(
     dtype: torch.dtype,
     patch_size: Tuple[int, int, int] = (1, 16, 16),
     random_dir_seed: int = 1337,
+    max_spearman_tokens: int = 1536,
 ) -> Dict[str, Any]:
     """Run full-layer streaming census of native neurons vs. matched random orthogonal directions.
 
     Global context:
-        Computes exact Pearson correlations between every neuron (and every
-        matched Haar-random orthogonal direction in the same layer!) and all 25
-        exact physical observables across all spatiotemporal patches, plus
-        higher-order activation moments (skewness, excess kurtosis, GELU
-        negative-dip fraction) and Direct Field Lens summaries.
+        Computes exact streaming Pearson correlations AND preregistered (H3a)
+        tie-aware Spearman rank correlations `|rho|` between every neuron (and
+        every matched Haar-random orthogonal direction in the same layer) and
+        all 25 physical observables, plus higher-order activation moments,
+        tail regime purity (`>p95` and `>p99`), and Direct Field Lens summaries.
     """
     n_obs = len(OBSERVABLE_NAMES)
     d_mlp = model.attention_blocks[layers[0]].mlp.mlp[0].out_features
@@ -135,6 +137,14 @@ def run_neuron_census(
     native_acc = {l: _init_acc(d_mlp) for l in layers}
     rand_acc = {l: _init_acc(n_rand_dirs) for l in layers}
 
+    # Stratified token subsampling for exact preregistered Spearman |rho| & >p95/>p99 tail purity.
+    est_total_tokens = max(1, len(windows) * 512)
+    spearman_stride = max(1, est_total_tokens // max(1, max_spearman_tokens))
+    obs_samples: List[np.ndarray] = []
+    ds_samples: List[np.ndarray] = []
+    nat_samples: Dict[int, List[np.ndarray]] = {l: [] for l in layers}
+    rnd_samples: Dict[int, List[np.ndarray]] = {l: [] for l in layers}
+
     # Dataset-level firing rates (regime selectivity across physics domains).
     dataset_names = sorted({w.dataset_name for w in windows})
     ds_to_idx = {name: i for i, name in enumerate(dataset_names)}
@@ -151,6 +161,10 @@ def run_neuron_census(
         n_tokens += nt
         ds_i = ds_to_idx[win.dataset_name]
         ds_tok_counts[ds_i] += nt
+
+        sub_obs = patch_obs[::spearman_stride].numpy().astype(np.float32)
+        obs_samples.append(sub_obs)
+        ds_samples.append(np.full(sub_obs.shape[0], ds_i, dtype=np.int32))
 
         with temporary_hooks(model) as hm:
             cache = hm.record_mlp_activations(layers=layers, store_pre_gelu=False, to_cpu=True)
@@ -170,7 +184,8 @@ def run_neuron_census(
             ds_sum_native[l][ds_i] += a.abs().sum(dim=0)
 
             # Random orthogonal direction projections (same layer activation manifold).
-            r = a.to(torch.float32) @ rand_proj[l]
+            a32 = a.to(torch.float32)
+            r = a32 @ rand_proj[l]
             r64 = r.to(torch.float64)
             racc = rand_acc[l]
             racc["m1"] += r64.sum(dim=0)
@@ -182,8 +197,51 @@ def run_neuron_census(
             racc["neg_dip_cnt"] += (r64 < -0.02).to(torch.float64).sum(dim=0)
             racc["cross_obs"] += r64.T @ patch_obs
 
+            nat_samples[l].append(a32[::spearman_stride].numpy())
+            rnd_samples[l].append(r[::spearman_stride].numpy())
+
     obs_mean = obs_sum / max(n_tokens, 1)
     obs_std = torch.sqrt((obs_sq / max(n_tokens, 1) - obs_mean.pow(2)).clamp_min(1e-12))
+
+    # Precompute rank-standardized observables once for fast exact Spearman |rho|.
+    obs_s_mat = np.concatenate(obs_samples, axis=0)[:max_spearman_tokens]
+    ds_s_arr = np.concatenate(ds_samples, axis=0)[:max_spearman_tokens]
+    n_sp = obs_s_mat.shape[0]
+    obs_ranks = rankdata(obs_s_mat, axis=0).astype(np.float64)
+    obs_r_mu = obs_ranks.mean(axis=0, keepdims=True)
+    obs_r_sd = obs_ranks.std(axis=0, keepdims=True)
+    obs_r_valid = obs_r_sd[0] > 1e-9
+    obs_r_z = np.zeros_like(obs_ranks)
+    obs_r_z[:, obs_r_valid] = (obs_ranks[:, obs_r_valid] - obs_r_mu[:, obs_r_valid]) / obs_r_sd[:, obs_r_valid]
+
+    def _spearman_and_tail_purity(mat: np.ndarray) -> Tuple[np.ndarray, float, float]:
+        """Compute exact tie-aware max |Spearman rho| per unit and mean >p95 / >p99 regime purity."""
+        ranks = rankdata(mat, axis=0).astype(np.float64)
+        mu_r = ranks.mean(axis=0, keepdims=True)
+        sd_r = ranks.std(axis=0, keepdims=True)
+        valid_u = sd_r[0] > 1e-9
+        rz = np.zeros_like(ranks)
+        rz[:, valid_u] = (ranks[:, valid_u] - mu_r[:, valid_u]) / sd_r[:, valid_u]
+        rho_mat = np.abs((rz.T @ obs_r_z) / max(n_sp, 1))
+        max_rho = np.clip(rho_mat.max(axis=1), 0.0, 1.0).astype(np.float32)
+
+        # Preregistered tail regime purity at >p95 and >p99 (dominant dataset share in upper tail).
+        n_ds = max(1, len(dataset_names))
+        if n_ds <= 1:
+            return max_rho, 1.0, 1.0
+        q95 = np.quantile(mat, 0.95, axis=0)
+        q99 = np.quantile(mat, 0.99, axis=0)
+        mask95 = mat >= q95[None, :]
+        mask99 = mat >= q99[None, :]
+        cnt95 = np.maximum(mask95.sum(axis=0), 1)
+        cnt99 = np.maximum(mask99.sum(axis=0), 1)
+        p95_max = np.zeros(mat.shape[1], dtype=np.float64)
+        p99_max = np.zeros(mat.shape[1], dtype=np.float64)
+        for di in range(n_ds):
+            in_d = ds_s_arr == di
+            p95_max = np.maximum(p95_max, mask95[in_d].sum(axis=0) / cnt95)
+            p99_max = np.maximum(p99_max, mask99[in_d].sum(axis=0) / cnt99)
+        return max_rho, float(p95_max.mean()), float(p99_max.mean())
 
     def _finalize(acc: Dict[str, torch.Tensor]) -> Dict[str, np.ndarray]:
         mu = acc["m1"] / max(n_tokens, 1)
@@ -221,6 +279,14 @@ def run_neuron_census(
     for l in layers:
         nat = _finalize(native_acc[l])
         rnd = _finalize(rand_acc[l])
+        nat_sp_mat = np.concatenate(nat_samples[l], axis=0)[:n_sp]
+        rnd_sp_mat = np.concatenate(rnd_samples[l], axis=0)[:n_sp]
+        nat_max_rho, nat_p95_pur, nat_p99_pur = _spearman_and_tail_purity(nat_sp_mat)
+        rnd_max_rho, rnd_p95_pur, rnd_p99_pur = _spearman_and_tail_purity(rnd_sp_mat)
+        # Release sample buffers per layer immediately to minimize peak RAM.
+        nat_samples[l].clear()
+        rnd_samples[l].clear()
+
         stamps = compute_direct_field_lens(model, l)
         lens_summary = summarize_field_lens_kernels(stamps)
 
@@ -229,7 +295,7 @@ def run_neuron_census(
         ds_shares = ds_means / (ds_means.sum(dim=0, keepdim=True) + 1e-12)
         regime_spec = ds_shares.max(dim=0).values.numpy().astype(np.float32)
 
-        # Compare native vs random kurtosis & peak observable selectivity.
+        # Compare native vs random kurtosis, Pearson |r|, Spearman |rho|, & tail regime purity.
         layer_summaries.append(
             {
                 "layer": int(l),
@@ -241,6 +307,14 @@ def run_neuron_census(
                 "random_max_abs_corr_mean": float(np.mean(rnd["max_abs_corr"])),
                 "native_max_abs_corr_p90": float(np.quantile(nat["max_abs_corr"], 0.90)),
                 "random_max_abs_corr_p90": float(np.quantile(rnd["max_abs_corr"], 0.90)),
+                "native_max_abs_spearman_mean": float(np.mean(nat_max_rho)),
+                "random_max_abs_spearman_mean": float(np.mean(rnd_max_rho)),
+                "native_max_abs_spearman_p90": float(np.quantile(nat_max_rho, 0.90)),
+                "random_max_abs_spearman_p90": float(np.quantile(rnd_max_rho, 0.90)),
+                "native_tail_purity_p95": nat_p95_pur,
+                "random_tail_purity_p95": rnd_p95_pur,
+                "native_tail_purity_p99": nat_p99_pur,
+                "random_tail_purity_p99": rnd_p99_pur,
                 "native_pos_active_rate_mean": float(np.mean(nat["pos_active_rate"])),
                 "native_neg_dip_rate_mean": float(np.mean(nat["neg_dip_rate"])),
                 "regime_specificity_mean": float(np.mean(regime_spec)),
@@ -255,10 +329,12 @@ def run_neuron_census(
         arrays_out[f"L{l}_native_std"] = nat["std"]
         arrays_out[f"L{l}_native_kurtosis"] = nat["excess_kurtosis"]
         arrays_out[f"L{l}_native_max_abs_corr"] = nat["max_abs_corr"]
+        arrays_out[f"L{l}_native_max_abs_spearman"] = nat_max_rho
         arrays_out[f"L{l}_native_best_obs_idx"] = nat["best_obs_idx"]
         arrays_out[f"L{l}_native_corr_matrix"] = nat["corr_matrix"]
         arrays_out[f"L{l}_random_kurtosis"] = rnd["excess_kurtosis"]
         arrays_out[f"L{l}_random_max_abs_corr"] = rnd["max_abs_corr"]
+        arrays_out[f"L{l}_random_max_abs_spearman"] = rnd_max_rho
         arrays_out[f"L{l}_regime_spec"] = regime_spec
         arrays_out[f"L{l}_lens_dom_ch"] = lens_summary["dominant_channel"]
         arrays_out[f"L{l}_lens_dom_frac"] = lens_summary["dominant_channel_frac"]
@@ -267,19 +343,31 @@ def run_neuron_census(
     # Layer-paired statistical summary across all analyzed layers (native vs random).
     nat_corrs = [s["native_max_abs_corr_mean"] for s in layer_summaries]
     rnd_corrs = [s["random_max_abs_corr_mean"] for s in layer_summaries]
+    nat_rhos = [s["native_max_abs_spearman_mean"] for s in layer_summaries]
+    rnd_rhos = [s["random_max_abs_spearman_mean"] for s in layer_summaries]
     nat_kurts = [s["native_kurtosis_median"] for s in layer_summaries]
     rnd_kurts = [s["random_kurtosis_median"] for s in layer_summaries]
+    nat_p95 = [s["native_tail_purity_p95"] for s in layer_summaries]
+    rnd_p95 = [s["random_tail_purity_p95"] for s in layer_summaries]
+    nat_p99 = [s["native_tail_purity_p99"] for s in layer_summaries]
+    rnd_p99 = [s["random_tail_purity_p99"] for s in layer_summaries]
 
     return {
         "n_tokens": int(n_tokens),
+        "n_spearman_tokens": int(n_sp),
         "d_mlp": int(d_mlp),
         "n_random_dirs_per_layer": int(n_rand_dirs),
         "observable_names": list(OBSERVABLE_NAMES),
         "dataset_names": dataset_names,
         "layer_summaries": layer_summaries,
         "overall_selectivity_stat": paired_wilcoxon_and_effect(nat_corrs, rnd_corrs, alternative="greater"),
+        "overall_spearman_stat": paired_wilcoxon_and_effect(nat_rhos, rnd_rhos, alternative="greater"),
         "overall_kurtosis_stat": paired_wilcoxon_and_effect(nat_kurts, rnd_kurts, alternative="greater"),
+        "overall_tail_purity_p95_stat": paired_wilcoxon_and_effect(nat_p95, rnd_p95, alternative="greater"),
+        "overall_tail_purity_p99_stat": paired_wilcoxon_and_effect(nat_p99, rnd_p99, alternative="greater"),
         "overall_native_corr_ci": paired_bootstrap_ci(nat_corrs),
         "overall_random_corr_ci": paired_bootstrap_ci(rnd_corrs),
+        "overall_native_spearman_ci": paired_bootstrap_ci(nat_rhos),
+        "overall_random_spearman_ci": paired_bootstrap_ci(rnd_rhos),
         "arrays": arrays_out,
     }

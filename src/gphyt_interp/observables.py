@@ -44,7 +44,7 @@ OBSERVABLE_NAMES: Tuple[str, ...] = (
     "coord_t",
 )
 
-# 10 primary physical targets screened for causal single-neuron steering (Pillar 3).
+# 11 primary physical targets screened for causal single-neuron steering (Pillar 3).
 STEERING_TARGET_OBSERVABLES: Tuple[str, ...] = (
     "kinetic_energy",
     "enstrophy",
@@ -61,14 +61,20 @@ STEERING_TARGET_OBSERVABLES: Tuple[str, ...] = (
 
 
 def _central_diff_xy(field: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Compute central spatial finite differences `(df/dx, df/dy)` on `(..., X, Y)`.
+    """Compute central spatial finite differences `(df/dx, df/dy)` on `(..., X, Y)` in model-grid units.
 
     Local explanation:
         Per `FloWsnr/General-Physics-Transformer/gphyt/data/phys_dataset.py`
         lines 233-242 and The Well specification, tensor axis -2 (length 256)
         is the x-axis (aligned with `vel_x`, channel 3) and axis -1 (length
         128) is the y-axis (aligned with `vel_y`, channel 4). Uses replicate
-        padding at domain edges and 0.5 central slope.
+        padding at domain edges and 0.5 central slope with unit grid spacing
+        `dx = dy = 1` in GPhyT's resized `(256, 128)` normalized coordinate
+        frame. Because Well datasets undergo per-channel `stats.yaml` z-score
+        normalization (potentially anisotropic across `vel_x`/`vel_y`) and
+        bilinear resizing to `(256, 128)`, derived differential observables
+        are normalized model-coordinate physical pseudo-invariants rather than
+        raw physical-unit PDE invariants.
     """
     orig_shape = field.shape
     f4 = field.reshape(-1, 1, orig_shape[-2], orig_shape[-1])
@@ -244,12 +250,17 @@ def compute_physics_losses(
     target: torch.Tensor,
     active_channels: Optional[Iterable[int]] = None,
 ) -> Dict[str, torch.Tensor]:
-    """Compute per-sample MSE, NMSE, and VRMSE over active physical channels.
+    """Compute per-sample official GPhyT per-channel MSE, NMSE, and VRMSE over active channels.
 
     Local explanation:
-        Matches `gphyt/models/transformer/loss_fns.py` (`MSELoss`, `NMSELoss`,
-        `VMSELoss`): evaluates only active non-padded channels in `DATASET_FIELDS`
-        so zero-padded fields do not artificially deflate error metrics.
+        Exactly matches vendored `FloWsnr/General-Physics-Transformer/gphyt/models/transformer/loss_fns.py`
+        (`MSELoss`, `NMSELoss`, `RVMSELoss`) and `gphyt/train/model_eval.py` lines 374-382:
+          - Reduces spatial and temporal axes `dims = (1, 2, 3)` per channel first
+            (with `+ 1e-6` denominator stability matching `NMSELoss` and `VMSELoss`),
+          - Then averages across active physical channels (`dim=-1`) to produce a
+            per-sample `(B,)` metric.
+        Also returns `nmse_pooled` and `vrmse_pooled` (channel-pooled reductions)
+        for transparent backward comparison with earlier pre-audit runs.
     """
     p = pred.float()
     t = target.float()
@@ -258,10 +269,31 @@ def compute_physics_losses(
         p = p[..., idx]
         t = t[..., idx]
 
-    reduce_dims = tuple(range(1, p.ndim))
-    mse = (p - t).pow(2).mean(dim=reduce_dims)
-    target_power = t.pow(2).mean(dim=reduce_dims).clamp_min(1e-8)
-    nmse = mse / target_power
-    target_var = t.var(dim=reduce_dims, unbiased=False).clamp_min(1e-8)
-    vrmse = torch.sqrt((mse / target_var).clamp_min(1e-12))
-    return {"mse": mse, "nmse": nmse, "vrmse": vrmse}
+    # Spatial+temporal axes `(1, ..., ndim-2)` preserving batch (dim 0) and channel (dim -1).
+    st_dims = tuple(range(1, p.ndim - 1))
+    residuals_sq = (p - t).pow(2)
+
+    # Official GPhyT per-channel MSE, NMSE, and VRMSE averaged across active channels.
+    mse_ch = residuals_sq.mean(dim=st_dims)  # (B, C)
+    mse = mse_ch.mean(dim=-1)  # (B,)
+
+    target_power_ch = t.pow(2).mean(dim=st_dims) + 1e-6  # (B, C)
+    nmse = (mse_ch / target_power_ch).mean(dim=-1)  # (B,)
+
+    # Match `VMSELoss` (`torch.std(target, dim=(1,2,3))**2 + 1e-6`) and `RVMSELoss` (`sqrt` per channel then mean).
+    target_var_ch = t.std(dim=st_dims).pow(2) + 1e-6  # (B, C)
+    vrmse = torch.sqrt((mse_ch / target_var_ch).clamp_min(1e-12)).mean(dim=-1)  # (B,)
+
+    # Legacy channel-pooled reductions retained for audit traceability.
+    all_dims = tuple(range(1, p.ndim))
+    mse_pooled = residuals_sq.mean(dim=all_dims)
+    nmse_pooled = mse_pooled / (t.pow(2).mean(dim=all_dims) + 1e-6)
+    vrmse_pooled = torch.sqrt((mse_pooled / (t.var(dim=all_dims, unbiased=False) + 1e-6)).clamp_min(1e-12))
+
+    return {
+        "mse": mse,
+        "nmse": nmse,
+        "vrmse": vrmse,
+        "nmse_pooled": nmse_pooled,
+        "vrmse_pooled": vrmse_pooled,
+    }

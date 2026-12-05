@@ -7,13 +7,15 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from gphyt_interp.sae_baseline import train_batchtopk_sae
+from gphyt_interp.sae_baseline import BatchTopKSAE, train_batchtopk_sae
 from gphyt_interp.stats import (
     aggregate_by_trajectory,
+    bootstrap_median_ci,
     gini_coefficient,
     holm_bonferroni,
     paired_bootstrap_ci,
     permutation_test_against_controls,
+    unpaired_mannwhitney_and_effect,
 )
 
 
@@ -39,8 +41,23 @@ def test_batchtopk_sae_enforces_l0_reduces_fvu_and_resumes_cleanly(tmp_path: Pat
         seed=0, device=torch.device("cpu"), checkpoint_path=ckpt,
     )
     assert ckpt.exists()
-    assert meta1["final"]["val_l0"] <= 4.01
-    assert meta1["final"]["val_fvu"] < 0.45
+    assert float(sae1.threshold.item()) > 0.0
+    assert meta1["final"]["val_l0"] <= 12.0  # JumpReLU thresholded L0 stays sparse around target k=4
+    assert meta1["final"]["val_fvu"] < 0.55
+
+    # Verify exact per-feature FVU invariant: a constant-mean predictor yields FVU = 1.000
+    # even when feature means span orders of magnitude (where global scalar var() would underestimate FVU!).
+    mean_offset = torch.linspace(-50.0, 50.0, 32)
+    x_shifted = x_va + mean_offset.unsqueeze(0)
+    sae_zero = BatchTopKSAE(d_in=32, d_sae=64, k=4)
+    with torch.no_grad():
+        sae_zero.b_dec.copy_(x_shifted.mean(dim=0))
+        sae_zero.encoder.weight.zero_()
+        sae_zero.encoder.bias.fill_(-10.0)
+        x_hat_mean, _ = sae_zero(x_shifted, use_batch_topk=False)
+        mse_mean = float(torch.nn.functional.mse_loss(x_hat_mean, x_shifted).item())
+        per_feat_var = float(x_shifted.var(dim=0, unbiased=False).mean().item())
+        assert abs(mse_mean / per_feat_var - 1.0) < 1e-5
 
     # Resume for 50 more steps from saved checkpoint.
     sae2, meta2 = train_batchtopk_sae(
@@ -74,3 +91,19 @@ def test_statistical_helpers_invariants() -> None:
 
     ci = paired_bootstrap_ci([1.0, 2.0, 3.0, 4.0, 5.0], n_resamples=2000, seed=0)
     assert ci["ci_low"] < ci["mean"] < ci["ci_high"]
+
+    # Verify unpaired Mann-Whitney U, Cliff's delta, median bootstrap CI, and Shapiro-Wilk heavy-tail detection.
+    mwu = unpaired_mannwhitney_and_effect([10.0, 11.0, 12.0, 13.0], [1.0, 2.0, 3.0, 4.0], alternative="greater")
+    assert mwu["p_value"] < 0.02
+    assert abs(mwu["cliffs_delta"] - 1.0) < 1e-9
+    assert mwu["median_treatment"] == 11.5 and mwu["median_control"] == 2.5
+
+    mci = bootstrap_median_ci([0.0, 0.0, 0.0, 0.0, 10.0], n_resamples=2000, seed=0)
+    assert mci["median"] == 0.0
+
+    # Heavy-tailed control sample with one huge outlier MUST fail Shapiro-Wilk normality check!
+    heavy_ctrl = np.concatenate([np.zeros(28), np.array([-0.01, 100.0])])
+    perm_ht = permutation_test_against_controls(target_effect=50.0, control_effects=heavy_ctrl)
+    assert perm_ht["shapiro_p"] < 1e-4
+    assert perm_ht["controls_normal"] is False
+    assert perm_ht["control_excess_kurtosis"] > 10.0

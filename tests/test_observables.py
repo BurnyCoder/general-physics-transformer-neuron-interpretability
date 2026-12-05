@@ -57,3 +57,34 @@ def test_patch_observables_shape_and_active_channel_losses() -> None:
     assert losses_active["mse"].max().item() < 1e-10
     losses_all = compute_physics_losses(pred, target, active_channels=None)
     assert losses_all["mse"].min().item() > 100.0
+
+
+def test_compute_physics_losses_matches_official_vendored_gphyt_losses() -> None:
+    """Per-channel MSE, NMSE, and VRMSE must match vendored official `gphyt.models.transformer.loss_fns` to <1e-6."""
+    from gphyt_interp.config import ensure_gphyt_on_path
+
+    ensure_gphyt_on_path()
+    from gphyt.models.transformer.loss_fns import MSELoss, NMSELoss, RVMSELoss
+
+    torch.manual_seed(123)
+    # Create anisotropic channel scales (like real multi-physics fields) so pooled vs per-channel differ sharply!
+    pred = torch.randn(3, 2, 16, 8, 5)
+    target = torch.randn(3, 2, 16, 8, 5)
+    scale = torch.tensor([0.05, 10.0, 1.0, 0.2, 5.0]).view(1, 1, 1, 1, 5)
+    pred = pred * scale + 0.1
+    target = target * scale
+
+    active = (0, 1, 3, 4)
+    ours = compute_physics_losses(pred, target, active_channels=active)
+
+    p_act = pred[..., list(active)]
+    t_act = target[..., list(active)]
+    ref_mse = MSELoss(return_scalar=False)(p_act, t_act).squeeze(1).squeeze(1).squeeze(1).mean(dim=-1)
+    ref_nmse = NMSELoss(return_scalar=False)(p_act, t_act).squeeze(1).squeeze(1).squeeze(1).mean(dim=-1)
+    ref_vrmse = RVMSELoss(return_scalar=False)(p_act, t_act).squeeze(1).squeeze(1).squeeze(1).mean(dim=-1)
+
+    assert torch.allclose(ours["mse"], ref_mse, atol=1e-6, rtol=1e-5)
+    assert torch.allclose(ours["nmse"], ref_nmse, atol=1e-6, rtol=1e-5)
+    assert torch.allclose(ours["vrmse"], ref_vrmse, atol=1e-6, rtol=1e-5)
+    # Verify legacy pooled metric is distinct on anisotropic channel scales.
+    assert not torch.allclose(ours["nmse"], ours["nmse_pooled"], rtol=1e-2)

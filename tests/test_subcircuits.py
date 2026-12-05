@@ -66,3 +66,41 @@ def test_leiden_mode_clustering_recovers_two_distinct_subcircuits() -> None:
     res = cluster_firing_profiles_leiden(drv, sup, k_neighbors=6, resolution=1.0, seed=42)
     assert res["n_modes"] == 2
     assert 0.45 <= res["dominant_mode_frac"] <= 0.55
+
+
+def test_subcircuit_analysis_uses_post_gelu_random_jacobian_and_unpaired_mwu() -> None:
+    """Verify random-direction post-GELU Jacobian decomposition, per-component centering, and unbiased subset MWU."""
+    from gphyt_interp.data_loader import TrajectoryWindow
+    from gphyt_interp.subcircuits import analyze_subcircuits_and_modes
+
+    torch.manual_seed(11)
+    model = build_tiny_test_model(hidden_dim=32, mlp_dim=64, num_heads=4, num_layers=3, img_size=(4, 32, 16))
+    wins = [
+        TrajectoryWindow(
+            x=torch.randn(4, 32, 16, 5),
+            y=torch.randn(1, 32, 16, 5),
+            dataset_name="rayleigh_benard" if i % 2 == 0 else "shear_flow",
+            trajectory_id=i,
+            time_idx=0,
+            dt_stride=1,
+            active_channels=(0, 1, 3, 4),
+        )
+        for i in range(4)
+    ]
+    res = analyze_subcircuits_and_modes(
+        model=model,
+        windows=wins,
+        target_layer=1,
+        neuron_indices=[0, 1, 2, 3],
+        device=torch.device("cpu"),
+        dtype=torch.float32,
+        n_firings_per_unit=8,
+        seed=42,
+        unit_groups=["top", "top", "rand", "rand"],
+    )
+    # Exact fp32 reconstruction for BOTH native neurons AND post-GELU random directions!
+    assert max(u["max_taylor_rec_err"] for u in res["native_units"]) < 1e-4
+    assert max(u["max_taylor_rec_err"] for u in res["random_units"]) < 1e-4
+    # Unbiased rand subset and Mann-Whitney U fields must be populated.
+    assert "unbiased_rand_subset" in res["summary"]
+    assert "cliffs_delta" in res["summary"]["stat_reader_gini_native_gt_random"]
