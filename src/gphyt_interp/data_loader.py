@@ -188,8 +188,13 @@ class WellPhysicsSplitDataset:
                 continue
             valid_t0s = list(range(0, max_t0 + 1))
             if max_windows_per_traj is not None and len(valid_t0s) > max_windows_per_traj:
-                chosen = np.linspace(0, len(valid_t0s) - 1, max_windows_per_traj, dtype=int)
-                valid_t0s = [valid_t0s[int(i)] for i in chosen]
+                if max_windows_per_traj == 1:
+                    # Single-window rollout evaluation picks the trajectory midpoint (developed physics)
+                    # rather than t0=0 (where Rayleigh-Benard starts quiescent with u_x = u_y = 0).
+                    valid_t0s = [valid_t0s[len(valid_t0s) // 2]]
+                else:
+                    chosen = np.linspace(0, len(valid_t0s) - 1, max_windows_per_traj, dtype=int)
+                    valid_t0s = [valid_t0s[int(i)] for i in chosen]
             for t0 in valid_t0s:
                 self.windows.append((gid, t0))
         # Deterministic ordering (no accidental reliance on RNG state).

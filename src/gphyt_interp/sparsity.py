@@ -154,18 +154,21 @@ def evaluate_model_on_windows(
             traj_ids.append(win.unique_traj_key)
             ds_names.append(win.dataset_name)
 
-    t_ids, t_nmse = aggregate_by_trajectory(win_nmse, traj_ids)
-    _, t_nmse_pooled = aggregate_by_trajectory(win_nmse_pooled, traj_ids)
+    t_ids, t_nmse_ch = aggregate_by_trajectory(win_nmse, traj_ids)
+    _, t_nmse_field = aggregate_by_trajectory(win_nmse_pooled, traj_ids)
     _, t_mse = aggregate_by_trajectory(win_mse, traj_ids)
     _, t_vrmse = aggregate_by_trajectory(win_vrmse, traj_ids)
+    # Use total-field-energy NMSE (`nmse_pooled`) as primary trajectory NMSE so quiescent initial frames
+    # (e.g. rayleigh_benard t0=0 where u_x=u_y=0 identically) cannot trigger a 0/1e-6 division singularity,
+    # while preserving official per-channel NMSE & VRMSE alongside exact MSE for full auditability.
     return {
         "trajectory_ids": t_ids,
-        "traj_nmse": t_nmse,
-        "traj_nmse_pooled": t_nmse_pooled,
+        "traj_nmse": t_nmse_field,
+        "traj_nmse_per_channel": t_nmse_ch,
         "traj_mse": t_mse,
         "traj_vrmse": t_vrmse,
-        "nmse_ci": paired_bootstrap_ci(t_nmse),
-        "nmse_pooled_ci": paired_bootstrap_ci(t_nmse_pooled),
+        "nmse_ci": paired_bootstrap_ci(t_nmse_field),
+        "nmse_per_channel_ci": paired_bootstrap_ci(t_nmse_ch),
         "mse_ci": paired_bootstrap_ci(t_mse),
         "vrmse_ci": paired_bootstrap_ci(t_vrmse),
         "n_windows": len(windows),
@@ -299,12 +302,33 @@ def run_sparsity_and_privileged_basis_suite(
             pca_row_indices.append(len(topk_results))
 
         intact_mean = max(intact["nmse_ci"]["mean"], 1e-12)
+        intact_mse_mean = max(intact["mse_ci"]["mean"], 1e-12)
+
+        # Per-dataset NMSE ratio breakdown so high-error OOD datasets never mask ID dataset sensitivity.
+        t_ids_ref = intact["trajectory_ids"]
+        ds_set = sorted({tid.split(":", 1)[0] for tid in t_ids_ref})
+        per_ds_ratios: Dict[str, Dict[str, float]] = {}
+        for ds_n in ds_set:
+            ds_idxs = [i for i, tid in enumerate(t_ids_ref) if tid.startswith(f"{ds_n}:")]
+            if not ds_idxs:
+                continue
+            i_ds = max(float(np.mean([intact["traj_nmse"][i] for i in ds_idxs])), 1e-12)
+            per_ds_ratios[ds_n] = {
+                "intact_nmse": i_ds,
+                "native_ratio": float(np.mean([res_native["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+                "orth_q_ratio": float(np.mean([orth_mean_traj[i] for i in ds_idxs]) / i_ds),
+                "pca_ratio": float(np.mean([res_pca["traj_nmse"][i] for i in ds_idxs]) / i_ds) if res_pca else float("nan"),
+                "random_k_ratio": float(np.mean([res_rand["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+                "complement_ratio": float(np.mean([res_comp["traj_nmse"][i] for i in ds_idxs]) / i_ds),
+            }
+
         entry = {
             "k_fraction": float(frac),
             "k_neurons": int(k),
             "ablated_pct": round((1.0 - k / d_mlp) * 100.0, 2),
             "native_nmse": res_native["nmse_ci"],
             "native_ratio": float(res_native["nmse_ci"]["mean"] / intact_mean),
+            "native_mse_ratio": float(res_native["mse_ci"]["mean"] / intact_mse_mean),
             "complement_nmse": res_comp["nmse_ci"],
             "complement_ratio": float(res_comp["nmse_ci"]["mean"] / intact_mean),
             "random_k_nmse": res_rand["nmse_ci"],
@@ -313,6 +337,7 @@ def run_sparsity_and_privileged_basis_suite(
             "orth_q_ratio": float(np.mean(orth_mean_traj) / intact_mean),
             "pca_nmse": res_pca["nmse_ci"] if res_pca else None,
             "pca_ratio": float(res_pca["nmse_ci"]["mean"] / intact_mean) if res_pca else None,
+            "per_dataset_ratios": per_ds_ratios,
             "traj_native_nmse": res_native["traj_nmse"],
             "traj_complement_nmse": res_comp["traj_nmse"],
             "traj_random_k_nmse": res_rand["traj_nmse"],

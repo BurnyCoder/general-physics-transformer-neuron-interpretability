@@ -302,9 +302,9 @@ def evaluate_sae_goodfire_audit(
         x = w.x.unsqueeze(0).to(device=device, dtype=dtype)
         tgt = w.y[:1].unsqueeze(0).to(device=device)
 
-        # 1. Intact
+        # 1. Intact (use total-field-energy NMSE to prevent 0/1e-6 blow-ups on quiescent t0=0 frames)
         y0 = model(x)
-        intact_nmse.append(float(compute_physics_losses(y0, tgt, active_channels=w.active_channels)["nmse"].item()))
+        intact_nmse.append(float(compute_physics_losses(y0, tgt, active_channels=w.active_channels)["nmse_pooled"].item()))
 
         # 2. Full SAE replacement (and tally firing mass)
         def _sae_replace(mode: str):
@@ -335,7 +335,7 @@ def evaluate_sae_goodfire_audit(
             with temporary_hooks(model) as hm:
                 hm.attach_post_gelu_hook(layer, _sae_replace(mode))
                 ym = model(x)
-            bucket.append(float(compute_physics_losses(ym, tgt, active_channels=w.active_channels)["nmse"].item()))
+            bucket.append(float(compute_physics_losses(ym, tgt, active_channels=w.active_channels)["nmse_pooled"].item()))
 
     active_atoms = (fire_counts > 0).cpu().numpy()
     mass_np = activity_mass.cpu().numpy()

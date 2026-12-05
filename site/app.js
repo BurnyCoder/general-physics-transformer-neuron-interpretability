@@ -5,7 +5,7 @@ const EXPLAINERS = {
   },
   expert: {
     title: "Technical Methodology Summary",
-    body: "We instrument GPhyT's dense pre-LN GELU MLPs (Linear(d,4d) -> GELU -> Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4x16x8 patches). All discovery statistics, candidate rankings, Leiden subcircuits, and BatchTopK SAEs are fit strictly on trajectory-disjoint Discovery/Validation splits and evaluated on Held-Out Test & zero-shot OOD physics (The Well) with trajectory-clustered paired bootstrap 95% CIs, Holm-Bonferroni correction, M=30 exact residual-norm-matched random controls, and linearized-LayerNorm Taylor attribution."
+    body: "We instrument GPhyT's dense pre-LN GELU MLPs (Linear(d,4d) -> GELU -> Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4x16x8 patches) over 4 Well PDE datasets (rayleigh_benard, shear_flow, euler_multi_quadrants_openBC, plus 100% isolated zero-shot OOD turbulent_radiative_layer_2D). All discovery statistics, candidate rankings, Leiden subcircuits, and JumpReLU-calibrated BatchTopK SAEs are fit strictly on trajectory-disjoint Discovery/Validation splits and evaluated on Held-Out Test & zero-shot OOD trajectories using official per-channel GPhyT NMSE/VRMSE, trajectory-clustered paired bootstrap 95% CIs, unpaired Mann-Whitney U tests for independent unit sets, Holm-Bonferroni correction, M=30-100 residual-norm-matched random controls with Shapiro-Wilk normality checks, and linearized-LayerNorm Taylor attribution."
   }
 };
 
@@ -71,17 +71,21 @@ async function init() {
       const tbody = document.querySelector("#steering-table tbody");
       tbody.innerHTML = filtered.map(r => {
         const oodZ = r.ood_transfer ? r.ood_transfer.vs_random_neurons.z_score.toFixed(2) : "—";
-        const pt = r.vs_random_neurons.p_t_adj_holm ?? r.vs_random_neurons.p_value_t ?? r.vs_random_neurons.p_value;
-        const verdict = r.criteria.passes_all_h6 ? "PASS (Strict Local)" : (r.criteria.passes_h6_broadcast ? "PASS (Semi-Local)" : "Partial");
+        const mCtrl = r.vs_random_neurons.m || 30;
+        const pPerm = r.vs_random_neurons.p_value;
+        const shP = r.vs_random_neurons.shapiro_p;
+        const shStr = (shP != null && !Number.isNaN(shP)) ? ` (SW ${shP.toExponential(1)})` : "";
+        const trivMark = (r.is_final_layer_trivial_locality || r.layer === 31) ? "†" : "";
+        const verdict = r.criteria.passes_all_h6 ? "PASS (Strict Local)" : (r.criteria.passes_h6_broadcast ? "PASS (Deep Broadcast)" : "Partial");
         return `<tr>
           <td><b>L${r.layer} N${r.neuron}</b></td>
           <td><code>${r.target_observable}</code></td>
           <td>${r.monotonicity_spearman_rho.toFixed(2)}</td>
           <td>${r.operating_target_shift.toExponential(2)}</td>
-          <td>${r.vs_random_neurons.z_score.toFixed(2)}</td>
-          <td>${pt.toExponential(1)}</td>
+          <td>${r.vs_random_neurons.z_score.toFixed(2)} (M=${mCtrl})</td>
+          <td>${pPerm.toFixed(4)}${shStr}</td>
           <td>${r.vs_random_directions.z_score.toFixed(2)}</td>
-          <td>${(100 * r.localized_patch_energy_frac).toFixed(1)}%</td>
+          <td>${(100 * r.localized_patch_energy_frac).toFixed(1)}%${trivMark}</td>
           <td><b>${oodZ}</b></td>
           <td class="${(r.criteria.passes_all_h6 || r.criteria.passes_h6_broadcast) ? "pass" : "partial"}">${verdict}</td>
         </tr>`;
@@ -123,15 +127,21 @@ async function init() {
   if (data.scale_runs && data.scale_runs.S && data.scale_runs.XL) {
     const s10 = data.scale_runs.S.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
     const xl10 = data.scale_runs.XL.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
-    p2Cards.push(["Scale Law S→XL (Top-10%)", `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x (ρ=+1.00)`]);
+    p2Cards.push(["Scale Law S→XL (Top-10%)", `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x`]);
   }
   if (data.sae_probes && data.sae_probes.sae && data.sae_probes.sae.L27) {
     const sr = data.sae_probes.sae.L27.seed_runs[0];
-    p2Cards.push(["BatchTopK SAEs (L6/16/27)", `0.0% near-copies · L27 FVU=${sr.train.val_fvu.toFixed(3)}`]);
-    p2Cards.push(["Native vs SAE Selectivity", `${sr.head_to_head.native_selectivity_mean.toFixed(3)} vs ${sr.head_to_head.sae_selectivity_mean.toFixed(3)} (2.5×)`]);
+    const ncPct = (100 * (sr.audit.near_copy_atom_frac_gt_08 || 0)).toFixed(1);
+    const deadPct = (100 * (sr.train.dead_latent_frac || 0)).toFixed(1);
+    const h2h = sr.head_to_head || {};
+    const natM = h2h.native_sparsity_matched_selectivity_mean ?? h2h.native_selectivity_mean ?? 0;
+    const saeS = h2h.sae_selectivity_mean ?? 0;
+    p2Cards.push(["BatchTopK SAEs (L27, JumpReLU)", `${ncPct}% near-copies · FVU=${sr.train.val_fvu.toFixed(3)} · ${deadPct}% dead`]);
+    p2Cards.push(["Held-Out Matched-L0 Selectivity", `Nat(match) ${natM.toFixed(3)} vs SAE ${saeS.toFixed(3)}`]);
   }
   if (data.recovery_ft) {
-    p2Cards.push(["R4.2 Top-10% Rollout FT (S)", `${data.recovery_ft.pre_ft_top10_rollout10_ratio.toFixed(1)}x → ${data.recovery_ft.post_ft_top10_rollout10_ratio.toFixed(2)}x (36.5× gain)`]);
+    const ftGain = data.recovery_ft.pre_ft_top10_rollout10_ratio / Math.max(data.recovery_ft.post_ft_top10_rollout10_ratio, 1e-6);
+    p2Cards.push(["R4.2 Top-10% Rollout FT (S)", `${data.recovery_ft.pre_ft_top10_rollout10_ratio.toFixed(1)}x → ${data.recovery_ft.post_ft_top10_rollout10_ratio.toFixed(2)}x (${ftGain.toFixed(1)}× gain)`]);
   }
   if (p2Grid && p2Cards.length) {
     p2Grid.innerHTML = p2Cards.map(([l, val]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${val}</div></div>`).join("");
