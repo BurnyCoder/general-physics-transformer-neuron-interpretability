@@ -1,7 +1,7 @@
 # Experiments Index & Summary
 
 **Last Updated:** 2026-12-05  
-**Status:** **Phase 1 COMPLETE on `gphyt-XL`** (Run 0, Experiment 1A `H6 CONFIRMED`, and Experiment 1B `H1 CONFIRMED` / nuanced H2/H3/H5 audited in [audit-phase1.md](../reviews/audit-phase1.md)). Launching **Run 2 (Cross-Scale Cleanliness: `S`, `M`, `L` vs. `XL`)** next.
+**Status:** **ALL 6 EXPERIMENTAL PHASES COMPLETE & PUBLISHED** — Run 0 (`GPhyT-XL` locked at `2.334 GB`), Experiment 1A (`H6 CONFIRMED`), Experiment 1B (`H1 CONFIRMED`, rollout `0.386×` stabilization), Run 2 (`H3c CONFIRMED` across 100× scale), Run 3 (12 BatchTopK SAEs — `0.0%` near-copies, Lasso probes `R² = 0.80–0.96`), Run 4 (GELU sign split, clamping, `95.8%` momentum conservation, `36.5×` recovery FT), full NeurIPS/arXiv paper ([`../paper.pdf`](../paper.pdf)), and final independent audit ([`../reviews/final-audit.md`](../reviews/final-audit.md)).
 
 ---
 
@@ -20,7 +20,7 @@
 
 ## Summary Table of Executed Runs & Baselines
 
-*(Populated automatically from `results/` once Run 0 begins; see [../planned-runs.md](../planned-runs.md) for the complete preregistered run matrix.)*
+*(All 7 executed phases below are backed by raw outputs in `results/` and linked per-experiment reports; see [../planned-runs.md](../planned-runs.md) for the locked preregistered run matrix.)*
 
 | Run ID | Model & Precision | Architecture / Basis | Objective / Task | Data Domains | Primary Metric | Control / Baseline Comparison | Status | Report |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
