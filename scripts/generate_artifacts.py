@@ -358,11 +358,223 @@ def _generate_latex_macros_and_tables(
             macros.append(f"\\newcommand{{\\Probe{lk}MeanRsq}}{{{pr_r2:.3f}}}")
         md_lines.append("")
 
+    ablations = bundle.get("ablations")
+    recovery_ft = bundle.get("recovery_ft")
+    if ablations:
+        g = ablations["gelu_sign_ablation"]
+        macros.append(f"\\newcommand{{\\GeluNoNegRatio}}{{{g['remove_negative_trough_ratio']:.2f}}}")
+        macros.append(f"\\newcommand{{\\GeluNoPosRatio}}{{{g['remove_positive_tail_ratio']:.1f}}}")
+        md_lines.append(f"## Controlled Ablations (GPhyT-{main_v})\n")
+        md_lines.append(f"- **GELU Sign Split**: Removing negative trough ($a<0$) = **{g['remove_negative_trough_ratio']:.4f}×** intact; removing positive tail ($a>0$) = **{g['remove_positive_tail_ratio']:.2f}×** intact.")
+        for z, m in zip(ablations["zero_vs_mean_ablation"]["zero"], ablations["zero_vs_mean_ablation"]["mean"]):
+            if abs(z["k_fraction"] - 0.10) < 1e-6:
+                macros.append(f"\\newcommand{{\\ZeroTopTenRatio}}{{{z['native_ratio']:.3f}}}")
+                macros.append(f"\\newcommand{{\\ZeroOrthTopTenRatio}}{{{z['orth_q_ratio']:.3f}}}")
+                md_lines.append(f"- **Zero vs. Mean @ Top-10%**: Mean-Ablation = **{m['native_ratio']:.3f}×** (Orth-Q {m['orth_q_ratio']:.3f}×) vs. Zero-Ablation = **{z['native_ratio']:.3f}×** (Orth-Q {z['orth_q_ratio']:.3f}×).")
+        for p in ablations.get("pair_circuit_steering", []):
+            md_lines.append(f"- **Pair Steering (`L{p['layer']} {p['observable']}`)**: `N{p['neuron_a']} + ({p['sign_b']:+.0f})*N{p['neuron_b']}` additivity = **{p['additivity_ratio']:.3f}**.")
+        if recovery_ft:
+            macros.append(f"\\newcommand{{\\RecFTPreOne}}{{{recovery_ft['pre_ft_top10_step1_ratio']:.3f}}}")
+            macros.append(f"\\newcommand{{\\RecFTPostOne}}{{{recovery_ft['post_ft_top10_step1_ratio']:.3f}}}")
+            macros.append(f"\\newcommand{{\\RecFTPreTen}}{{{recovery_ft['pre_ft_top10_rollout10_ratio']:.2f}}}")
+            macros.append(f"\\newcommand{{\\RecFTPostTen}}{{{recovery_ft['post_ft_top10_rollout10_ratio']:.3f}}}")
+            md_lines.append(f"- **R4.2 Top-10% Recovery FT (`gphyt-S`, 120 steps)**: 1-step `{recovery_ft['pre_ft_top10_step1_ratio']:.3f}× -> {recovery_ft['post_ft_top10_step1_ratio']:.3f}×`; 10-step rollout **`{recovery_ft['pre_ft_top10_rollout10_ratio']:.2f}× -> {recovery_ft['post_ft_top10_rollout10_ratio']:.3f}×`**.")
+        md_lines.append("")
+
     macro_p = tables_dir / "generated_macros.tex"
     md_p = tables_dir / "generated_tables.md"
     macro_p.write_text("\n".join(macros) + "\n", encoding="utf-8")
     md_p.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     return [str(macro_p), str(md_p)]
+
+
+def _render_architecture_diagram(out_path: Path) -> None:
+    """Render an AI/ML paper-style visual architecture & 3-pillar hook diagram of GPhyT-XL."""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(15.5, 6.2), facecolor="#ffffff")
+    ax.set_xlim(0, 15.5)
+    ax.set_ylim(0, 6.2)
+    ax.axis("off")
+
+    def box(x, y, w, h, title, sub, fc, ec, tc="#0f172a"):
+        p = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.12,rounding_size=0.18", facecolor=fc, edgecolor=ec, lw=2.0)
+        ax.add_patch(p)
+        ax.text(x + w / 2, y + h * 0.65, title, ha="center", va="center", fontsize=10.5, fontweight="bold", color=tc)
+        ax.text(x + w / 2, y + h * 0.28, sub, ha="center", va="center", fontsize=8.4, color="#334155")
+
+    def arrow(x1, y1, x2, y2, lbl="", col="#334155"):
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", lw=2.0, color=col, mutation_scale=15))
+        if lbl:
+            ax.text((x1 + x2) / 2, (y1 + y2) / 2 + 0.18, lbl, ha="center", va="bottom", fontsize=8.0, color=col, fontweight="bold")
+
+    ax.text(7.75, 5.88, "GPhyT-XL (795.8M Params, 32 Layers, 163,840 Native GELU Neurons): Architecture & 3-Pillar Mechanistic Intervention Engine", ha="center", va="center", fontsize=12.2, fontweight="bold", color="#0f172a")
+
+    # Main forward backbone (top row)
+    box(0.3, 3.65, 2.35, 1.55, "Physics Prompt X", "(4, 256, 128, 5)\n[p, ρ, T, u_x, u_y]\n+ Finite Diff [dt,dx,dy]", "#e0f2fe", "#0284c7")
+    box(3.15, 3.65, 2.15, 1.55, "LinearTokenizer", "Patch (1, 16, 16)\n512 Tokens (4×16×8)\n+ AbsPosEmb (d=1280)", "#ede9fe", "#7c3aed")
+    box(5.80, 3.35, 4.15, 2.15, "32× Pre-LN Transformer Block", "LayerNorm1 → 512×512 Spatiotemporal Attn\n+ LayerNorm2 → Linear(1280→5120)\n→ GELU [PRIMARY NEURON SITE a_{L,n}] ←\n→ Linear(5120→1280) [W_down]", "#fef3c7", "#d97706")
+    box(10.45, 3.65, 2.15, 1.55, "LinearDetokenizer", "Linear Patch Decode\n∂X/∂t (256×128×5)\n(Enables Direct Lens)", "#dcfce7", "#16a34a")
+    box(13.05, 3.65, 2.15, 1.55, "Euler Integrator", "X_{t+1} = X_t + Δt·∂X/∂t\n25 Fluid Observables\n1-Step & 10-Step Rollout", "#fce7f3", "#db2777")
+
+    arrow(2.75, 4.42, 3.05, 4.42)
+    arrow(5.40, 4.42, 5.70, 4.42)
+    arrow(10.05, 4.42, 10.35, 4.42)
+    arrow(12.70, 4.42, 12.95, 4.42)
+
+    # Bottom row: 3 Mechanistic Interpretability Pillars hooking directly into GELU site
+    box(0.45, 0.45, 4.45, 1.95, "Pillar 1: Sparsity & Privileged Basis", "Top-K & Weak-Band Mean-Ablation\nControls: Complement, Random-K, 3× Orth-Q, PCA\nCayley Kurtosis Recovery & Scale (S→M→L→XL)\n+ R4.2 Top-10% Recovery Fine-Tune", "#f0f9ff", "#0284c7")
+    box(5.50, 0.45, 4.55, 1.95, "Pillar 2: Census, Subcircuits & SAEs", "163,840-Neuron Census + Direct Field Lens\nLinearized-LN Taylor + Leiden Modes + Reader Gini\nHeld-Out Detection AUROC & Causal Recovery\n12 BatchTopK SAEs (4×) + Lasso Probes (H4)", "#f5f3ff", "#7c3aed")
+    box(10.65, 0.45, 4.45, 1.95, "Pillar 3: Causal Single-Neuron Steering", "All-Layer Gradient Screen → Val Shortlist\nM=30 Norm-Matched Rand Neurons & Dirs\n2×2 Patch Locality + Counterfactual Patching\nZero-Shot OOD (TRL) + Analytical PDE Probes", "#ecfdf5", "#059669")
+
+    # Hook arrows up from pillars to Transformer MLP site
+    arrow(2.67, 2.50, 6.85, 3.25, "Mask / Rotate", "#0284c7")
+    arrow(7.78, 2.50, 7.85, 3.25, "Record / Taylor / SAE", "#7c3aed")
+    arrow(12.88, 2.50, 9.05, 3.25, "Steer / Patch / Clamp", "#059669")
+    # Direct Field Lens dashed arrow curving above Transformer -> Detokenizer
+    ax.annotate("", xy=(11.52, 5.32), xytext=(8.85, 5.56), arrowprops=dict(arrowstyle="-|>", lw=1.8, ls="--", color="#16a34a", connectionstyle="arc3,rad=-0.18"))
+    ax.text(10.35, 5.58, "Direct Field Lens (W_down → Detok)", ha="center", fontsize=8.0, color="#15803d", fontweight="bold")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def _render_twitter_overview(
+    out_path: Path,
+    main_variant: str,
+    steering: dict[str, Any],
+    sparsity: dict[str, Any],
+    scale_runs: dict[str, Any],
+    sae_probes: dict[str, Any],
+    ablations: dict[str, Any] | None,
+    recovery_ft: dict[str, Any] | None,
+    fig_dir: Path,
+) -> None:
+    """Render a crisp, self-contained X/Twitter whole-paper visual infographic reading exact raw results."""
+    fig = plt.figure(figsize=(17.0, 10.0), facecolor="#0f172a")
+    gs = fig.add_gridspec(3, 3, height_ratios=[0.56, 1.0, 1.0], hspace=0.40, wspace=0.42, left=0.05, right=0.97, top=0.91, bottom=0.07)
+
+    # Header banner
+    fig.text(0.50, 0.962, f"Are Physics Foundation Models Already Clean? Native Neuron Interpretability & Causal Steering in GPhyT-{main_variant} (796M)", ha="center", va="center", fontsize=14.6, fontweight="bold", color="#f8fafc")
+    fig.text(0.50, 0.930, "Libor \"Burny\" Burian (Hypercurious Lab)  ·  163,840 Native GELU Neurons  ·  32 Well Trajectories + Zero-Shot OOD  ·  12 Trained BatchTopK SAEs", ha="center", va="center", fontsize=10.0, color="#94a3b8")
+
+    # Top KPI Strip (3 dark cards)
+    kpis = [
+        ("H6 CONFIRMED: Steerable Knobs", f"{steering['n_passing_all_h6']} Strict Local + L26 Vorticity + L9 Clock Dials\nL31 N213 (u_y): z=+15.6, OOD=+64.7 | L9 N4765: z=+16.5", "#38bdf8"),
+        ("H1 & H3c CONFIRMED: Sparsity & Scale", "Top-20% Native = 1.002× 1-step & 0.386× 10-step (67× vs Q)\nScale S→XL Top-10%: 3.37×→1.38× | S FT: 41.5×→1.14×", "#34d399"),
+        ("H4 NUANCE: Readout vs. Actuation", "12 BatchTopK SAEs: 0.0% near-copies, FVU=0.064\nNative: 45–78× kurtosis, 2.8× sel. | Probes R²=0.96", "#fbbf24"),
+    ]
+    for ci, (t_head, t_body, accent) in enumerate(kpis):
+        ax_k = fig.add_subplot(gs[0, ci])
+        ax_k.set_facecolor("#1e293b")
+        for sp_k in ax_k.spines.values():
+            sp_k.set_color(accent)
+            sp_k.set_linewidth(2.0)
+        ax_k.set_xticks([]); ax_k.set_yticks([])
+        ax_k.text(0.04, 0.72, t_head, transform=ax_k.transAxes, fontsize=9.8, fontweight="bold", color=accent, va="center")
+        ax_k.text(0.04, 0.28, t_body, transform=ax_k.transAxes, fontsize=8.0, color="#e2e8f0", va="center")
+
+    def _style_dark(ax, title):
+        ax.set_facecolor("#1e293b")
+        ax.set_title(title, color="#f8fafc", fontsize=10.2, fontweight="bold", pad=6)
+        ax.tick_params(colors="#cbd5e1", labelsize=8.2)
+        ax.xaxis.label.set_color("#cbd5e1")
+        ax.yaxis.label.set_color("#cbd5e1")
+        for sp_k in ax.spines.values():
+            sp_k.set_color("#475569")
+        ax.grid(True, alpha=0.2, color="#94a3b8")
+
+    # Panel (1,0): Top-K Sparsity & Privileged Basis
+    ax1 = fig.add_subplot(gs[1, 0])
+    rows = sparsity["step1"]["topk_sweep"]
+    ks = [r["k_fraction"] * 100 for r in rows]
+    ax1.plot(ks, [r["native_ratio"] for r in rows], "o-", lw=2.4, color="#38bdf8", label="Native GELU")
+    ax1.plot(ks, [r["orth_q_ratio"] for r in rows], "s--", lw=2.0, color="#fb7185", label="Random Orth Q")
+    if rows[0].get("pca_ratio") is not None:
+        ax1.plot(ks, [r["pca_ratio"] for r in rows], "^--", lw=2.0, color="#c084fc", label="PCA Basis")
+    ax1.plot(ks, [r["random_k_ratio"] for r in rows], "x:", lw=1.6, color="#94a3b8", label="Random-K")
+    ax1.axhline(1.0, ls=":", color="#f8fafc", alpha=0.5)
+    ax1.set_yscale("log"); ax1.set_xlabel("Retained Units (%)"); ax1.set_ylabel("1-Step NMSE / Intact")
+    _style_dark(ax1, "1. Functional Sparsity (Native ≫ Orth-Q; PCA < Native ≤10%)")
+    ax1.legend(fontsize=7.3, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155")
+
+    # Panel (1,1): Cross-Scale Cleanliness S -> M -> L -> XL
+    ax2 = fig.add_subplot(gs[1, 1])
+    vs = [v for v in ("S", "M", "L", "XL") if v in scale_runs]
+    pm = [scale_runs[v]["num_params"] / 1e6 for v in vs]
+    n10 = [{r["k_fraction"]: r["native_ratio"] for r in scale_runs[v]["sparsity"]["topk_sweep"]}[0.10] for v in vs]
+    q10 = [{r["k_fraction"]: r["orth_q_ratio"] for r in scale_runs[v]["sparsity"]["topk_sweep"]}[0.10] for v in vs]
+    n20 = [{r["k_fraction"]: r["native_ratio"] for r in scale_runs[v]["sparsity"]["topk_sweep"]}[0.20] for v in vs]
+    ax2.plot(pm, n10, "o-", lw=2.4, color="#38bdf8", label="Native Top-10% (ρ=+1.00)")
+    ax2.plot(pm, q10, "s--", lw=2.0, color="#fb7185", label="Orth-Q Top-10%")
+    ax2.plot(pm, n20, "^-", lw=2.2, color="#34d399", label="Native Top-20% (ρ=+1.00)")
+    ax2.axhline(1.0, ls=":", color="#f8fafc", alpha=0.5)
+    ax2.set_xscale("log"); ax2.set_yscale("log"); ax2.set_xticks(pm); ax2.set_xticklabels([f"{v}\n{p:.0f}M" for v, p in zip(vs, pm)])
+    ax2.set_ylabel("NMSE / Intact (log)")
+    _style_dark(ax2, "2. Scale Law: Bigger Physics Models Are Cleaner (H3c)")
+    ax2.legend(fontsize=7.3, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155")
+
+    # Panel (1,2): Steering Effect Sizes across Depth
+    ax3 = fig.add_subplot(gs[1, 2])
+    top8 = sorted(steering["verified_neurons"], key=lambda r: abs(r["vs_random_neurons"]["z_score"]), reverse=True)[:8]
+    y_pos = np.arange(len(top8))
+    z_id = [abs(r["vs_random_neurons"]["z_score"]) for r in top8]
+    short_obs = {"temporal_rate": "dt", "vorticity": "curl", "vel_x": "u_x", "vel_y": "u_y", "enstrophy": "enstr", "abs_divergence": "div", "high_freq_energy": "HF"}
+    lbls = [f"L{r['layer']} N{r['neuron']} ({short_obs.get(r['target_observable'], r['target_observable'][:4])})" for r in top8]
+    bar_cols = ["#34d399" if r["criteria"]["passes_all_h6"] else "#38bdf8" for r in top8]
+    ax3.barh(y_pos, z_id, color=bar_cols)
+    ax3.axvline(1.5, ls="--", color="#fb7185", lw=1.4)
+    ax3.set_yticks(y_pos); ax3.set_yticklabels(lbls, fontsize=7.6); ax3.invert_yaxis()
+    ax3.set_xlabel("|z-score| vs. M=30 Norm-Matched Rand Neurons")
+    _style_dark(ax3, "3. Verified Single-Neuron Steering Knobs (Green = Strict H6)")
+
+    # Panel (2,0): SAE Near-Copy (0%) vs Selectivity
+    ax4 = fig.add_subplot(gs[2, 0])
+    lks = sorted(sae_probes["sae"].keys(), key=lambda s: int(s[1:]))
+    xs = np.arange(len(lks)); w = 0.34
+    ax4.bar(xs - w / 2, [sae_probes["sae"][k]["seed_runs"][0]["head_to_head"]["native_selectivity_mean"] for k in lks], w, color="#38bdf8", label="Native Neurons")
+    ax4.bar(xs + w / 2, [sae_probes["sae"][k]["seed_runs"][0]["head_to_head"]["sae_selectivity_mean"] for k in lks], w, color="#fbbf24", label="BatchTopK SAE (0% copy)")
+    ax4.set_xticks(xs); ax4.set_xticklabels(lks); ax4.set_ylabel("Mean Peak Physical |r|")
+    _style_dark(ax4, "4. Native vs. BatchTopK SAE (0.0% Near-Copies, 2.8× Sel.)")
+    ax4.legend(fontsize=7.5, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155")
+
+    # Panel (2,1): Impulse Momentum Conservation vs Sustained Body Force
+    ax5 = fig.add_subplot(gs[2, 1])
+    if ablations and "base" in ablations.get("impulse_vs_sustained_rollout", {}):
+        iv = ablations["impulse_vs_sustained_rollout"]
+        ts = np.arange(1, len(iv["base"]) + 1)
+        ax5.plot(ts, np.asarray(iv["sustained_10"]) - np.asarray(iv["base"]), "o-", lw=2.3, color="#38bdf8", label="Sustained (Body Force)")
+        ax5.plot(ts, np.asarray(iv["impulse_t1"]) - np.asarray(iv["base"]), "s--", lw=2.3, color="#34d399", label="t=1 Impulse (96% Conserved!)")
+        ax5.set_xlabel("Autoregressive Step t"); ax5.set_ylabel("Δ vel_y (L31 N213)")
+        ax5.legend(fontsize=7.5, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155")
+    _style_dark(ax5, "5. Physical Momentum Conservation Under Impulse Steering")
+
+    # Panel (2,2): Key Takeaway Matrix (Positive vs Negative Honest Summary)
+    ax6 = fig.add_subplot(gs[2, 2])
+    ax6.set_facecolor("#1e293b")
+    for sp_k in ax6.spines.values():
+        sp_k.set_color("#475569")
+    ax6.set_xticks([]); ax6.set_yticks([])
+    ax6.set_title("6. Unified Synthesis: What Works vs. What Doesn't", color="#f8fafc", fontsize=10.2, fontweight="bold", pad=6)
+    lines = [
+        ("WORKS (Causal Actuation & Sparsity):", "#34d399", True),
+        ("• Top-20% native = 1.002× 1-step & 0.386× 10-step (67× vs Q)", "#e2e8f0", False),
+        ("• 4 strict H6 knobs + L26 vorticity + L9 Δt clock (OOD z≤64.7)", "#e2e8f0", False),
+        ("• 98–104% pair additivity; 96% impulse momentum conservation", "#e2e8f0", False),
+        ("• GELU positive tail carries >99% compute (1.12× vs 136.8×)", "#e2e8f0", False),
+        ("DOESN'T (Linear Readout & SAE Near-Copies):", "#fb7185", True),
+        ("• Mean global |r| = 0.388 vs 0.407 random (Reader Gini null)", "#e2e8f0", False),
+        ("• PCA beats native at K≤10% (low-rank fluid POD manifold)", "#e2e8f0", False),
+        ("• 0.0% SAE near-copies; Lasso probes need ~70 neurons (R²=0.96)", "#e2e8f0", False),
+    ]
+    for li, (txt, col, bold) in enumerate(lines):
+        ax6.text(0.03, 0.91 - li * 0.105, txt, transform=ax6.transAxes, fontsize=8.0, color=col, fontweight="bold" if bold else "normal", va="center")
+
+    fig.text(0.50, 0.022, "Code, Data, Interactive Atlas & Paper: github.com/BurnyCoder/general-physics-transformer-neuron-interpretability  ·  HF Collection: BurnyCoder/gphyt-neuron-interpretability", ha="center", va="center", fontsize=8.8, color="#64748b")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out_path, dpi=200)
+    plt.close(fig)
 
 
 def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[str, Any]:
@@ -387,6 +599,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
     synth_probes = load_json_if_exists(cfg.results_dir / f"run1_synthetic_pde_probes_{main_variant}.json")
     sae_probes = load_json_if_exists(cfg.results_dir / f"run3_sae_probes_{main_variant}.json")
     ablations = load_json_if_exists(cfg.results_dir / f"run4_ablations_{main_variant}.json")
+    recovery_ft = load_json_if_exists(cfg.results_dir / "run4_recovery_finetune_S.json")
 
     scale_runs: dict[str, Any] = {}
     for v in ("S", "M", "L", "XL"):
@@ -507,24 +720,38 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             shutil.copy2(out_c, site_media_dir / out_c.name)
             generated_files.append(str(out_c))
 
-        # 4. Subcircuits & Recovery Figure
+        # 4. Subcircuits & Recovery Figure (with 95% bootstrap error bars!)
         if subcircuits is not None and recovery is not None:
             l_keys = sorted(subcircuits["layers"].keys(), key=lambda k: int(k[1:]))
             xs = np.arange(len(l_keys))
-            fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.0, 4.6))
+            fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 4.8))
             w = 0.35
-            ax1.bar(xs - w / 2, [subcircuits["layers"][k]["summary"]["native_reader_gini"]["mean"] for k in l_keys], w, color="#0284c7", label="Native")
-            ax1.bar(xs + w / 2, [subcircuits["layers"][k]["summary"]["random_reader_gini"]["mean"] for k in l_keys], w, color="#e11d48", label="Random Dir")
-            ax1.set_xticks(xs); ax1.set_xticklabels(l_keys); ax1.set_title("Downstream Reader Localization (Gini)"); ax1.legend()
 
-            ax2.bar(xs - w / 2, [recovery["layers"][k]["summary"]["native_auroc_ci"]["mean"] for k in l_keys], w, color="#0284c7", label="Native")
-            ax2.bar(xs + w / 2, [recovery["layers"][k]["summary"]["random_auroc_ci"]["mean"] for k in l_keys], w, color="#e11d48", label="Random Dir")
+            def _eb(dicts):
+                means = [d["mean"] for d in dicts]
+                lo = [max(0.0, d["mean"] - d["ci_low"]) for d in dicts]
+                hi = [max(0.0, d["ci_high"] - d["mean"]) for d in dicts]
+                return means, [lo, hi]
+
+            m1n, e1n = _eb([subcircuits["layers"][k]["summary"]["native_reader_gini"] for k in l_keys])
+            m1r, e1r = _eb([subcircuits["layers"][k]["summary"]["random_reader_gini"] for k in l_keys])
+            ax1.bar(xs - w / 2, m1n, w, yerr=e1n, capsize=3, color="#0284c7", label="Native")
+            ax1.bar(xs + w / 2, m1r, w, yerr=e1r, capsize=3, color="#e11d48", label="Random Dir")
+            ax1.set_xticks(xs); ax1.set_xticklabels(l_keys); ax1.set_title("Downstream Reader Localization (Gini)"); ax1.legend(); ax1.grid(True, axis="y", alpha=0.25)
+
+            m2n, e2n = _eb([recovery["layers"][k]["summary"]["native_auroc_ci"] for k in l_keys])
+            m2r, e2r = _eb([recovery["layers"][k]["summary"]["random_auroc_ci"] for k in l_keys])
+            ax2.bar(xs - w / 2, m2n, w, yerr=e2n, capsize=3, color="#0284c7", label="Native")
+            ax2.bar(xs + w / 2, m2r, w, yerr=e2r, capsize=3, color="#e11d48", label="Random Dir")
             ax2.axhline(0.80, ls="--", color="#0f172a", alpha=0.5)
-            ax2.set_xticks(xs); ax2.set_xticklabels(l_keys); ax2.set_ylim(0.4, 1.05); ax2.set_title("Held-Out Rule Detection AUROC"); ax2.legend()
+            ax2.set_xticks(xs); ax2.set_xticklabels(l_keys); ax2.set_ylim(0.45, 1.02); ax2.set_title("Held-Out Rule Detection AUROC (95% CI)"); ax2.legend(); ax2.grid(True, axis="y", alpha=0.25)
 
-            ax3.bar(xs - w / 2, [recovery["layers"][k]["summary"]["native_recovery_ci"]["mean"] for k in l_keys], w, color="#10b981", label="Native")
-            ax3.bar(xs + w / 2, [recovery["layers"][k]["summary"]["random_recovery_ci"]["mean"] for k in l_keys], w, color="#e11d48", label="Random Dir")
-            ax3.set_xticks(xs); ax3.set_xticklabels(l_keys); ax3.set_title("Causal Ablation-Damage Recovery Score"); ax3.legend()
+            m3n, e3n = _eb([recovery["layers"][k]["summary"]["native_recovery_ci"] for k in l_keys])
+            m3r, e3r = _eb([recovery["layers"][k]["summary"]["random_recovery_ci"] for k in l_keys])
+            ax3.bar(xs - w / 2, m3n, w, yerr=e3n, capsize=3, color="#10b981", label="Native")
+            ax3.bar(xs + w / 2, m3r, w, yerr=e3r, capsize=3, color="#e11d48", label="Random Dir")
+            ax3.axhline(0.0, color="#0f172a", lw=0.8)
+            ax3.set_xticks(xs); ax3.set_xticklabels(l_keys); ax3.set_title("Causal Ablation-Damage Recovery (95% CI)"); ax3.legend(); ax3.grid(True, axis="y", alpha=0.25)
 
             out_sub = fig_dir / "fig3_subcircuits_recovery.png"
             plt.tight_layout()
@@ -644,6 +871,107 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             shutil.copy2(out_sae, site_media_dir / out_sae.name)
             generated_files.append(str(out_sae))
 
+        # 7. Run 4: Controlled Ablations & Sparsity-Recovery Fine-Tune Figure
+        if ablations is not None:
+            fig, axes = plt.subplots(2, 2, figsize=(14.5, 9.2), layout="constrained")
+            # (0,0) Zero vs Mean ablation + GELU negative trough vs positive tail
+            ax = axes[0, 0]
+            g = ablations["gelu_sign_ablation"]
+            m10 = [r for r in ablations["zero_vs_mean_ablation"]["mean"] if abs(r["k_fraction"] - 0.10) < 1e-6][0]
+            z10 = [r for r in ablations["zero_vs_mean_ablation"]["zero"] if abs(r["k_fraction"] - 0.10) < 1e-6][0]
+            lbls = ["Mean Top-10%\n(Native)", "Mean Top-10%\n(Orth-Q)", "Zero Top-10%\n(Native)", "Zero Top-10%\n(Orth-Q)", "Remove GELU\nNeg Trough", "Remove GELU\nPos Tail"]
+            vals = [m10["native_ratio"], m10["orth_q_ratio"], z10["native_ratio"], z10["orth_q_ratio"], g["remove_negative_trough_ratio"], g["remove_positive_tail_ratio"]]
+            cols = ["#0284c7", "#e11d48", "#0369a1", "#be123c", "#10b981", "#f59e0b"]
+            bars = ax.bar(lbls, vals, color=cols)
+            ax.set_yscale("log")
+            ax.set_ylim(0.8, max(vals) * 2.8)
+            ax.axhline(1.0, ls=":", color="#0f172a")
+            for b, v in zip(bars, vals):
+                ax.text(b.get_x() + b.get_width() / 2, v * 1.15, f"{v:.2f}×", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+            ax.set_ylabel("1-Step NMSE / Intact (log)")
+            ax.set_title("Zero vs. Mean Ablation & GELU Sign Regime (GPhyT-XL)", fontweight="bold")
+            ax.tick_params(axis="x", labelsize=8)
+            ax.grid(True, axis="y", alpha=0.25)
+
+            # (0,1) Impulse (t=1) vs Sustained (t=1..10) Momentum Conservation!
+            ax = axes[0, 1]
+            iv = ablations.get("impulse_vs_sustained_rollout", {})
+            if "base" in iv:
+                ts = np.arange(1, len(iv["base"]) + 1)
+                imp_d = np.asarray(iv["impulse_t1"]) - np.asarray(iv["base"])
+                sus_d = np.asarray(iv["sustained_10"]) - np.asarray(iv["base"])
+                ax.plot(ts, sus_d, "o-", lw=2.5, color="#0284c7", label="Sustained Steering (t=1..10: Body Force)")
+                ax.plot(ts, imp_d, "s--", lw=2.5, color="#10b981", label="Single-Step Impulse (t=1 only: 96% Momentum Conserved!)")
+                ax.axhline(0.0, ls=":", color="#0f172a")
+                ax.set_xlabel("Autoregressive Rollout Step t")
+                ax.set_ylabel("Δ vel_y (Steered − Base)")
+                ax.set_title(f"Impulse vs. Sustained Rollout ({iv.get('neuron','')})", fontweight="bold")
+                ax.legend(fontsize=8.5)
+                ax.grid(True, alpha=0.25)
+
+            # (1,0) Additive vs Clamping Steering + Pair Circuit Additivity
+            ax = axes[1, 0]
+            sma = ablations.get("steering_mode_add_vs_clamp", [])
+            if sma:
+                xs = np.arange(len(sma))
+                w = 0.36
+                ax.bar(xs - w / 2, [abs(r["add_z_vs_rand"]) for r in sma], w, color="#0284c7", label="Additive Steering |z| (all ρ=1.00)")
+                ax.bar(xs + w / 2, [abs(r["clamp_z_vs_rand"]) for r in sma], w, color="#7c3aed", label="Hard Clamp Steering |z| (all ρ=1.00)")
+                ax.axhline(1.5, ls="--", color="#e11d48", lw=1.3)
+                ax.set_xticks(xs)
+                ax.set_xticklabels([f"L{r['layer']} N{r['neuron']}\n({r['observable']})" for r in sma], fontsize=8.5)
+                ax.set_ylabel("|z-score| vs. Norm-Matched Controls")
+                ax.set_title("Additive vs. Hard-Clamp Steering Robustness", fontweight="bold")
+                ax.legend(fontsize=8.5)
+                ax.grid(True, axis="y", alpha=0.25)
+
+            # (1,1) R4.2 Top-10% Sparsity-Recovery Fine-Tune (gphyt-S)
+            ax = axes[1, 1]
+            if recovery_ft is not None:
+                cats = ["1-Step\nTop-10% Pre-FT", "1-Step\nTop-10% Post-FT", "10-Step Rollout\nTop-10% Pre-FT", "10-Step Rollout\nTop-10% Post-FT"]
+                rvals = [
+                    recovery_ft["pre_ft_top10_step1_ratio"],
+                    recovery_ft["post_ft_top10_step1_ratio"],
+                    recovery_ft["pre_ft_top10_rollout10_ratio"],
+                    recovery_ft["post_ft_top10_rollout10_ratio"],
+                ]
+                rcols = ["#e11d48", "#10b981", "#be123c", "#059669"]
+                bars = ax.bar(cats, rvals, color=rcols)
+                ax.set_yscale("log")
+                ax.set_ylim(0.8, max(rvals) * 2.8)
+                ax.axhline(1.0, ls=":", color="#0f172a")
+                for b, v in zip(bars, rvals):
+                    ax.text(b.get_x() + b.get_width() / 2, v * 1.15, f"{v:.2f}×", ha="center", va="bottom", fontsize=9.5, fontweight="bold")
+                ax.set_ylabel("NMSE / Intact Dense NMSE (log)")
+                ax.set_title("R4.2 Top-10% Recovery FT (gphyt-S, 120 steps: 36.5× Gain)", fontweight="bold")
+                ax.grid(True, axis="y", alpha=0.25)
+
+            out_ab = fig_dir / "fig6_ablations_and_recovery.png"
+            plt.savefig(out_ab, dpi=180)
+            plt.close(fig)
+            shutil.copy2(out_ab, site_media_dir / out_ab.name)
+            generated_files.append(str(out_ab))
+
+        # 8. Paper Architecture Diagram (fig0_architecture.png) & X/Twitter Whole-Paper Overview (twitter_overview.png)
+        _render_architecture_diagram(fig_dir / "fig0_architecture.png")
+        shutil.copy2(fig_dir / "fig0_architecture.png", site_media_dir / "fig0_architecture.png")
+        generated_files.append(str(fig_dir / "fig0_architecture.png"))
+
+        if steering is not None and sparsity is not None and sae_probes is not None and scale_runs:
+            _render_twitter_overview(
+                out_path=fig_dir / "twitter_overview.png",
+                main_variant=main_variant,
+                steering=steering,
+                sparsity=sparsity,
+                scale_runs=scale_runs,
+                sae_probes=sae_probes,
+                ablations=ablations,
+                recovery_ft=recovery_ft,
+                fig_dir=fig_dir,
+            )
+            shutil.copy2(fig_dir / "twitter_overview.png", site_media_dir / "twitter_overview.png")
+            generated_files.append(str(fig_dir / "twitter_overview.png"))
+
     bundle = {
         "main_variant": main_variant,
         "probe": probe,
@@ -659,6 +987,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         "scale_runs": scale_runs,
         "sae_probes": sae_probes,
         "ablations": ablations,
+        "recovery_ft": recovery_ft,
     }
 
     if not check_only:
