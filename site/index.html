@@ -35,10 +35,14 @@
       <h2 id="explainer-title">What Are We Seeing?</h2>
       <p id="explainer-body">
         GPhyT watches 4 snapshots of fluid and thermal physics and predicts how pressure, density, and velocity evolve next.
-        We probe individual native MLP neurons inside the largest model that fits an 8 GB RTX 5070 GPU, test whether native neurons
-        act as a clean sparse basis compared to random rotations and Sparse Autoencoders, and steer single neurons to physically control
-        vorticity, shocks, buoyancy, momentum, and simulated flow rate.
+        We probe individual native MLP neurons inside the largest model that fits an 8 GB RTX 5070 GPU (GPhyT-XL, 795.8M params),
+        test whether native neurons act as a clean sparse basis compared to random rotations, PCA, and BatchTopK SAEs, and steer
+        single neurons to physically control velocity, vorticity, and simulated flow rate—verifying zero-shot transfer to unseen physics.
       </p>
+      <div class="media-grid" style="margin-top:16px">
+        <img src="media/twitter_overview.png" alt="Whole-Paper Visual Summary" />
+        <img src="media/fig0_architecture.png" alt="GPhyT-XL Architecture & 3-Pillar Hook Engine" />
+      </div>
     </section>
 
     <section class="panel">
@@ -55,8 +59,8 @@
           <thead>
             <tr>
               <th>Neuron</th><th>Observable</th><th>Dose ρ</th><th>Shift (+2σ)</th>
-              <th>z vs M=30 Rand Neurons</th><th>p<sub>adj</sub></th><th>z vs M=30 Rand Dirs</th>
-              <th>Patch Locality</th><th>Rollout</th><th>H6 Verdict</th>
+              <th>z vs M=30 Rand Neurons</th><th>p<sub>t,adj</sub> (Holm)</th><th>z vs M=30 Rand Dirs</th>
+              <th>Patch Locality</th><th>Zero-Shot OOD z</th><th>H6 Verdict</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -81,8 +85,9 @@
     </section>
 
     <section class="panel">
-      <h2>3. Cross-Scale Cleanliness (S → M → L → XL) &amp; BatchTopK SAE Comparison</h2>
+      <h2>3. Cross-Scale Cleanliness (S → M → L → XL), BatchTopK SAEs &amp; Controlled Ablations</h2>
       <div id="scale-sae-summary" class="kpi-grid"></div>
+      <div class="media-grid" id="phase2-figures" style="margin-top:16px"></div>
     </section>
   </main>
 

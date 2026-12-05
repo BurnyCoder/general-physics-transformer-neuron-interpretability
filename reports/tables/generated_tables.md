@@ -55,3 +55,11 @@
 | **L16** | 0.0994 ± 0.0002 | 2765 | 0.0668 | **0.0%** | 0.996x | 0.996x | **0.4101** | 0.1506 | 0.587 |
 | **L27** | 0.0642 ± 0.0027 | 1228 | 0.0587 | **0.0%** | 1.013x | 1.013x | **0.4518** | 0.1802 | 0.326 |
 
+## Controlled Ablations (GPhyT-XL)
+
+- **GELU Sign Split**: Removing negative trough ($a<0$) = **1.1245×** intact; removing positive tail ($a>0$) = **136.78×** intact.
+- **Zero vs. Mean @ Top-10%**: Mean-Ablation = **1.377×** (Orth-Q 4.067×) vs. Zero-Ablation = **3.018×** (Orth-Q 12.845×).
+- **Pair Steering (`L9 temporal_rate`)**: `N4765 + (+1)*N1899` additivity = **0.980**.
+- **Pair Steering (`L26 vorticity`)**: `N3787 + (-1)*N886` additivity = **1.040**.
+- **R4.2 Top-10% Recovery FT (`gphyt-S`, 120 steps)**: 1-step `3.577× -> 1.374×`; 10-step rollout **`41.49× -> 1.138×`**.
+
