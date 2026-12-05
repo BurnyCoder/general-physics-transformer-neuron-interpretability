@@ -686,8 +686,10 @@ def validate_steered_neuron(
     mean_ablate_shift = float(np.mean(ablate_shifts))
     signed_ablate_shift = float(mean_ablate_shift * pred_ablate_sign)
 
+    # Use at least 25 random controls (when available) so exact one-sided permutation p_min = 1/26 = 0.0385 < 0.05.
+    n_abl_ctrl = min(25, len(ctrl_neurons))
     rand_ablate_shifts: List[float] = []
-    for cn in ctrl_neurons[: min(15, len(ctrl_neurons))]:
+    for cn in ctrl_neurons[:n_abl_ctrl]:
         cn_mean = float(ctrl_means_arr[int(cn)])
         with temporary_hooks(model) as hm:
             hm.intervene_steer_neurons(layer, [int(cn)], [cn_mean], mode="clamp")

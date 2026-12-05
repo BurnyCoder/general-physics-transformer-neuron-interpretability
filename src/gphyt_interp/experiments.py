@@ -298,7 +298,7 @@ def run1_steer_main(
             layer=cand_layer,
             neuron_idx=cand_neuron,
             neuron_std=float(cand["neuron_std"]),
-            neuron_mean=float(cand["neuron_mean"]),
+            neuron_mean=float(layer_means[cand_layer][cand_neuron]) if cand_layer in layer_means else float(cand["neuron_mean"]),
             target_observable=str(cand["observable"]),
             device=device,
             dtype=dtype,
@@ -444,8 +444,18 @@ def run1_steer_main(
         )
 
     # ---- Step 4: Controlled Analytical PDE Counterfactual Probes on Top Verified Neurons ----
+    # Include all local passes, deep-localized broadcast passes, AND global domain-wide dials passing C1+C2+C3+C5.
     top_for_synth = [
-        r for r in verified_list if r["criteria"]["passes_all_h6"] or r["criteria"]["passes_h6_broadcast"]
+        r
+        for r in verified_list
+        if r["criteria"]["passes_all_h6"]
+        or r["criteria"]["passes_h6_broadcast"]
+        or (
+            r["criteria"]["c1_monotonic"]
+            and r["criteria"]["c2_vs_controls"]
+            and r["criteria"]["c3_spec_and_rollout"]
+            and r["criteria"]["c5_necessity_or_patch"]
+        )
     ]
     if not top_for_synth:
         top_for_synth = sorted(

@@ -1,75 +1,121 @@
 {
   "variant": "S",
+  "dtype": "float32",
+  "split_provenance": {
+    "discovery": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 17,
+      "n_windows": 51,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 5,
+        "rayleigh_benard": 8,
+        "shear_flow": 4
+      }
+    },
+    "val": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 7,
+      "n_windows": 21,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 2,
+        "rayleigh_benard": 3,
+        "shear_flow": 2
+      }
+    },
+    "test": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 9,
+      "n_windows": 27,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 3,
+        "rayleigh_benard": 4,
+        "shear_flow": 2
+      }
+    }
+  },
   "k_fraction": 0.1,
   "steps": 120,
   "lr": 5e-05,
+  "seed": 42,
   "intact_step1_nmse": {
-    "mean": 0.05213325895389668,
-    "ci_low": 0.011877953306187313,
-    "ci_high": 0.11393306278508437,
-    "std": 0.07507697871897721,
-    "n": 6
+    "mean": 0.008607281337727153,
+    "ci_low": 0.002940279720658307,
+    "ci_high": 0.015092136487820183,
+    "std": 0.01004919891205594,
+    "n": 9
   },
   "pre_ft_top10_step1_nmse": {
-    "mean": 0.18649253776917854,
-    "ci_low": 0.10924099013209343,
-    "ci_high": 0.26663333270698786,
-    "std": 0.10926352041499149,
-    "n": 6
+    "mean": 0.1927062434454759,
+    "ci_low": 0.1294599077215901,
+    "ci_high": 0.2588708911470517,
+    "std": 0.10522980592143362,
+    "n": 9
   },
-  "pre_ft_top10_step1_ratio": 3.5772276951667386,
+  "pre_ft_top10_step1_ratio": 22.38874690906317,
   "post_ft_top10_step1_nmse": {
-    "mean": 0.07162514616114397,
-    "ci_low": 0.0257162651202331,
-    "ci_high": 0.13288584902572134,
-    "std": 0.07502998521494231,
-    "n": 6
+    "mean": 0.03558057638023186,
+    "ci_low": 0.020037757616524626,
+    "ci_high": 0.05187331495927302,
+    "std": 0.026072070645925104,
+    "n": 9
   },
-  "post_ft_top10_step1_ratio": 1.3738858379155747,
+  "post_ft_top10_step1_ratio": 4.133776390493505,
   "intact_rollout10_nmse": {
-    "mean": 0.16014740786825618,
-    "ci_low": 0.05234813829883933,
-    "ci_high": 0.2945002526976168,
-    "std": 0.16924167309789914,
-    "n": 6
+    "mean": 0.0432784927284552,
+    "ci_low": 0.01985445244160171,
+    "ci_high": 0.06585254468437698,
+    "std": 0.03726102901891961,
+    "n": 9
   },
   "pre_ft_top10_rollout10_nmse": {
-    "mean": 6.644488414128621,
-    "ci_low": 4.793633937835693,
-    "ci_high": 8.039301792780558,
-    "std": 2.295868070473798,
-    "n": 6
+    "mean": 4.4203477303187055,
+    "ci_low": 1.8397664626439412,
+    "ci_high": 8.558485570881102,
+    "std": 6.057067949569382,
+    "n": 9
   },
-  "pre_ft_top10_rollout10_ratio": 41.48982804388972,
+  "pre_ft_top10_rollout10_ratio": 102.13728463358356,
   "post_ft_top10_rollout10_nmse": {
-    "mean": 0.18223043531179428,
-    "ci_low": 0.11118859673539798,
-    "ci_high": 0.2559620377918084,
-    "std": 0.10060891320506628,
-    "n": 6
+    "mean": 0.2844956914583842,
+    "ci_low": 0.228240360526575,
+    "ci_high": 0.3469871354599794,
+    "std": 0.0984349773785442,
+    "n": 9
   },
-  "post_ft_top10_rollout10_ratio": 1.1378918818449095,
-  "post_ft_dense_step1_ratio": 1.1525741320870093,
+  "post_ft_top10_rollout10_ratio": 6.573604428495519,
+  "post_ft_dense_step1_ratio": 2.3629061949128403,
   "train_curve": [
     {
       "step": 1,
-      "mse": 0.056451473385095596
+      "mse": 0.028326742351055145
     },
     {
       "step": 30,
-      "mse": 0.07819216698408127
+      "mse": 0.012266276404261589
     },
     {
       "step": 60,
-      "mse": 0.01501796580851078
+      "mse": 0.01307670772075653
     },
     {
       "step": 90,
-      "mse": 0.005896422080695629
+      "mse": 0.006802042946219444
     },
     {
       "step": 120,
-      "mse": 0.011690035462379456
+      "mse": 0.008560681715607643
     }
   ]
 }
