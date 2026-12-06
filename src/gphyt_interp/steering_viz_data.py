@@ -16,6 +16,7 @@ from __future__ import annotations
 import gc
 import gzip
 import json
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -46,6 +47,26 @@ from gphyt_interp.viz_metadata import (
     list_planned_sweep_jobs,
     make_pack_id,
 )
+
+
+def _sanitize_json_strict(obj: Any) -> Any:
+    """Recursively convert non-finite floats (NaN/Inf) to None for strict RFC 8259 browser JSON."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, np.floating):
+        val = float(obj)
+        return val if math.isfinite(val) else None
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, np.ndarray):
+        return _sanitize_json_strict(obj.tolist())
+    if isinstance(obj, dict):
+        return {str(k): _sanitize_json_strict(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json_strict(v) for v in obj]
+    return obj
 
 
 def _downsample_2d(field_txy: np.ndarray, out_xy: Tuple[int, int]) -> np.ndarray:
@@ -677,7 +698,10 @@ def export_web_steering_pack(
 
     json_path = out_dir / f"{pack_id}.json"
     tmp_json = json_path.with_name(json_path.name + ".tmp")
-    tmp_json.write_text(json.dumps(pack_json, separators=(",", ":"), default=float), encoding="utf-8")
+    tmp_json.write_text(
+        json.dumps(_sanitize_json_strict(pack_json), separators=(",", ":"), allow_nan=False),
+        encoding="utf-8",
+    )
     tmp_json.replace(json_path)
 
     return {

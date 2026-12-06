@@ -17,6 +17,7 @@ Global context:
 from __future__ import annotations
 
 import json
+import textwrap
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -111,6 +112,19 @@ def _best_slice_y_and_zoom_box(delta_yx: np.ndarray) -> Tuple[int, Tuple[int, in
     return y_slice, best_box
 
 
+def _smooth_2d_for_contour(arr: np.ndarray, passes: int = 2) -> np.ndarray:
+    """Gentle 3x3 box smoothing used strictly for clean plume-edge contour display (never modifies numeric data)."""
+    out = np.asarray(arr, dtype=np.float32)
+    for _ in range(passes):
+        p = np.pad(out, 1, mode="edge")
+        out = (
+            p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:]
+            + p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:]
+            + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
+        ) / 9.0
+    return out
+
+
 def _draw_overlap_annotations(
     ax: plt.Axes,
     base_yx: np.ndarray,
@@ -131,12 +145,16 @@ def _draw_overlap_annotations(
     guide = get_observable_guide(obs)
 
     if obs == "temporal_rate" and struct_base_yx is not None and struct_steered_yx is not None:
-        # Plume-front motion trail: show previous frame edge (cyan dotted), unsteered t (white dashed), steered t (lime solid)!
-        lvl = float(np.median(struct_base_yx))
+        # Plume-front motion trail: lightly smoothed edge so previous (cyan), unsteered (white dashed), and steered (lime) are crisp!
+        sb_sm = _smooth_2d_for_contour(struct_base_yx, passes=3)
+        ss_sm = _smooth_2d_for_contour(struct_steered_yx, passes=3)
+        lvl = float(np.percentile(sb_sm, 65))
+        lw_scale = 1.35 if xlim is not None else 0.95
         if struct_prev_yx is not None:
-            ax.contour(xs, ys, struct_prev_yx, levels=[lvl], colors=["#38bdf8"], linewidths=[1.1], linestyles=":", alpha=0.85)
-        ax.contour(xs, ys, struct_base_yx, levels=[lvl], colors=["#ffffff"], linewidths=[1.35], linestyles="--", alpha=0.92)
-        ax.contour(xs, ys, struct_steered_yx, levels=[lvl], colors=["#a3e635"], linewidths=[1.5], linestyles="-", alpha=0.95)
+            sp_sm = _smooth_2d_for_contour(struct_prev_yx, passes=3)
+            ax.contour(xs, ys, sp_sm, levels=[lvl], colors=["#38bdf8"], linewidths=[lw_scale * 0.9], linestyles=":", alpha=0.88)
+        ax.contour(xs, ys, sb_sm, levels=[lvl], colors=["#ffffff"], linewidths=[lw_scale * 1.15], linestyles="--", alpha=0.92)
+        ax.contour(xs, ys, ss_sm, levels=[lvl], colors=["#a3e635"], linewidths=[lw_scale * 1.25], linestyles="-", alpha=0.95)
     else:
         # Structural anchor: unsteered (dashed black/white) vs steered (solid gold/lime) iso-contours.
         if guide["signed"]:
@@ -366,7 +384,12 @@ def plot_readable_steering_card(
              bbox=dict(boxstyle="round,pad=0.18", fc="#ecfeff", ec="#06b6d4", alpha=0.9))
     rect = mpatches.Rectangle((zx0, zy0), zx1 - zx0, zy1 - zy0, lw=1.5, ec="#ffffff", fc="none", ls="-")
     ax0.add_patch(rect)
-    ax0.set_title(f"1. Steered ({alpha_tag}) + Unsteered Overlap\nDashed=Base(α=0), Solid=Steered, Arrows=Δ push", fontsize=9.2, fontweight="bold")
+    p1_sub = (
+        "Cyan=t−1 · White dashed=Base · Lime=Steered"
+        if obs == "temporal_rate"
+        else "Dashed=Base · Gold=Steered · Arrows=Δ push"
+    )
+    ax0.set_title(f"1. Steered ({alpha_tag}) + Base Overlap\n{p1_sub}", fontsize=8.8, fontweight="bold")
     ax0.set_xlabel(scene["bottom_note"], fontsize=7.8, color="#334155")
     ax0.set_ylabel(scene["y_label"], fontsize=7.8, color="#334155")
     ax0.set_xticks([])
@@ -501,7 +524,7 @@ def plot_readable_steering_card(
         lo_ci = [d["target_shift_ci"]["ci_low"] for d in dc]
         hi_ci = [d["target_shift_ci"]["ci_high"] for d in dc]
         ax6.fill_between(a_aud, lo_ci, hi_ci, color="#0284c7", alpha=0.22, label="Audited 95% Traj CI")
-        ax6.plot(a_aud, m_aud, "o-", color="#0284c7", lw=2.3, ms=5, label="Audited Test (N=12)")
+        ax6.plot(a_aud, m_aud, "o-", color="#0284c7", lw=2.3, ms=5, label="Audited 2-Domain Test")
     if pack["is_sweep"]:
         # Overlay genuine 1-step sweep shifts on this scene across extended alpha ladder!
         sw_deltas = (pack["steered_means"][:, 0] - pack["base_means"][0]).tolist()
@@ -764,15 +787,17 @@ def plot_layman_steering_guide(
         ood_z = ((n_meta.get("ood_transfer") or {}).get("vs_random_neurons") or {}).get("z_score")
         ood_s = f" | OOD z={ood_z:+.1f}" if ood_z is not None and np.isfinite(ood_z) else ""
 
-        ax_txt.text(0.05, 0.90, f"L{layer} N{neuron} · {nickname}", fontsize=10.5, fontweight="bold", color=acc, va="top", transform=ax_txt.transAxes)
-        ax_txt.text(0.05, 0.74, f"Quantity: {guide['layman_name']} ({guide['symbol']})", fontsize=8.8, fontweight="bold", color="#0f172a", va="top", transform=ax_txt.transAxes)
-        ax_txt.text(0.05, 0.60, f"Colors:  {guide['pos_label']}\n            {guide['neg_label']}", fontsize=8.1, color="#334155", va="top", transform=ax_txt.transAxes)
-        ax_txt.text(0.05, 0.38, f"Effect:  {polarity['alpha_pos_text']}", fontsize=8.1, color="#0f172a", va="top", wrap=True, transform=ax_txt.transAxes)
+        qty_wrapped = textwrap.fill(f"Quantity: {guide['layman_name']} ({guide['symbol']})", width=44)
+        eff_wrapped = textwrap.fill(f"Effect: {polarity['alpha_pos_text']}", width=44)
+        ax_txt.text(0.05, 0.92, f"L{layer} N{neuron} · {nickname}", fontsize=10.3, fontweight="bold", color=acc, va="top", transform=ax_txt.transAxes)
+        ax_txt.text(0.05, 0.78, qty_wrapped, fontsize=8.4, fontweight="bold", color="#0f172a", va="top", transform=ax_txt.transAxes)
+        ax_txt.text(0.05, 0.61, f"Colors:\n  {guide['pos_label']}\n  {guide['neg_label']}", fontsize=8.0, color="#334155", va="top", transform=ax_txt.transAxes)
+        ax_txt.text(0.05, 0.37, eff_wrapped, fontsize=8.0, color="#0f172a", va="top", transform=ax_txt.transAxes)
         ax_txt.text(
             0.05,
             0.13,
             f"Audited: z={z_rn:+.1f} vs M={m_ctrl} random ctrls{ood_s}",
-            fontsize=7.8,
+            fontsize=7.6,
             fontweight="bold",
             color="#ffffff",
             va="top",
@@ -786,29 +811,50 @@ def plot_layman_steering_guide(
         _draw_overlap_annotations(
             ax_ov, base_yx, pos_yx, obs, du_yx=du_yx, struct_prev_yx=st_prev, struct_base_yx=st_base, struct_steered_yx=st_pos
         )
-        ax_ov.axhline(y_slice, color="#22d3ee", ls="--", lw=1.3)
+        if obs in ("vel_x", "vel_y"):
+            ax_ov.axhline(y_slice, color="#22d3ee", ls="--", lw=1.3)
+        ov_sub = "Plume Trail: Cyan=t−1 · White=Base · Lime=Steered" if obs == "temporal_rate" else f"Steered (+{demo_alpha:g}σ) Overlapped with Base"
         ax_ov.set_title(
-            f"Steered (+{demo_alpha:g}σ) + Unsteered Overlap" if r_idx == 0 else f"Steered (+{demo_alpha:g}σ) Overlapped with Base",
-            fontsize=9.2,
+            f"Steered (+{demo_alpha:g}σ) + Unsteered Overlap" if r_idx == 0 else ov_sub,
+            fontsize=9.0,
             fontweight="bold",
         )
         ax_ov.set_xticks([])
         ax_ov.set_yticks([])
         plt.colorbar(im, ax=ax_ov, fraction=0.030, pad=0.03)
 
-        # Col 2: Overlapped 1D Tank Slice (instant visual gap!)
+        # Col 2: Most legible direct difference curve (1D slice for velocity, Tank Mean over Time t=1..10 for vorticity & clock!)
         ax_1d = fig.add_subplot(gs[r_idx, 2])
-        x_c = np.arange(base_yx.shape[1])
-        ax_1d.fill_between(x_c, base_yx[y_slice], pos_yx[y_slice], color="#ef4444", alpha=0.22)
-        ax_1d.fill_between(x_c, base_yx[y_slice], neg_yx[y_slice], color="#2563eb", alpha=0.22)
-        ax_1d.plot(x_c, base_yx[y_slice], "--", color="#1e293b", lw=1.5, label="Unsteered (α=0)")
-        ax_1d.plot(x_c, pos_yx[y_slice], "-", color="#dc2626", lw=1.8, label=f"+{demo_alpha:g}σ")
-        ax_1d.plot(x_c, neg_yx[y_slice], "-", color="#2563eb", lw=1.8, label=f"−{demo_alpha:g}σ")
-        ax_1d.plot(x_c, ctrl_yx[y_slice], ":", color="#9333ea", lw=1.2, label="Rand Ctrl")
-        ax_1d.set_title("Overlapped 1D Slice (Shaded = Exact Δ)" if r_idx == 0 else f"1D Slice at Row y={y_slice}", fontsize=9.2, fontweight="bold")
-        ax_1d.set_ylabel(guide["symbol"], fontsize=8.2)
-        if r_idx == n_rows - 1:
-            ax_1d.set_xlabel("Tank Width (x)", fontsize=8.5)
+        if obs in ("vel_x", "vel_y"):
+            x_c = np.arange(base_yx.shape[1])
+            ax_1d.fill_between(x_c, base_yx[y_slice], pos_yx[y_slice], color="#ef4444", alpha=0.22)
+            ax_1d.fill_between(x_c, base_yx[y_slice], neg_yx[y_slice], color="#2563eb", alpha=0.22)
+            ax_1d.plot(x_c, base_yx[y_slice], "--", color="#1e293b", lw=1.5, label="Unsteered (α=0)")
+            ax_1d.plot(x_c, pos_yx[y_slice], "-", color="#dc2626", lw=1.8, label=f"+{demo_alpha:g}σ")
+            ax_1d.plot(x_c, neg_yx[y_slice], "-", color="#2563eb", lw=1.8, label=f"−{demo_alpha:g}σ")
+            ax_1d.plot(x_c, ctrl_yx[y_slice], ":", color="#9333ea", lw=1.2, label="Rand Ctrl")
+            ax_1d.set_title(
+                "Overlapped 1D Slice (Shaded = Exact Δ)" if r_idx == 0 else f"Overlapped 1D Slice (Row y={y_slice})",
+                fontsize=9.0,
+                fontweight="bold",
+            )
+            ax_1d.set_xlabel("Tank Width (x)", fontsize=8.0)
+            ax_1d.set_ylabel(guide["symbol"], fontsize=8.2)
+        else:
+            ts = np.arange(1, pack["base_obs"].shape[0] + 1)
+            bm = pack["base_means"]
+            pm = pack["steered_means"][pos_idx]
+            nm = pack["steered_means"][neg_idx]
+            cm = pack["ctrl_means"][pos_idx]
+            ax_1d.fill_between(ts, bm, pm, color="#ef4444", alpha=0.20)
+            ax_1d.fill_between(ts, bm, nm, color="#2563eb", alpha=0.20)
+            ax_1d.plot(ts, bm, "--", color="#1e293b", lw=1.6, label="Unsteered (α=0)")
+            ax_1d.plot(ts, pm, "o-", color="#dc2626", lw=1.9, ms=3.5, label=f"+{demo_alpha:g}σ")
+            ax_1d.plot(ts, nm, "s-", color="#2563eb", lw=1.9, ms=3.5, label=f"−{demo_alpha:g}σ")
+            ax_1d.plot(ts, cm, ":", color="#9333ea", lw=1.5, label="Rand Ctrl")
+            ax_1d.set_title(f"Tank Average Over Time (t=1..{len(ts)})", fontsize=9.0, fontweight="bold")
+            ax_1d.set_xlabel("Simulation Step t", fontsize=8.0)
+            ax_1d.set_ylabel(f"Mean {guide['symbol']}", fontsize=8.2)
         ax_1d.legend(fontsize=6.8, loc="best", ncol=2)
         ax_1d.grid(True, alpha=0.25)
 

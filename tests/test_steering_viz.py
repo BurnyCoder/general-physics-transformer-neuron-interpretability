@@ -162,6 +162,8 @@ def test_collect_export_decode_web_pack_and_plots_roundtrip(tmp_path: Path) -> N
             hist_bins=20,
         )
         json_p = web_dir / f"{summary['pack_id']}.json"
+        raw_txt = json_p.read_text(encoding="utf-8")
+        assert "NaN" not in raw_txt and "Infinity" not in raw_txt
         decoded = decode_web_steering_pack(json_p)
         meta = decoded["meta"]
         arrs = decoded["arrays"]
