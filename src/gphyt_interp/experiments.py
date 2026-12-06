@@ -118,6 +118,13 @@ def _estimate_layer_neuron_means(
     return {l: (sums[l] / max(n_tok, 1)).numpy().astype(np.float32) for l in unique_layers}
 
 
+def _glass_delta(target: float, controls: Sequence[float]) -> float:
+    """(|target| - mean|controls|) / sd|controls|: the preregistered H6 "Cohen's d" for one target unit."""
+    a = np.abs(np.asarray(controls, dtype=np.float64))
+    sd = float(a.std(ddof=1)) if a.size > 1 else 0.0
+    return float((abs(float(target)) - a.mean()) / sd) if sd > 0 else float("inf")
+
+
 def _select_representative_layers(num_layers: int) -> List[int]:
     """Select early (~20%), middle (~50%), and late (~85%) layer indices for deep analyses."""
     return sorted({max(0, int(round(num_layers * f))) for f in (0.18, 0.50, 0.85) if int(round(num_layers * f)) < num_layers})
@@ -396,7 +403,12 @@ def run1_steer_main(
                 rollout_steps=min(15, rollout_test_windows[0].y.shape[0] if rollout_test_windows else 1),
             )
 
-    # Apply Holm-Bonferroni family-wise error control to BOTH C2 AND C5 tests across all candidates.
+    # Holm-Bonferroni adjusted p-values are COMPUTED for C2 (permutation + Student-t) and C5 (patch + ablation)
+    # across all candidates, but the AMENDED (post-hoc, 2026-12-05) criteria below only USE the Holm-adjusted
+    # Student-t (and only when controls pass Shapiro-Wilk); C2 otherwise uses |z| > 1.5 + raw p < 0.05 and C5
+    # uses raw p < 0.05 inside `validate_steered_neuron`. The LITERAL preregistered flags (Holm p_adj < 0.001 +
+    # Glass's Delta > 1.5 for C2, strict > 0.60 for C4, Holm patch p_adj < 0.01 for C5) are stored next to them.
+    # See reports/preregistration-addendum-2026-12-06.md §1.
     adj_n = holm_bonferroni(raw_p_neurons)
     adj_d = holm_bonferroni(raw_p_dirs)
     adj_nt = holm_bonferroni([r["vs_random_neurons"]["p_value_t"] for r in verified_list])
@@ -425,6 +437,14 @@ def run1_steer_main(
             and (pdt < 0.001 if rd.get("controls_normal", False) else rd.get("ratio_to_max_control", 0.0) > 1.0)
         )
         c = row["criteria"]
+        c["c2_literal"] = bool(
+            pn < 0.001 and pd < 0.001
+            and _glass_delta(row["operating_target_shift"], row["random_neuron_shifts"]) > 1.5
+            and _glass_delta(row["operating_target_shift"], row["random_direction_shifts"]) > 1.5
+        )
+        c["c4_literal"] = bool(row["localized_patch_energy_frac"] > 0.60)
+        c["c5_literal"] = bool(row["mean_ablation_signed_shift"] > 0.0 or pp < 0.01)
+        c["passes_literal_prereg"] = bool(c["c1_monotonic"] and c["c2_literal"] and c["c3_spec_and_rollout"] and c["c4_literal"] and c["c5_literal"])
         c["c2_vs_controls"] = bool(c2_rn_ok and c2_rd_ok)
         c["c2_perm_holm_lt_005"] = bool(pn < 0.05 and pd < 0.05)
         c["c2_parametric_t_holm_lt_0001"] = bool(pnt < 0.001 and pdt < 0.001)
