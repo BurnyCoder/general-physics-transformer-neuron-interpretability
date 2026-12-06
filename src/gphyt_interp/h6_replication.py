@@ -283,7 +283,22 @@ def _save_npz(path: Path, **arrays: Any) -> None:
     """Atomic npz write (tmp file + replace) so an interrupted run never leaves a corrupt checkpoint."""
     tmp = path.with_name(path.stem + ".tmp.npz")
     np.savez_compressed(tmp, **arrays)
+    # On Windows os.replace raises PermissionError (WinError 5) while another process (indexer, antivirus,
+    # a reader) briefly holds the target open; retry with backoff instead of killing a multi-hour run.
+    # https://docs.python.org/3/library/os.html#os.replace
+    for attempt in range(20):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            time.sleep(0.5 * (attempt + 1))
     tmp.replace(path)
+
+
+def _load_npz(path: Path) -> Dict[str, np.ndarray]:
+    """Load every array eagerly and CLOSE the file: a lazily-open NpzFile blocks a later os.replace on Windows."""
+    with np.load(path) as z:  # NpzFile is a context manager: https://numpy.org/doc/stable/reference/generated/numpy.lib.npyio.NpzFile.html
+        return {k: z[k] for k in z.files}
 
 
 def run_c2_arm(ctx: UnitContext, arm: str, out_path: Path, logger: Any, live: Any = None) -> Dict[str, Any]:
@@ -293,7 +308,7 @@ def run_c2_arm(ctx: UnitContext, arm: str, out_path: Path, logger: Any, live: An
     shifts: List[np.ndarray] = []
     collat: List[np.ndarray] = []
     if out_path.exists():
-        z = np.load(out_path)
+        z = _load_npz(out_path)
         shifts, collat = list(z["shifts"]), list(z["collat"])
         if bool(z["complete"]) or bool(z["stopped_early"]):
             return {"shifts": z["shifts"], "collat": z["collat"], "stopped_early": bool(z["stopped_early"]), "ids": z["ids"]}
@@ -498,7 +513,7 @@ def record_donor_acts(ctx: UnitContext, donors: Sequence[int]) -> torch.Tensor:
 def run_c5_arms(ctx: UnitContext, core: Dict[str, Any], layer_means: np.ndarray, out_path: Path, logger: Any) -> Dict[str, Dict[str, np.ndarray]]:
     """C5 control banks: m=1,000 random neurons clamped to their Discovery means / patched donor->recipient."""
     if out_path.exists():
-        z = np.load(out_path)
+        z = _load_npz(out_path)
         if bool(z["complete"]):
             return {"ablation": {"stat": z["abl"]}, "patch": {"stat": z["patch"]}}
     d_mlp = ctx.w_down.shape[1]

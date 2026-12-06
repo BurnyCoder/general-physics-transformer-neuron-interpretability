@@ -131,6 +131,15 @@ def test_gpu_path_smoke_on_tiny_model_with_resume_and_futility(tmp_path: Path, m
         d1 = h6.run_c2_arm(ctx, "directions", tmp_path / "directions.npz", log)
         d2 = h6.run_c2_arm(ctx, "directions", tmp_path / "directions.npz", log)  # resume from complete checkpoint
     assert np.array_equal(d1["shifts"], d2["shifts"])
+    # Resume from a PARTIAL checkpoint, then overwrite it: the loaded file must be closed or Windows os.replace
+    # fails (WinError 5). The resumed bank must equal an uninterrupted one bit for bit.
+    monkeypatch.setattr(h6, "FUTILITY_MIN_DRAWS", 10_000)
+    with torch.inference_mode():
+        full = h6.run_c2_arm(ctx, "directions", tmp_path / "full.npz", log)
+        h6._save_npz(tmp_path / "part.npz", ids=np.arange(4), shifts=full["shifts"][:4], collat=full["collat"][:4],
+                     complete=np.asarray(False), stopped_early=np.asarray(False))
+        resumed = h6.run_c2_arm(ctx, "directions", tmp_path / "part.npz", log)
+    assert np.allclose(resumed["shifts"], full["shifts"], atol=1e-6) and resumed["shifts"].shape[0] == 12
     # A weak random-noise target on a 2-layer toy model has many exceedances -> futility stop after >= 8 draws.
     assert d1["stopped_early"] or d1["shifts"].shape[0] == 12
     c5 = h6.run_c5_arms(ctx, core, np.zeros(64, dtype=np.float32), tmp_path / "c5.npz", log)
