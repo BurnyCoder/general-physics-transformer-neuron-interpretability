@@ -241,7 +241,19 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="GPhyT Native Neuron Interpretability Pipeline")
     parser.add_argument(
         "--phase",
-        choices=["run0", "run1_steer", "run1_clean", "run1", "run2", "run3", "run4", "run4_ft", "dashboard"],
+        choices=[
+            "run0",
+            "run1_steer",
+            "run1_clean",
+            "run1",
+            "run2",
+            "run3",
+            "run4",
+            "run4_ft",
+            "steering_sweeps",
+            "steering_lab",
+            "dashboard",
+        ],
         required=True,
         help="Pipeline phase to execute (run1_steer runs neuron finding & steering FIRST)",
     )
@@ -355,6 +367,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         run4_recovery_finetune(
             cfg, variant=ft_variant, dtype_name=ft_dtype, splits=ft_splits, rollout_test_windows=ft_roll["test"]
         )
+    elif args.phase == "steering_sweeps":
+        from gphyt_interp.steering_viz_data import run_featured_steering_sweeps
+
+        run_featured_steering_sweeps(cfg, variant=variant, dtype_name=dtype_name)
+    elif args.phase == "steering_lab":
+        import uvicorn
+        from gphyt_interp.steering_server import create_live_steering_app_from_config
+
+        app = create_live_steering_app_from_config(cfg, variant=variant, dtype_name=dtype_name)
+        uvicorn.run(app, host="127.0.0.1", port=cfg.dashboard_port)
 
 
 if __name__ == "__main__":

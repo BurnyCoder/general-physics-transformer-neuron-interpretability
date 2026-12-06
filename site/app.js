@@ -1,13 +1,18 @@
+import { InteractiveSteeringLab } from "./steering_lab.js";
+
 const EXPLAINERS = {
   layman: {
-    title: "Plain-English Guide",
-    body: "Think of GPhyT as a giant digital wind tunnel made of 32 stacked layers of neurons. Earlier AI research argued you had to build an extra decoder (a Sparse Autoencoder) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics: can we turn off 80–90% of weakly firing neurons without breaking the simulation, and can we turn a SINGLE native neuron up or down like a physical dial for swirl, shock sharpness, buoyancy, or flow speed?"
+    title: "Plain-English Guide: How to Read Steered Physics Neurons",
+    body: "Think of GPhyT as a giant digital wind tunnel made of 32 stacked layers of neurons. Earlier AI research argued you had to build an extra decoder (a Sparse Autoencoder) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics: we found a crisp split—passively reading smooth fields is distributed across teams of neurons, yet actively STEERING the simulation works through individual built-in neurons acting like physical control dials for up/down flow, sideways wind, swirl, and simulation clock speed."
   },
   expert: {
     title: "Technical Methodology Summary",
-    body: "We instrument GPhyT's dense pre-LN GELU MLPs (Linear(d,4d) -> GELU -> Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4x16x8 patches) over 4 Well PDE datasets (rayleigh_benard, shear_flow, euler_multi_quadrants_openBC, plus 100% isolated zero-shot OOD turbulent_radiative_layer_2D). All discovery statistics, candidate rankings, Leiden subcircuits, and JumpReLU-calibrated BatchTopK SAEs are fit strictly on trajectory-disjoint Discovery/Validation splits and evaluated on Held-Out Test & zero-shot OOD trajectories using official per-channel GPhyT NMSE/VRMSE, trajectory-clustered paired bootstrap 95% CIs, unpaired Mann-Whitney U tests for independent unit sets, Holm-Bonferroni correction, M=30-100 residual-norm-matched random controls with Shapiro-Wilk normality checks, and linearized-LayerNorm Taylor attribution."
+    body: "We instrument GPhyT's dense pre-LN GELU MLPs (Linear(d,4d) -> GELU -> Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4x16x8 patches) over 4 Well PDE datasets (rayleigh_benard, shear_flow, euler_multi_quadrants_openBC, plus 100% isolated zero-shot OOD turbulent_radiative_layer_2D). All discovery statistics, candidate rankings, Leiden subcircuits, and JumpReLU-calibrated BatchTopK SAEs are fit strictly on trajectory-disjoint Discovery/Validation splits and evaluated on Held-Out Test & zero-shot OOD trajectories using official per-channel GPhyT NMSE/VRMSE, trajectory-clustered paired bootstrap 95% CIs, unpaired Mann-Whitney U tests, Holm-Bonferroni correction, M=30-100 residual-norm-matched random controls with Shapiro-Wilk normality checks, and linearized-LayerNorm Taylor attribution."
   }
 };
+
+let expertMode = false;
+let labInstance = null;
 
 function setupToggle() {
   const bLay = document.getElementById("btn-layman");
@@ -15,12 +20,20 @@ function setupToggle() {
   const title = document.getElementById("explainer-title");
   const body = document.getElementById("explainer-body");
   bLay.onclick = () => {
-    bLay.classList.add("active"); bExp.classList.remove("active");
-    title.textContent = EXPLAINERS.layman.title; body.textContent = EXPLAINERS.layman.body;
+    expertMode = false;
+    bLay.classList.add("active");
+    bExp.classList.remove("active");
+    title.textContent = EXPLAINERS.layman.title;
+    body.textContent = EXPLAINERS.layman.body;
+    if (labInstance) labInstance.renderAll();
   };
   bExp.onclick = () => {
-    bExp.classList.add("active"); bLay.classList.remove("active");
-    title.textContent = EXPLAINERS.expert.title; body.textContent = EXPLAINERS.expert.body;
+    expertMode = true;
+    bExp.classList.add("active");
+    bLay.classList.remove("active");
+    title.textContent = EXPLAINERS.expert.title;
+    body.textContent = EXPLAINERS.expert.body;
+    if (labInstance) labInstance.renderAll();
   };
 }
 
@@ -30,7 +43,9 @@ async function init() {
   try {
     const resp = await fetch("data/atlas_summary.json");
     if (resp.ok) data = await resp.json();
-  } catch (e) {}
+  } catch (err) {
+    console.error("Failed to load or parse data/atlas_summary.json:", err);
+  }
 
   const kpiGrid = document.getElementById("kpi-grid");
   if (!data || !data.probe) {
@@ -41,23 +56,38 @@ async function init() {
   const v = data.main_variant;
   const p = data.probe.probes[v] || {};
   const nPass = data.steering ? data.steering.n_passing_all_h6 : "Pending";
+  const nBcast = data.steering ? (data.steering.n_passing_h6_broadcast || 0) : 0;
   const nShort = data.steering ? data.steering.n_shortlisted : "—";
   const top10 = data.sparsity ? data.sparsity.step1.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6) : null;
 
   const kpis = [
     ["Locked Main Model", `GPhyT-${v} (${data.probe.locked_main_dtype})`],
     ["Parameters / Peak VRAM", `${((p.num_params || 0) / 1e6).toFixed(1)}M · ${p.peak_overall_gb || p.grad_gb || "—"} GB`],
-    ["Verified H6 Steerable Neurons", `${nPass} / ${nShort}`],
+    ["Verified H6 Dials (Local + Deep)", `${nPass} + ${nBcast} / ${nShort}`],
     ["Top-10% Native vs Orth-Q NMSE", top10 ? `${top10.native_ratio.toFixed(2)}x vs ${top10.orth_q_ratio.toFixed(2)}x` : "Pending Exp 1B"]
   ];
   kpiGrid.innerHTML = kpis.map(([l, val]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${val}</div></div>`).join("");
+
+  // Mount the Interactive Physics Neuron Steering Lab!
+  const labRoot = document.getElementById("interactive-steering-lab");
+  if (labRoot) {
+    labInstance = new InteractiveSteeringLab(
+      labRoot,
+      data.interactive_steering_packs || [],
+      () => expertMode
+    );
+    await labInstance.init();
+  }
 
   if (data.steering) {
     const neurons = data.steering.verified_neurons || [];
     const obsSet = [...new Set(neurons.map(n => n.target_observable))].sort();
     const sel = document.getElementById("obs-filter");
     obsSet.forEach(o => {
-      const opt = document.createElement("option"); opt.value = o; opt.textContent = o; sel.appendChild(opt);
+      const opt = document.createElement("option");
+      opt.value = o;
+      opt.textContent = o;
+      sel.appendChild(opt);
     });
     const chk = document.getElementById("only-passing");
 
@@ -94,9 +124,9 @@ async function init() {
       const media = (data.steering_media || []).filter(m => fObs === "ALL" || m.observable === fObs);
       const cards = document.getElementById("steering-cards");
       cards.innerHTML = media.slice(0, 10).map(m => `<div class="steer-card">
-        <h3>Layer ${m.layer}, Neuron ${m.neuron} → <code>${m.observable}</code> (${m.dataset})</h3>
+        <h3>${m.nickname ? `${m.nickname} · ` : ""}Layer ${m.layer}, Neuron ${m.neuron} → <code>${m.observable}</code> (${m.dataset})</h3>
         <img src="media/${m.png}" alt="Steering card L${m.layer} N${m.neuron}" loading="lazy" />
-        <img src="media/${m.gif}" alt="Rollout animation L${m.layer} N${m.neuron}" loading="lazy" />
+        <img src="media/${m.gif}" alt="Dial sweep animation L${m.layer} N${m.neuron}" loading="lazy" />
       </div>`).join("");
     };
     sel.onchange = renderSteering;
@@ -152,4 +182,5 @@ async function init() {
       .map(name => `<img src="media/${name}" alt="${name}" onerror="this.style.display='none'" />`).join("");
   }
 }
+
 init();

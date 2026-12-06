@@ -19,17 +19,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 from pathlib import Path
 from typing import Any
 
-import imageio.v2 as imageio
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from gphyt_interp.config import CHANNEL_NAMES, InterpConfig
+from gphyt_interp.config import InterpConfig
+from gphyt_interp.steering_plots import plot_layman_steering_guide, plot_readable_steering_card
+from gphyt_interp.steering_viz_data import export_web_steering_pack
+from gphyt_interp.viz_metadata import FEATURED_STEERING_NEURONS, list_planned_sweep_jobs, make_pack_id
 
 
 def _safe_replace(tmp: Path, dst: Path) -> None:
@@ -69,214 +72,30 @@ def _safe_savefig(path: Path, **kwargs: Any) -> None:
     _safe_replace(tmp, path)
 
 
+def _sanitize_json_value(obj: Any) -> Any:
+    """Recursively replace non-finite floats (NaN/Inf) with None so emitted JSON is strict RFC 8259."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, np.floating):
+        val = float(obj)
+        return val if math.isfinite(val) else None
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, np.ndarray):
+        return _sanitize_json_value(obj.tolist())
+    if isinstance(obj, dict):
+        return {str(k): _sanitize_json_value(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json_value(v) for v in obj]
+    return obj
+
+
 def load_json_if_exists(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _speed_field(arr: np.ndarray) -> np.ndarray:
-    """Compute velocity magnitude `sqrt(u_x^2 + u_y^2)` from `(..., 5)` field array."""
-    return np.sqrt(arr[..., 3] ** 2 + arr[..., 4] ** 2)
-
-
-def _vorticity_field(arr: np.ndarray) -> np.ndarray:
-    """Compute vorticity `du_y/dx - du_x/dy` on `(..., X, Y, 5)` using replicate-padded central differences.
-
-    Local explanation:
-        Matches `observables._central_diff_xy` (`mode='replicate'`) rather than
-        periodic `np.roll`, avoiding artificial wrap-around spikes along the
-        impermeable top/bottom walls of `rayleigh_benard`.
-    """
-    ux = arr[..., 3]
-    uy = arr[..., 4]
-    pad_x = [(0, 0)] * (uy.ndim - 2) + [(1, 1), (0, 0)]
-    pad_y = [(0, 0)] * (ux.ndim - 2) + [(0, 0), (1, 1)]
-    uy_p = np.pad(uy, pad_x, mode="edge")
-    ux_p = np.pad(ux, pad_y, mode="edge")
-    duy_dx = 0.5 * (uy_p[..., 2:, :] - uy_p[..., :-2, :])
-    dux_dy = 0.5 * (ux_p[..., :, 2:] - ux_p[..., :, :-2])
-    return duy_dx - dux_dy
-
-
-def _field_for_observable(arr: np.ndarray, obs: str) -> tuple[np.ndarray, str, str]:
-    """Select the most informative 2D scalar field & colormap for plotting a steered observable."""
-    if obs in ("vorticity", "enstrophy"):
-        return _vorticity_field(arr), "Vorticity $\\omega$", "RdBu_r"
-    if obs in ("grad_pressure", "shock_index"):
-        return arr[..., 0], "Pressure $p$", "viridis"
-    if obs in ("buoyancy_flux",):
-        return arr[..., 1], "Density / Buoyancy $\\rho$", "inferno"
-    if obs == "vel_x":
-        return arr[..., 3], "Velocity $u_x$", "RdBu_r"
-    if obs == "vel_y":
-        return arr[..., 4], "Velocity $u_y$", "RdBu_r"
-    return _speed_field(arr), "Speed $|\\mathbf{u}|$", "magma"
-
-
-def _plot_steered_neuron_card(
-    npz_path: Path,
-    neuron_meta: dict[str, Any],
-    out_png: Path,
-    out_gif: Path,
-    main_variant: str,
-) -> dict[str, Any]:
-    """Render a 6-panel causal steering card PNG and animated multi-step rollout GIF."""
-    data = np.load(npz_path, allow_pickle=True)
-    meta = json.loads(str(data["meta"]))
-    gt = data["gt"]  # (T, X, Y, 5)
-    base = data["base"]
-    pos = data["steered_pos"]
-    neg = data["steered_neg"]
-    ctrl = data["random_control"]
-    loc = data["steered_local"]
-    lens = data["direct_field_lens"]  # (16, 16, 5)
-
-    obs = str(meta["observable"])
-    layer = int(meta["layer"])
-    neuron = int(meta["neuron"])
-    t_show = min(4, base.shape[0] - 1)
-
-    gt_f, flabel, cmap = _field_for_observable(gt[t_show], obs)
-    base_f, _, _ = _field_for_observable(base[t_show], obs)
-    pos_f, _, _ = _field_for_observable(pos[t_show], obs)
-    neg_f, _, _ = _field_for_observable(neg[t_show], obs)
-    ctrl_f, _, _ = _field_for_observable(ctrl[t_show], obs)
-    loc_f, _, _ = _field_for_observable(loc[0], obs)
-    base_f0, _, _ = _field_for_observable(base[0], obs)
-
-    vmin = float(np.percentile(np.concatenate([gt_f.ravel(), base_f.ravel(), pos_f.ravel(), neg_f.ravel()]), 2))
-    vmax = float(np.percentile(np.concatenate([gt_f.ravel(), base_f.ravel(), pos_f.ravel(), neg_f.ravel()]), 98))
-    if cmap == "RdBu_r":
-        vlim = max(abs(vmin), abs(vmax), 1e-4)
-        vmin, vmax = -vlim, vlim
-
-    delta_pos = pos_f - base_f
-    delta_ctrl = ctrl_f - base_f
-    delta_loc = loc_f - base_f0
-    dlim = max(float(np.percentile(np.abs(delta_pos), 99)), float(np.percentile(np.abs(delta_ctrl), 99)), 1e-4)
-
-    fig = plt.figure(figsize=(18.5, 9.6), facecolor="#ffffff", layout="constrained")
-    gs = fig.add_gridspec(2, 4, wspace=0.08, hspace=0.14)
-
-    # Row 0: Ground Truth, Base Prediction, Steered +2σ, Steered -2σ
-    panels = [
-        (gt_f.T, f"Ground Truth (t={t_show+1})", cmap, vmin, vmax),
-        (base_f.T, f"Base GPhyT-{main_variant} (α=0)", cmap, vmin, vmax),
-        (pos_f.T, f"Steered L{layer} N{neuron} (α=+2σ)", cmap, vmin, vmax),
-        (neg_f.T, f"Steered L{layer} N{neuron} (α=−2σ)", cmap, vmin, vmax),
-    ]
-    for col, (img, title, cm, lo, hi) in enumerate(panels):
-        ax = fig.add_subplot(gs[0, col])
-        im = ax.imshow(img, origin="lower", aspect="auto", cmap=cm, vmin=lo, vmax=hi)
-        ax.set_title(title, fontsize=10, fontweight="bold")
-        ax.set_xticks([])
-        ax.set_yticks([])
-        plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-
-    # Row 1 Col 0: Global Δ (Steered +2σ − Base) vs Random Control
-    ax_dp = fig.add_subplot(gs[1, 0])
-    im_dp = ax_dp.imshow(delta_pos.T, origin="lower", aspect="auto", cmap="RdBu_r", vmin=-dlim, vmax=dlim)
-    ax_dp.set_title(f"Δ Field (+2σ − Base)\nvs Random Ctrl max={np.abs(delta_ctrl).max():.3g}", fontsize=9.5, fontweight="bold")
-    ax_dp.set_xticks([])
-    ax_dp.set_yticks([])
-    plt.colorbar(im_dp, ax=ax_dp, fraction=0.046, pad=0.04)
-
-    # Row 1 Col 1: Localized 2x2 patch Δ (step 1)
-    ax_loc = fig.add_subplot(gs[1, 1])
-    dloc_lim = max(float(np.percentile(np.abs(delta_loc), 99.5)), 1e-4)
-    im_loc = ax_loc.imshow(delta_loc.T, origin="lower", aspect="auto", cmap="RdBu_r", vmin=-dloc_lim, vmax=dloc_lim)
-    loc_frac = neuron_meta.get("localized_patch_energy_frac", 0.0) * 100.0
-    ax_loc.set_title(f"Localized 2×2 Patch Δ (t=1)\n{loc_frac:.1f}% energy in patch+halo", fontsize=9.5, fontweight="bold")
-    ax_loc.set_xticks([])
-    ax_loc.set_yticks([])
-    plt.colorbar(im_loc, ax=ax_loc, fraction=0.046, pad=0.04)
-
-    # Row 1 Col 2: Dose-Response curve with 95% bootstrap CI & M norm-matched random-control band
-    ax_dr = fig.add_subplot(gs[1, 2])
-    m_ctrl = int(neuron_meta.get("vs_random_neurons", {}).get("m", 30))
-    dc = neuron_meta.get("dose_curve", [])
-    if dc:
-        alphas = [d["alpha"] for d in dc]
-        means = [d["target_shift_ci"]["mean"] for d in dc]
-        lo_ci = [d["target_shift_ci"]["ci_low"] for d in dc]
-        hi_ci = [d["target_shift_ci"]["ci_high"] for d in dc]
-        ax_dr.fill_between(alphas, lo_ci, hi_ci, color="#0284c7", alpha=0.22, label="95% Traj Bootstrap CI")
-        ax_dr.plot(alphas, means, "o-", color="#0284c7", lw=2.2, label=f"Neuron L{layer} N{neuron}")
-        c_p95 = neuron_meta.get("vs_random_neurons", {}).get("control_p95", 0.0)
-        ax_dr.axhspan(-c_p95, c_p95, color="#e11d48", alpha=0.14, label=f"M={m_ctrl} Norm-Matched Ctrl p95")
-        ax_dr.axhline(0.0, ls=":", color="#475569", lw=1)
-        ax_dr.axvline(0.0, ls=":", color="#475569", lw=1)
-    rho = neuron_meta.get("monotonicity_spearman_rho", 0.0)
-    z_rn = neuron_meta.get("vs_random_neurons", {}).get("z_score", 0.0)
-    p_perm = neuron_meta.get("vs_random_neurons", {}).get("p_value", 1.0)
-    ax_dr.set_title(f"Dose-Response ({obs})\nρ={rho:.2f}, z={z_rn:.1f}, p_perm={p_perm:.3f} (M={m_ctrl})", fontsize=9.2, fontweight="bold")
-    ax_dr.set_xlabel("Steering α (σ units)", fontsize=8.5)
-    ax_dr.set_ylabel(f"Δ {obs}", fontsize=8.5)
-    ax_dr.legend(fontsize=7, loc="best")
-    ax_dr.grid(True, alpha=0.25)
-
-    # Row 1 Col 3: Direct Field Lens 16x16 dominant channel + Rollout Curve
-    ax_lens = fig.add_subplot(gs[1, 3])
-    ch_energies = (lens**2).mean(axis=(0, 1))
-    dom_ch = int(np.argmax(ch_energies))
-    stamp = lens[..., dom_ch]
-    slim = max(float(np.max(np.abs(stamp))), 1e-5)
-    im_l = ax_lens.imshow(stamp.T, origin="lower", cmap="coolwarm", vmin=-slim, vmax=slim)
-    ax_lens.set_title(f"Direct Field Lens (16×16)\nDom ch: {CHANNEL_NAMES[dom_ch]} ({100*ch_energies[dom_ch]/(ch_energies.sum()+1e-12):.0f}%)", fontsize=9.5, fontweight="bold")
-    ax_lens.set_xticks([])
-    ax_lens.set_yticks([])
-    plt.colorbar(im_l, ax=ax_lens, fraction=0.046, pad=0.04)
-
-    fig.suptitle(
-        f"GPhyT-{main_variant} Causal Single-Neuron Steering: Layer {layer}, Neuron {neuron} → {obs} ({meta['dataset']} | {flabel})",
-        fontsize=12.5,
-        fontweight="bold",
-    )
-    out_png.parent.mkdir(parents=True, exist_ok=True)
-    _safe_savefig(out_png, dpi=170, bbox_inches="tight")
-    plt.close(fig)
-
-    # Build animated side-by-side rollout GIF (Base vs Steered +2σ vs Norm-Matched Random Ctrl vs Δ).
-    gif_frames = []
-    n_steps = min(base.shape[0], 12)
-    for t in range(n_steps):
-        bf, _, _ = _field_for_observable(base[t], obs)
-        pf, _, _ = _field_for_observable(pos[t], obs)
-        cf, _, _ = _field_for_observable(ctrl[t], obs)
-        df = pf - bf
-        fig_g, axes = plt.subplots(1, 4, figsize=(12.5, 3.0), facecolor="#0f172a")
-        titles = [
-            f"Base (t={t+1})",
-            f"Steered L{layer} N{neuron} +2σ",
-            "Norm-Matched Random Ctrl",
-            "Δ (Steered − Base)",
-        ]
-        imgs = [bf.T, pf.T, cf.T, df.T]
-        cmaps = [cmap, cmap, cmap, "RdBu_r"]
-        lims = [(vmin, vmax), (vmin, vmax), (vmin, vmax), (-dlim, dlim)]
-        for ax, im_arr, ttl, cm, (lo, hi) in zip(axes, imgs, titles, cmaps, lims):
-            ax.imshow(im_arr, origin="lower", aspect="auto", cmap=cm, vmin=lo, vmax=hi)
-            ax.set_title(ttl, color="#f8fafc", fontsize=9, fontweight="bold")
-            ax.set_xticks([])
-            ax.set_yticks([])
-        fig_g.tight_layout()
-        fig_g.canvas.draw()
-        rgba = np.asarray(fig_g.canvas.buffer_rgba())
-        gif_frames.append(rgba[..., :3].copy())
-        plt.close(fig_g)
-
-    if gif_frames:
-        imageio.mimsave(out_gif, gif_frames, duration=0.45, loop=0)
-
-    return {
-        "layer": layer,
-        "neuron": neuron,
-        "observable": obs,
-        "dataset": meta["dataset"],
-        "png": out_png.name,
-        "gif": out_gif.name,
-    }
 
 
 def _tex_escape(s: str) -> str:
@@ -1171,9 +990,10 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
 
     generated_files: list[str] = []
     steering_media: list[dict[str, Any]] = []
+    interactive_packs: list[dict[str, Any]] = []
 
     if not check_only:
-        # 1. Per-neuron Steering Cards & Animated Rollout GIFs (Experiment 1A)
+        # 1. Per-neuron Overlap-First Steering Cards, Animated Dial-Sweep GIFs, Layman Guide, & Interactive Web Packs
         if steering is not None:
             meta_lookup = {(r["layer"], r["neuron"], r["target_observable"]): r for r in steering["verified_neurons"]}
             for npz_p in sorted(cfg.results_dir.glob("rollout_L*_N*_*.npz")):
@@ -1185,14 +1005,57 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
                 n_idx = int(parts[2][1:])
                 obs = parts[3]
                 n_meta = meta_lookup.get((l_idx, n_idx, obs), {})
+                # Prefer genuine multi-alpha sweep NPZ when available for richer overlap cards & dial-sweep GIFs!
+                sweep_primary = cfg.results_dir / f"sweep_{make_pack_id(l_idx, n_idx, obs, 'rayleigh_benard')}.npz"
+                src_npz = sweep_primary if sweep_primary.exists() else npz_p
                 out_png = fig_dir / f"steer_L{l_idx}_N{n_idx}_{obs}.png"
                 out_gif = fig_dir / f"steer_L{l_idx}_N{n_idx}_{obs}.gif"
-                info = _plot_steered_neuron_card(npz_p, n_meta, out_png, out_gif, main_variant)
+                info = plot_readable_steering_card(src_npz, n_meta, out_png, out_gif, main_variant)
                 _safe_copy(out_png, site_media_dir / out_png.name)
                 if out_gif.exists():
                     _safe_copy(out_gif, site_media_dir / out_gif.name)
                 generated_files.extend([str(out_png), str(out_gif)])
                 steering_media.append(info)
+
+            # Export compact gzipped interactive web packs under `site/data/steering/` in curated roster order.
+            site_steer_dir = site_data_dir / "steering"
+            seen_sweeps: set[Path] = set()
+            ordered_sweeps: list[tuple[Path, int, int, str]] = []
+            for job in list_planned_sweep_jobs(include_extra_scenes=True):
+                pid = make_pack_id(job["layer"], job["neuron"], job["observable"], job["dataset"])
+                sp = cfg.results_dir / f"sweep_{pid}.npz"
+                if sp.exists() and sp not in seen_sweeps:
+                    seen_sweeps.add(sp)
+                    ordered_sweeps.append((sp, int(job["layer"]), int(job["neuron"]), str(job["observable"])))
+            for sp in sorted(cfg.results_dir.glob("sweep_L*_N*_*.npz")):
+                if sp not in seen_sweeps:
+                    d_tmp = np.load(sp, allow_pickle=True)
+                    m_tmp = json.loads(str(d_tmp["meta"]))
+                    seen_sweeps.add(sp)
+                    ordered_sweeps.append((sp, int(m_tmp["layer"]), int(m_tmp["neuron"]), str(m_tmp["observable"])))
+
+            for sp, l_idx, n_idx, obs in ordered_sweeps:
+                n_meta = meta_lookup.get((l_idx, n_idx, obs))
+                pack_summary = export_web_steering_pack(sp, n_meta, site_steer_dir)
+                interactive_packs.append(pack_summary)
+                generated_files.append(str(site_steer_dir / f"{pack_summary['pack_id']}.json"))
+
+            # Build the flagship 4-row non-expert visual primer (`fig_steering_guide_layman.png`).
+            flagship_pairs: list[tuple[Path, dict[str, Any]]] = []
+            for entry in FEATURED_STEERING_NEURONS:
+                if not entry.get("flagship"):
+                    continue
+                l_idx, n_idx, obs = int(entry["layer"]), int(entry["neuron"]), str(entry["observable"])
+                sp = cfg.results_dir / f"sweep_{make_pack_id(l_idx, n_idx, obs, 'rayleigh_benard')}.npz"
+                rp = cfg.results_dir / f"rollout_L{l_idx}_N{n_idx}_{obs}.npz"
+                src = sp if sp.exists() else rp
+                if src.exists():
+                    flagship_pairs.append((src, meta_lookup.get((l_idx, n_idx, obs), {})))
+            if flagship_pairs:
+                out_guide = fig_dir / "fig_steering_guide_layman.png"
+                if plot_layman_steering_guide(flagship_pairs, out_guide, main_variant=main_variant) is not None:
+                    _safe_copy(out_guide, site_media_dir / out_guide.name)
+                    generated_files.append(str(out_guide))
 
             # Summary bar chart of steering z-scores vs M=30 norm-matched controls
             ranked = sorted(steering["verified_neurons"], key=lambda r: abs(r["vs_random_neurons"]["z_score"]), reverse=True)[:12]
@@ -1591,6 +1454,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         "steering": steering,
         "synthetic_probes": synth_probes,
         "steering_media": steering_media,
+        "interactive_steering_packs": interactive_packs,
         "scale_runs": scale_runs,
         "sae_probes": sae_probes,
         "ablations": ablations,
@@ -1600,7 +1464,10 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
     if not check_only:
         generated_files.extend(_generate_latex_macros_and_tables(bundle, tables_dir))
         out_json = site_data_dir / "atlas_summary.json"
-        out_json.write_text(json.dumps(bundle, indent=2, default=float), encoding="utf-8")
+        out_json.write_text(
+            json.dumps(_sanitize_json_value(bundle), indent=2, allow_nan=False),
+            encoding="utf-8",
+        )
         generated_files.append(str(out_json))
 
     return {"main_variant": main_variant, "generated_files": generated_files, "has_results": probe is not None}

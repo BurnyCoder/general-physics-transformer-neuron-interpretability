@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GPhyT Neuron Atlas &amp; Causal Steering Lab</title>
+  <title>GPhyT Neuron Atlas &amp; Interactive Causal Steering Lab</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="hero">
     <div class="container">
       <div class="badge">Mechanistic Interpretability · Physics Foundation Models</div>
-      <h1>General Physics Transformer Neuron Atlas &amp; Causal Steering Lab</h1>
+      <h1>General Physics Transformer Neuron Atlas &amp; Interactive Steering Lab</h1>
       <p class="subtitle">
         Testing Goodfire's <em>"Neural Networks Are Already Clean"</em> &amp; <em>"Neurons as an Interpretable Basis"</em>
-        on GPhyT (arXiv:2509.13805) — discovering and causally steering individual native physics neurons.
+        on GPhyT-XL (795.8M params) — turn individual native physics neurons up and down interactively to control fluid flow, swirl, and simulation clock speed.
       </p>
       <div class="links">
         <a href="https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability" target="_blank">GitHub Repo</a>
@@ -22,8 +22,8 @@
         <a href="https://already-clean.goodfire.com/" target="_blank">Goodfire: Already Clean</a>
       </div>
       <div class="mode-toggle">
-        <button id="btn-layman" class="active">Layman View</button>
-        <button id="btn-expert">Expert View</button>
+        <button id="btn-layman" class="active">Layman View (No Physics Needed)</button>
+        <button id="btn-expert">Expert View (Equations &amp; Stats)</button>
       </div>
     </div>
   </header>
@@ -31,14 +31,32 @@
   <main class="container">
     <section id="kpi-grid" class="kpi-grid"></section>
 
+    <section class="panel" id="interactive-lab-panel">
+      <div class="section-hdr-row">
+        <div>
+          <h2>1. Interactive Physics Neuron Steering Lab (Real GPhyT-XL Rollouts)</h2>
+          <p class="section-lead">
+            Pick a discovered neuron dial below, drag the <b>Steering Scalar (α)</b> slider, and switch between
+            <b>Overlap</b>, <b>Before/After Swipe</b>, <b>Ghost Overlay</b>, and <b>Δ vs. Random Control</b> to see exactly
+            how turning a single neuron changes the physical quantity in real time. Every slider step is a genuine
+            <code>GPhyT-XL</code> forward pass (never fake linear blending).
+          </p>
+        </div>
+      </div>
+      <div id="interactive-steering-lab"></div>
+    </section>
+
     <section class="panel" id="explainer-panel">
-      <h2 id="explainer-title">What Are We Seeing?</h2>
+      <h2 id="explainer-title">Plain-English Guide: How to Read Steered Physics Neurons</h2>
       <p id="explainer-body">
         GPhyT watches 4 snapshots of fluid and thermal physics and predicts how pressure, density, and velocity evolve next.
-        We probe individual native MLP neurons inside the largest model that fits an 8 GB RTX 5070 GPU (GPhyT-XL, 795.8M params),
-        test whether native neurons act as a clean sparse basis compared to random rotations, PCA, and BatchTopK SAEs, and steer
-        single neurons to physically control velocity, vorticity, and simulated flow rate—verifying zero-shot transfer to unseen physics.
+        We probe individual native MLP neurons inside GPhyT-XL (795.8M params), test whether native neurons act as a clean
+        sparse basis compared to random rotations, PCA, and BatchTopK SAEs, and steer single neurons to physically control
+        velocity, vorticity, and simulated clock speed—verifying zero-shot transfer to unseen astrophysics.
       </p>
+      <div class="guide-hero-img">
+        <img src="media/fig_steering_guide_layman.png" alt="Visual Guide for Non-Physicists: How Single Native Neurons Steer GPhyT-XL" onerror="this.style.display='none'" />
+      </div>
       <div class="media-grid" style="margin-top:16px">
         <img src="media/twitter_overview.png" alt="Whole-Paper Visual Summary" />
         <img src="media/fig0_architecture.png" alt="GPhyT-XL Architecture & 3-Pillar Hook Engine" />
@@ -46,7 +64,7 @@
     </section>
 
     <section class="panel">
-      <h2>1. Causal Single-Neuron Steering Lab (Experiment 1A)</h2>
+      <h2>2. Full 21-Neuron Causal Steering Audit &amp; Static Overlap Cards (Experiment 1A)</h2>
       <div class="controls-row">
         <label>Filter Observable:
           <select id="obs-filter"><option value="ALL">All Observables</option></select>
@@ -69,7 +87,7 @@
     </section>
 
     <section class="panel">
-      <h2>2. Functional Sparsity &amp; Privileged Basis vs. Controls (Experiment 1B)</h2>
+      <h2>3. Functional Sparsity &amp; Privileged Basis vs. Controls (Experiment 1B)</h2>
       <div class="media-grid" id="clean-figures"></div>
       <div class="table-wrap">
         <table id="sparsity-table">
@@ -85,7 +103,7 @@
     </section>
 
     <section class="panel">
-      <h2>3. Cross-Scale Cleanliness (S → M → L → XL), BatchTopK SAEs &amp; Controlled Ablations</h2>
+      <h2>4. Cross-Scale Cleanliness (S → M → L → XL), BatchTopK SAEs &amp; Controlled Ablations</h2>
       <div id="scale-sae-summary" class="kpi-grid"></div>
       <div class="media-grid" id="phase2-figures" style="margin-top:16px"></div>
     </section>
@@ -93,9 +111,9 @@
 
   <footer class="footer">
     <div class="container">
-      All metrics and visualizations are generated deterministically from raw <code>results/</code> JSON/NPZ files via <code>scripts/generate_artifacts.py</code>.
+      All metrics, static overlap figures, animated dial-sweep GIFs, and interactive multi-α binary packs are generated deterministically from raw <code>results/</code> files via <code>scripts/generate_artifacts.py</code>.
     </div>
   </footer>
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
