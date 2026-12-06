@@ -7,6 +7,7 @@
 \usepackage[expansion=false]{microtype}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{enumitem}
@@ -658,13 +659,23 @@ To prevent p-hacking and HARKing~\cite{lones2021pitfalls,lipton2018troubling}, w
 \label{app:repro}
 
 \paragraph{Hardware, Software, and Deterministic Regeneration.}
-All experiments executed on a single workstation with an NVIDIA GeForce RTX 5070 Laptop GPU (8~GB VRAM), PyTorch 2.11 + CUDA, managed via \texttt{uv} with locked \texttt{pyproject.toml} and Python 3.12. Running \texttt{uv run python scripts/generate\_artifacts.py} deterministically reads all raw JSON/NPZ outputs under \texttt{results/} and regenerates every figure, animated GIF, interactive web atlas bundle, Markdown table, LaTeX table (\texttt{reports/tables/tab\_*.tex}), and inline LaTeX macro (\texttt{reports/tables/generated\_macros.tex}) consumed by this manuscript. All 17 unit/integration tests pass (\texttt{pytest -q}) and static lint checks (\texttt{ruff check -{}-select F src scripts tests}) report zero errors.
+All experiments executed on a single workstation with an NVIDIA GeForce RTX 5070 Laptop GPU (8~GB VRAM), PyTorch 2.11 + CUDA, managed via \texttt{uv} with locked \texttt{pyproject.toml} and Python 3.12. Running \texttt{uv run python scripts/generate\_artifacts.py} deterministically reads all raw JSON/NPZ outputs under \texttt{results/} and regenerates every figure, animated GIF, interactive web atlas bundle, Markdown table, LaTeX table (\texttt{reports/tables/tab\_*.tex}), and inline LaTeX macro (\texttt{reports/tables/generated\_macros.tex}) consumed by this manuscript. All 21 unit/integration tests pass (\texttt{pytest -q}) and static lint checks (\texttt{ruff check -{}-select F src scripts tests}) report zero errors.
 
 \paragraph{Logged Compute Summary (Audited Full Suite).}
 Actual logged wall-clock GPU times on one RTX 5070 Laptop GPU totaled $\sim$5.2 hours across all phases: Run 0 VRAM + 4-dataset baseline ($\sim$3 min), Experiment 1A-v2 frozen 21-neuron validation with $M=100$ controls + OOD + C5 refresh + PDEs ($\sim$47 min), Experiment 1B-v2 4-dataset 1-step \& 10-step sparsity with real PCA + $n_{\text{null}}=1000$ rotation + 163k census + unbiased subcircuits/recovery ($\sim$62 min), Run 2 four-scale sweep ($\sim$18 min), Run 3-v2 12 JumpReLU BatchTopK SAEs (\SAETrainTokens{} tokens, \SAETrainSteps{} steps, batch 512, $\mathrm{lr}=10^{-3}$) + held-out H2H + 12-obs Lasso probes ($\sim$177 min), and Run 4-v2 ablations + reproducible 120-step \texttt{GPhyT-S} recovery FT ($\sim$11 min).
 
 \paragraph{NeurIPS Checklist Highlights.}
 (a) \textit{Claims match evidence:} Yes---all positive, split, and falsified claims are explicitly graded in Table~\ref{tab:scoreboard}. (b) \textit{Limitations discussed:} Yes---Section~\ref{sec:limitations} and Appendix~\ref{app:prereg}. (c) \textit{Code, data, and checkpoints released:} Yes---GitHub repository, Hugging Face dataset \texttt{BurnyCoder/gphyt-xl-neuron-atlas}, and trained SAE weights \texttt{BurnyCoder/gphyt-xl-batchtopk-saes} inside one public Hugging Face collection. (d) \textit{Statistical uncertainty:} Yes---10,000 trajectory-clustered bootstrap CIs, Holm--Bonferroni corrections, Shapiro--Wilk normality diagnostics, Mann--Whitney U tests, and multi-seed SAE standard deviations. (e) \textit{No data leakage:} Yes---strict trajectory-disjoint Discovery/Validation/Test splits and 100\% isolated zero-shot OOD \texttt{turbulent\_radiative\_layer\_2D} across every phase, verified by \texttt{split\_provenance} metadata and automated tests.
+
+%===============================================================================
+\section{Glossary of Physics, Interpretability, and Statistical Terms (Layman \& Expert)}
+\label{app:glossary}
+
+To make this study accessible to readers across both machine learning and continuum physics (as well as non-specialists), Table~\ref{tab:glossary} provides paired plain-language (layman) and technical (expert) definitions for every domain term, symbol, and metric referenced in the manuscript and interactive atlas (auto-generated from \texttt{src/gphyt\_interp/glossary.py}).
+
+{\footnotesize
+\input{tables/tab_glossary.tex}
+}
 
 %===============================================================================
 \vspace{1.2em}

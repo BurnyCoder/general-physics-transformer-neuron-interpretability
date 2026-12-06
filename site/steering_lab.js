@@ -15,6 +15,7 @@ import {
   renderGhostOverlayToImageData,
   renderScalarToImageData,
 } from "./colormaps.js";
+import { jt } from "./glossary.js";
 
 function fmtSigned(v, digits = 4) {
   if (v == null || Number.isNaN(v)) return "—";
@@ -226,7 +227,7 @@ export class InteractiveSteeringLab {
           <div class="lab-dial-block">
             <div class="lab-dial-header">
               <label for="lab-alpha-slider" class="lab-step-tag">
-                STEP 2 · TURN THE STEERING DIAL (SCALAR <span style="text-transform:none">α</span> — REAL GPhyT-XL FORWARD PASSES)
+                STEP 2 · TURN THE STEERING DIAL (${jt("steering_scalar", `SCALAR <span style="text-transform:none">α</span>`)} — REAL ${jt("gphyt", "GPhyT-XL")} FORWARD PASSES)
               </label>
               <div class="lab-alpha-readout-wrap">
                 <span id="lab-alpha-val" class="lab-alpha-val">α = 0σ</span>
@@ -246,7 +247,7 @@ export class InteractiveSteeringLab {
 
           <div class="lab-time-block">
             <div class="lab-dial-header">
-              <label for="lab-time-slider" class="lab-step-tag">SIMULATION STEP (t)</label>
+              <label for="lab-time-slider" class="lab-step-tag">${jt("autoregressive_rollout", "SIMULATION STEP (t)")}</label>
               <span id="lab-time-val" class="lab-time-val">t = 5 / 10</span>
             </div>
             <input id="lab-time-slider" type="range" min="0" max="9" step="1" value="4" />
@@ -254,7 +255,7 @@ export class InteractiveSteeringLab {
               <button id="lab-btn-play-t" class="lab-action-btn">▶ Play Rollout</button>
               <div class="lab-scope-toggle" role="group" aria-label="Steering spatial scope">
                 <button id="lab-scope-global" class="active">Global Tank</button>
-                <button id="lab-scope-local">2×2 Center Patch</button>
+                <button id="lab-scope-local" title="Localized 2×2 center patch steering">${jt("patch_locality", "2×2 Center Patch")}</button>
               </div>
             </div>
           </div>
@@ -324,8 +325,8 @@ export class InteractiveSteeringLab {
           <div class="lab-chart-card">
             <div class="lab-chart-hdr">
               <div>
-                <h4>B. Knob α → Change in Quantity (Click to Jump α)</h4>
-                <div class="lab-chart-sub">Glowing dot tracks your slider · Pink band = M=100 Random Control noise floor</div>
+                <h4>B. ${jt("dose_response", "Knob α → Change in Quantity")} (Click to Jump α)</h4>
+                <div class="lab-chart-sub">Glowing dot tracks your slider · Pink band = M=100 ${jt("norm_matched_random_control", "Random Control")} noise floor</div>
               </div>
             </div>
             <canvas id="lab-chart-dose" width="520" height="220"></canvas>
@@ -1555,19 +1556,19 @@ export class InteractiveSteeringLab {
     const kpis = this.root.querySelector("#lab-live-kpis");
     kpis.innerHTML = `
       <div class="lab-kpi">
-        <div class="lk-lbl">Tank Mean (${meta.observable_guide.symbol}) at Step t=${t + 1}</div>
+        <div class="lk-lbl">Tank Mean (${jt(meta.observable, meta.observable_guide.symbol)}) at Step t=${t + 1}</div>
         <div class="lk-val">${fmtSigned(baseMean, 4)} → <span class="hl">${fmtSigned(steerMean, 4)}</span></div>
         <div class="lk-sub">Exact Steering Shift Δ = <b>${fmtSigned(dSteer, 5)}</b></div>
       </div>
       <div class="lab-kpi">
-        <div class="lk-lbl">Same-Strength Random Neuron Control</div>
+        <div class="lk-lbl">${jt("norm_matched_random_control", "Same-Strength Random Neuron Control")}</div>
         <div class="lk-val" style="color:#c084fc">Δ = ${fmtSigned(dCtrl, 5)}</div>
         <div class="lk-sub">${ratioCtrl || "Matched residual-stream write norm"}</div>
       </div>
       <div class="lab-kpi">
         <div class="lk-lbl">Audited Statistical Proof (Held-Out Test)</div>
-        <div class="lk-val" style="color:#22c55e">z = ${aud.z_rn != null ? fmtSigned(aud.z_rn, 2) : "—"} <span class="lk-small">(M=${aud.m_controls || 30})</span></div>
-        <div class="lk-sub">ρ = ${aud.rho != null ? aud.rho.toFixed(2) : "—"} · p<sub>perm</sub> = ${aud.p_perm != null ? aud.p_perm.toFixed(4) : "—"} · OOD z = ${aud.ood_z != null ? fmtSigned(aud.ood_z, 2) : "—"}</div>
+        <div class="lk-val" style="color:#22c55e">${jt("z_score", `z = ${aud.z_rn != null ? fmtSigned(aud.z_rn, 2) : "—"}`)} <span class="lk-small">(M=${aud.m_controls || 30})</span></div>
+        <div class="lk-sub">${jt("spearman_rho", `ρ = ${aud.rho != null ? aud.rho.toFixed(2) : "—"}`)} · ${jt("p_perm", `p<sub>perm</sub> = ${aud.p_perm != null ? aud.p_perm.toFixed(4) : "—"}`)} · ${jt("trl_ood", `OOD z = ${aud.ood_z != null ? fmtSigned(aud.ood_z, 2) : "—"}`)}</div>
       </div>
     `;
   }

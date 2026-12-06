@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+import re
 
 import numpy as np
 import torch
@@ -10,6 +12,13 @@ import torch.nn as nn
 from fastapi.testclient import TestClient
 
 from gphyt_interp.data_loader import TrajectoryWindow
+from gphyt_interp.glossary import (
+    GLOSSARY_CATEGORIES,
+    GLOSSARY_ENTRIES,
+    export_glossary_json,
+    export_glossary_latex,
+    export_glossary_markdown,
+)
 from gphyt_interp.observables import STEERING_TARGET_OBSERVABLES, compute_pixel_observables
 from gphyt_interp.steering_plots import plot_layman_steering_guide, plot_readable_steering_card
 from gphyt_interp.steering_server import create_steering_lab_app
@@ -241,3 +250,45 @@ def test_live_steering_server_endpoints() -> None:
     assert len(body["steered_delta_yx"]) == 3
     assert len(body["steered_delta_yx"][0]) == 8
     assert len(body["steered_delta_yx"][0][0]) == 16
+
+
+def test_glossary_single_source_of_truth_and_site_tooltip_keys(tmp_path: Path) -> None:
+    """Every glossary entry must provide Layman + Expert text, export cleanly, and cover all site `data-term` keys."""
+    keys = [e["key"] for e in GLOSSARY_ENTRIES]
+    assert len(keys) == len(set(keys)), "Duplicate glossary keys detected"
+    key_set = set(keys)
+
+    # All 11 steering observables must be documented in the glossary.
+    for obs in STEERING_TARGET_OBSERVABLES:
+        assert obs in key_set, f"Missing steering observable '{obs}' from glossary"
+
+    for entry in GLOSSARY_ENTRIES:
+        assert entry["category"] in GLOSSARY_CATEGORIES
+        assert len(entry["layman"].strip()) >= 20
+        assert len(entry["expert"].strip()) >= 20
+
+    # Verify every static `data-term="..."` and `jt("...")` call across `site/` maps to a real glossary key!
+    site_dir = Path(__file__).resolve().parents[1] / "site"
+    referenced_keys: set[str] = set()
+    for fname in ("index.html", "app.js", "steering_lab.js"):
+        txt = (site_dir / fname).read_text(encoding="utf-8")
+        referenced_keys.update(re.findall(r'data-term="([a-z0-9_]+)"', txt))
+        referenced_keys.update(re.findall(r'\bjt\(\s*"([a-z0-9_]+)"', txt))
+    assert len(referenced_keys) >= 15
+    missing = sorted(referenced_keys - key_set)
+    assert not missing, f"Broken site tooltip keys missing from glossary.py: {missing}"
+
+    # Verify JSON, Markdown, and LaTeX exporters produce valid, strict outputs.
+    j_path = export_glossary_json(tmp_path / "glossary.json")
+    raw_j = j_path.read_text(encoding="utf-8")
+    assert "NaN" not in raw_j and "Infinity" not in raw_j
+    parsed = json.loads(raw_j)
+    assert parsed["n_terms"] == len(GLOSSARY_ENTRIES)
+
+    md_path = export_glossary_markdown(tmp_path / "glossary.md")
+    md_txt = md_path.read_text(encoding="utf-8")
+    assert "## Physics Quantities" in md_txt and "| **Vorticity" in md_txt
+
+    tex_path = export_glossary_latex(tmp_path / "tab_glossary.tex")
+    tex_txt = tex_path.read_text(encoding="utf-8")
+    assert "\\begin{longtable}" in tex_txt and "\\end{longtable}" in tex_txt
