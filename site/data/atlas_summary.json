@@ -28775,6 +28775,8 @@
       "neuron": 2698,
       "observable": "kinetic_energy",
       "dataset": "rayleigh_benard",
+      "nickname": "L13 N2698 (Flow Energy / Motion Strength)",
+      "demo_alpha": 2.0,
       "png": "steer_L13_N2698_kinetic_energy.png",
       "gif": "steer_L13_N2698_kinetic_energy.gif"
     },
@@ -28783,6 +28785,8 @@
       "neuron": 4140,
       "observable": "enstrophy",
       "dataset": "rayleigh_benard",
+      "nickname": "L1 N4140 (Total Swirling Intensity (Both \u21ba and \u21bb))",
+      "demo_alpha": 2.0,
       "png": "steer_L1_N4140_enstrophy.png",
       "gif": "steer_L1_N4140_enstrophy.gif"
     },
@@ -28791,6 +28795,8 @@
       "neuron": 1108,
       "observable": "abs_divergence",
       "dataset": "rayleigh_benard",
+      "nickname": "L24 N1108 (Squeezing & Expanding Rate)",
+      "demo_alpha": 2.0,
       "png": "steer_L24_N1108_abs_divergence.png",
       "gif": "steer_L24_N1108_abs_divergence.gif"
     },
@@ -28799,6 +28805,8 @@
       "neuron": 1936,
       "observable": "enstrophy",
       "dataset": "rayleigh_benard",
+      "nickname": "L25 N1936 (Total Swirling Intensity (Both \u21ba and \u21bb))",
+      "demo_alpha": 2.0,
       "png": "steer_L25_N1936_enstrophy.png",
       "gif": "steer_L25_N1936_enstrophy.gif"
     },
@@ -28807,6 +28815,8 @@
       "neuron": 3317,
       "observable": "vel_x",
       "dataset": "rayleigh_benard",
+      "nickname": "Deep Left / Right Wind Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L26_N3317_vel_x.png",
       "gif": "steer_L26_N3317_vel_x.gif"
     },
@@ -28815,6 +28825,8 @@
       "neuron": 3787,
       "observable": "vorticity",
       "dataset": "rayleigh_benard",
+      "nickname": "Counter-Clockwise Swirl Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L26_N3787_vorticity.png",
       "gif": "steer_L26_N3787_vorticity.gif"
     },
@@ -28823,6 +28835,8 @@
       "neuron": 886,
       "observable": "vorticity",
       "dataset": "rayleigh_benard",
+      "nickname": "Clockwise Swirl Twin Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L26_N886_vorticity.png",
       "gif": "steer_L26_N886_vorticity.gif"
     },
@@ -28831,6 +28845,8 @@
       "neuron": 792,
       "observable": "vel_y",
       "dataset": "rayleigh_benard",
+      "nickname": "L27 N792 (Up / Down Flow Speed)",
+      "demo_alpha": 2.0,
       "png": "steer_L27_N792_vel_y.png",
       "gif": "steer_L27_N792_vel_y.gif"
     },
@@ -28839,6 +28855,8 @@
       "neuron": 213,
       "observable": "vel_y",
       "dataset": "rayleigh_benard",
+      "nickname": "Up / Down Elevator Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L31_N213_vel_y.png",
       "gif": "steer_L31_N213_vel_y.gif"
     },
@@ -28847,6 +28865,8 @@
       "neuron": 445,
       "observable": "vel_x",
       "dataset": "rayleigh_benard",
+      "nickname": "Output Left / Right Wind Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L31_N445_vel_x.png",
       "gif": "steer_L31_N445_vel_x.gif"
     },
@@ -28855,6 +28875,8 @@
       "neuron": 1368,
       "observable": "kinetic_energy",
       "dataset": "rayleigh_benard",
+      "nickname": "Flow Energy Brake Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L8_N1368_kinetic_energy.png",
       "gif": "steer_L8_N1368_kinetic_energy.gif"
     },
@@ -28863,6 +28885,8 @@
       "neuron": 1899,
       "observable": "temporal_rate",
       "dataset": "rayleigh_benard",
+      "nickname": "Twin Simulation Clock Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L9_N1899_temporal_rate.png",
       "gif": "steer_L9_N1899_temporal_rate.gif"
     },
@@ -28871,8 +28895,332 @@
       "neuron": 4765,
       "observable": "temporal_rate",
       "dataset": "rayleigh_benard",
+      "nickname": "Simulation Clock Speed Dial",
+      "demo_alpha": 8.0,
       "png": "steer_L9_N4765_temporal_rate.png",
       "gif": "steer_L9_N4765_temporal_rate.gif"
+    }
+  ],
+  "interactive_steering_packs": [
+    {
+      "pack_id": "L31_N213_vel_y_rayleigh_benard",
+      "layer": 31,
+      "neuron": 213,
+      "observable": "vel_y",
+      "dataset": "rayleigh_benard",
+      "nickname": "Up / Down Elevator Dial",
+      "short_tag": "Output Vertical Flow",
+      "category": "Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Up / Down Flow Speed",
+      "z_rn": 21.765495095535766,
+      "ood_z": 5.611048579990696,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L31_N213_vel_y_rayleigh_benard.json",
+      "binary_kb_gz": 1581.3
+    },
+    {
+      "pack_id": "L31_N213_vel_y_shear_flow",
+      "layer": 31,
+      "neuron": 213,
+      "observable": "vel_y",
+      "dataset": "shear_flow",
+      "nickname": "Up / Down Elevator Dial",
+      "short_tag": "Output Vertical Flow",
+      "category": "Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Shear Billows (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Up / Down Flow Speed",
+      "z_rn": 21.765495095535766,
+      "ood_z": 5.611048579990696,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L31_N213_vel_y_shear_flow.json",
+      "binary_kb_gz": 1274.3
+    },
+    {
+      "pack_id": "L31_N213_vel_y_turbulent_radiative_layer_2D",
+      "layer": 31,
+      "neuron": 213,
+      "observable": "vel_y",
+      "dataset": "turbulent_radiative_layer_2D",
+      "nickname": "Up / Down Elevator Dial",
+      "short_tag": "Output Vertical Flow",
+      "category": "Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Astrophysics Cloud (Zero-Shot OOD)",
+      "regime": "ood_physics",
+      "layman_obs": "Up / Down Flow Speed",
+      "z_rn": 21.765495095535766,
+      "ood_z": 5.611048579990696,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L31_N213_vel_y_turbulent_radiative_layer_2D.json",
+      "binary_kb_gz": 1265.3
+    },
+    {
+      "pack_id": "L26_N3317_vel_x_rayleigh_benard",
+      "layer": 26,
+      "neuron": 3317,
+      "observable": "vel_x",
+      "dataset": "rayleigh_benard",
+      "nickname": "Deep Left / Right Wind Dial",
+      "short_tag": "5-Layers-Deep Horizontal Flow",
+      "category": "Deep Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Left / Right Flow Speed",
+      "z_rn": -13.006653926741144,
+      "ood_z": -8.951864245964218,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3317_vel_x_rayleigh_benard.json",
+      "binary_kb_gz": 1620.6
+    },
+    {
+      "pack_id": "L26_N3317_vel_x_shear_flow",
+      "layer": 26,
+      "neuron": 3317,
+      "observable": "vel_x",
+      "dataset": "shear_flow",
+      "nickname": "Deep Left / Right Wind Dial",
+      "short_tag": "5-Layers-Deep Horizontal Flow",
+      "category": "Deep Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Shear Billows (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Left / Right Flow Speed",
+      "z_rn": -13.006653926741144,
+      "ood_z": -8.951864245964218,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3317_vel_x_shear_flow.json",
+      "binary_kb_gz": 1638.2
+    },
+    {
+      "pack_id": "L26_N3317_vel_x_turbulent_radiative_layer_2D",
+      "layer": 26,
+      "neuron": 3317,
+      "observable": "vel_x",
+      "dataset": "turbulent_radiative_layer_2D",
+      "nickname": "Deep Left / Right Wind Dial",
+      "short_tag": "5-Layers-Deep Horizontal Flow",
+      "category": "Deep Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": true,
+      "scene_short": "Astrophysics Cloud (Zero-Shot OOD)",
+      "regime": "ood_physics",
+      "layman_obs": "Left / Right Flow Speed",
+      "z_rn": -13.006653926741144,
+      "ood_z": -8.951864245964218,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3317_vel_x_turbulent_radiative_layer_2D.json",
+      "binary_kb_gz": 1497.8
+    },
+    {
+      "pack_id": "L26_N3787_vorticity_rayleigh_benard",
+      "layer": 26,
+      "neuron": 3787,
+      "observable": "vorticity",
+      "dataset": "rayleigh_benard",
+      "nickname": "Counter-Clockwise Swirl Dial",
+      "short_tag": "5-Layers-Deep Spin (\u21ba)",
+      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "flagship": true,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Local Spin / Swirl (Pinwheel Test)",
+      "z_rn": 9.964177797431185,
+      "ood_z": 11.971006719249598,
+      "verdict": "PASS (Deep Broadcast)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3787_vorticity_rayleigh_benard.json",
+      "binary_kb_gz": 1903.6
+    },
+    {
+      "pack_id": "L26_N3787_vorticity_shear_flow",
+      "layer": 26,
+      "neuron": 3787,
+      "observable": "vorticity",
+      "dataset": "shear_flow",
+      "nickname": "Counter-Clockwise Swirl Dial",
+      "short_tag": "5-Layers-Deep Spin (\u21ba)",
+      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "flagship": true,
+      "scene_short": "Shear Billows (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Local Spin / Swirl (Pinwheel Test)",
+      "z_rn": 9.964177797431185,
+      "ood_z": 11.971006719249598,
+      "verdict": "PASS (Deep Broadcast)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3787_vorticity_shear_flow.json",
+      "binary_kb_gz": 1938.8
+    },
+    {
+      "pack_id": "L26_N3787_vorticity_turbulent_radiative_layer_2D",
+      "layer": 26,
+      "neuron": 3787,
+      "observable": "vorticity",
+      "dataset": "turbulent_radiative_layer_2D",
+      "nickname": "Counter-Clockwise Swirl Dial",
+      "short_tag": "5-Layers-Deep Spin (\u21ba)",
+      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "flagship": true,
+      "scene_short": "Astrophysics Cloud (Zero-Shot OOD)",
+      "regime": "ood_physics",
+      "layman_obs": "Local Spin / Swirl (Pinwheel Test)",
+      "z_rn": 9.964177797431185,
+      "ood_z": 11.971006719249598,
+      "verdict": "PASS (Deep Broadcast)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N3787_vorticity_turbulent_radiative_layer_2D.json",
+      "binary_kb_gz": 1897.3
+    },
+    {
+      "pack_id": "L9_N4765_temporal_rate_rayleigh_benard",
+      "layer": 9,
+      "neuron": 4765,
+      "observable": "temporal_rate",
+      "dataset": "rayleigh_benard",
+      "nickname": "Simulation Clock Speed Dial",
+      "short_tag": "23-Layers-Deep Playback Speed",
+      "category": "Global Simulation-Clock Dial (C1/C2/C3/C5)",
+      "flagship": true,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Simulation Clock Speed (Frame-to-Frame Motion)",
+      "z_rn": 13.878389981663712,
+      "ood_z": 7.278174009923258,
+      "verdict": "Global / Partial",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L9_N4765_temporal_rate_rayleigh_benard.json",
+      "binary_kb_gz": 2691.8
+    },
+    {
+      "pack_id": "L9_N4765_temporal_rate_shear_flow",
+      "layer": 9,
+      "neuron": 4765,
+      "observable": "temporal_rate",
+      "dataset": "shear_flow",
+      "nickname": "Simulation Clock Speed Dial",
+      "short_tag": "23-Layers-Deep Playback Speed",
+      "category": "Global Simulation-Clock Dial (C1/C2/C3/C5)",
+      "flagship": true,
+      "scene_short": "Shear Billows (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Simulation Clock Speed (Frame-to-Frame Motion)",
+      "z_rn": 13.878389981663712,
+      "ood_z": 7.278174009923258,
+      "verdict": "Global / Partial",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L9_N4765_temporal_rate_shear_flow.json",
+      "binary_kb_gz": 2578.3
+    },
+    {
+      "pack_id": "L9_N4765_temporal_rate_turbulent_radiative_layer_2D",
+      "layer": 9,
+      "neuron": 4765,
+      "observable": "temporal_rate",
+      "dataset": "turbulent_radiative_layer_2D",
+      "nickname": "Simulation Clock Speed Dial",
+      "short_tag": "23-Layers-Deep Playback Speed",
+      "category": "Global Simulation-Clock Dial (C1/C2/C3/C5)",
+      "flagship": true,
+      "scene_short": "Astrophysics Cloud (Zero-Shot OOD)",
+      "regime": "ood_physics",
+      "layman_obs": "Simulation Clock Speed (Frame-to-Frame Motion)",
+      "z_rn": 13.878389981663712,
+      "ood_z": 7.278174009923258,
+      "verdict": "Global / Partial",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L9_N4765_temporal_rate_turbulent_radiative_layer_2D.json",
+      "binary_kb_gz": 2299.1
+    },
+    {
+      "pack_id": "L26_N886_vorticity_rayleigh_benard",
+      "layer": 26,
+      "neuron": 886,
+      "observable": "vorticity",
+      "dataset": "rayleigh_benard",
+      "nickname": "Clockwise Swirl Twin Dial",
+      "short_tag": "Opposing Spin Twin (\u21bb)",
+      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "flagship": false,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Local Spin / Swirl (Pinwheel Test)",
+      "z_rn": -14.619744158903,
+      "ood_z": -5.105502962775669,
+      "verdict": "PASS (Deep Broadcast)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L26_N886_vorticity_rayleigh_benard.json",
+      "binary_kb_gz": 1876.1
+    },
+    {
+      "pack_id": "L31_N445_vel_x_rayleigh_benard",
+      "layer": 31,
+      "neuron": 445,
+      "observable": "vel_x",
+      "dataset": "rayleigh_benard",
+      "nickname": "Output Left / Right Wind Dial",
+      "short_tag": "Output Horizontal Flow",
+      "category": "Velocity Actuator (Strict Local H6 Pass)",
+      "flagship": false,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Left / Right Flow Speed",
+      "z_rn": 13.751293407795488,
+      "ood_z": 14.578288967848112,
+      "verdict": "PASS (Strict Local)",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L31_N445_vel_x_rayleigh_benard.json",
+      "binary_kb_gz": 1686.5
+    },
+    {
+      "pack_id": "L9_N1899_temporal_rate_rayleigh_benard",
+      "layer": 9,
+      "neuron": 1899,
+      "observable": "temporal_rate",
+      "dataset": "rayleigh_benard",
+      "nickname": "Twin Simulation Clock Dial",
+      "short_tag": "Partner Playback-Speed Knob",
+      "category": "Global Simulation-Clock Dial (C1/C2/C3/C5)",
+      "flagship": false,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Simulation Clock Speed (Frame-to-Frame Motion)",
+      "z_rn": 12.942932696525348,
+      "ood_z": 6.34646187591822,
+      "verdict": "Global / Partial",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L9_N1899_temporal_rate_rayleigh_benard.json",
+      "binary_kb_gz": 2691.1
+    },
+    {
+      "pack_id": "L8_N1368_kinetic_energy_rayleigh_benard",
+      "layer": 8,
+      "neuron": 1368,
+      "observable": "kinetic_energy",
+      "dataset": "rayleigh_benard",
+      "nickname": "Flow Energy Brake Dial",
+      "short_tag": "Early-Layer Speed/Energy Brake",
+      "category": "Early Global Energy Dial (Monotonic Partial)",
+      "flagship": false,
+      "scene_short": "Convection Plumes (ID)",
+      "regime": "in_distribution",
+      "layman_obs": "Flow Energy / Motion Strength",
+      "z_rn": -6.298763345968137,
+      "ood_z": -1.7171449473014457,
+      "verdict": "Global / Partial",
+      "default_demo_alpha": 8.0,
+      "json_file": "data/steering/L8_N1368_kinetic_energy_rayleigh_benard.json",
+      "binary_kb_gz": 1782.2
     }
   ],
   "scale_runs": {
@@ -29132,7 +29480,7 @@
                 "intact_nmse": 0.01884696415315072,
                 "native_ratio": 50.58131595120374,
                 "orth_q_ratio": 118.63985973653475,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 80.78151877997811,
                 "complement_ratio": 50.167863615809246
               },
@@ -29140,7 +29488,7 @@
                 "intact_nmse": 0.00508719991421458,
                 "native_ratio": 59.24714620250052,
                 "orth_q_ratio": 493.1973084555437,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 325.21129896505806,
                 "complement_ratio": 557.6945320235342
               },
@@ -29148,7 +29496,7 @@
                 "intact_nmse": 0.0001477396726841107,
                 "native_ratio": 4223.872650464763,
                 "orth_q_ratio": 12129.576219986362,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 8710.445568339044,
                 "complement_ratio": 1567.0211414955766
               },
@@ -29156,7 +29504,7 @@
                 "intact_nmse": 0.10500776529726055,
                 "native_ratio": 3.2528441007933235,
                 "orth_q_ratio": 18.598367189028878,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 13.232772583760886,
                 "complement_ratio": 9.534323755316725
               }
@@ -29304,7 +29652,7 @@
                 "intact_nmse": 0.01884696415315072,
                 "native_ratio": 17.706280913915773,
                 "orth_q_ratio": 91.28845752602757,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 98.33190004052193,
                 "complement_ratio": 64.84287902216823
               },
@@ -29312,7 +29660,7 @@
                 "intact_nmse": 0.00508719991421458,
                 "native_ratio": 29.97371118124255,
                 "orth_q_ratio": 285.10423139407357,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 359.61988568281964,
                 "complement_ratio": 1020.7162020764738
               },
@@ -29320,7 +29668,7 @@
                 "intact_nmse": 0.0001477396726841107,
                 "native_ratio": 601.2101712340877,
                 "orth_q_ratio": 9063.549910451447,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 9964.103390729837,
                 "complement_ratio": 5623.97368869214
               },
@@ -29328,7 +29676,7 @@
                 "intact_nmse": 0.10500776529726055,
                 "native_ratio": 1.8272412018488313,
                 "orth_q_ratio": 12.743280370143093,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 13.933260917928498,
                 "complement_ratio": 15.456390447932685
               }
@@ -29476,7 +29824,7 @@
                 "intact_nmse": 0.01884696415315072,
                 "native_ratio": 4.895443692350103,
                 "orth_q_ratio": 53.28996774699972,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 99.24673994064369,
                 "complement_ratio": 61.30140171718084
               },
@@ -29484,7 +29832,7 @@
                 "intact_nmse": 0.00508719991421458,
                 "native_ratio": 8.44075671459721,
                 "orth_q_ratio": 112.1027037491113,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 345.7560439048373,
                 "complement_ratio": 568.0629278214814
               },
@@ -29492,7 +29840,7 @@
                 "intact_nmse": 0.0001477396726841107,
                 "native_ratio": 209.38951852004703,
                 "orth_q_ratio": 5205.368895217212,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 9363.802922071238,
                 "complement_ratio": 6019.752241028475
               },
@@ -29500,7 +29848,7 @@
                 "intact_nmse": 0.10500776529726055,
                 "native_ratio": 1.2079273676114093,
                 "orth_q_ratio": 4.8739685652011095,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 14.461822750363407,
                 "complement_ratio": 12.867376428164397
               }
@@ -29648,7 +29996,7 @@
                 "intact_nmse": 0.01884696415315072,
                 "native_ratio": 1.3777638237162344,
                 "orth_q_ratio": 7.194000151967571,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 62.884643947114036,
                 "complement_ratio": 66.30936153343679
               },
@@ -29656,7 +30004,7 @@
                 "intact_nmse": 0.00508719991421458,
                 "native_ratio": 1.7912407518306934,
                 "orth_q_ratio": 14.099935770984994,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 91.175724407619,
                 "complement_ratio": 235.7805368255149
               },
@@ -29664,7 +30012,7 @@
                 "intact_nmse": 0.0001477396726841107,
                 "native_ratio": 14.76905515664816,
                 "orth_q_ratio": 343.3166332975231,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2609.8841531419607,
                 "complement_ratio": 7525.849848999167
               },
@@ -29672,7 +30020,7 @@
                 "intact_nmse": 0.10500776529726055,
                 "native_ratio": 1.0023237598301034,
                 "orth_q_ratio": 1.3146088690346036,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 4.967709587872294,
                 "complement_ratio": 11.297804375259508
               }
@@ -30561,7 +30909,7 @@
                 "intact_nmse": 0.009512032537410656,
                 "native_ratio": 33.53977851758895,
                 "orth_q_ratio": 209.0463212761752,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 949.1870711942205,
                 "complement_ratio": 85.7659072124104
               },
@@ -30569,7 +30917,7 @@
                 "intact_nmse": 0.001784522624575402,
                 "native_ratio": 140.46107220556317,
                 "orth_q_ratio": 767.6037569836489,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2727.3544398742415,
                 "complement_ratio": 485.4835382870117
               },
@@ -30577,7 +30925,7 @@
                 "intact_nmse": 8.081365376710892e-05,
                 "native_ratio": 1605.4030631648093,
                 "orth_q_ratio": 15483.450658615007,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 115582.06612656011,
                 "complement_ratio": 3714.0536572436126
               },
@@ -30585,7 +30933,7 @@
                 "intact_nmse": 0.1095865202239818,
                 "native_ratio": 2.4918842274521853,
                 "orth_q_ratio": 13.232742824255874,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 65.1623232497593,
                 "complement_ratio": 7.188157249753057
               }
@@ -30733,7 +31081,7 @@
                 "intact_nmse": 0.009512032537410656,
                 "native_ratio": 12.642248829539652,
                 "orth_q_ratio": 87.4667614260864,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 606.8060662977932,
                 "complement_ratio": 254.53397012437972
               },
@@ -30741,7 +31089,7 @@
                 "intact_nmse": 0.001784522624575402,
                 "native_ratio": 47.09843468908776,
                 "orth_q_ratio": 313.4049665517477,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2060.805935078928,
                 "complement_ratio": 1206.7156428223172
               },
@@ -30749,7 +31097,7 @@
                 "intact_nmse": 8.081365376710892e-05,
                 "native_ratio": 752.0949834625978,
                 "orth_q_ratio": 5924.26837841264,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 71356.10496352552,
                 "complement_ratio": 38327.903103499935
               },
@@ -30757,7 +31105,7 @@
                 "intact_nmse": 0.1095865202239818,
                 "native_ratio": 1.4526827835576808,
                 "orth_q_ratio": 7.088193037089873,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 38.57454708224953,
                 "complement_ratio": 24.429135137836848
               }
@@ -30905,7 +31253,7 @@
                 "intact_nmse": 0.009512032537410656,
                 "native_ratio": 4.6036792794637496,
                 "orth_q_ratio": 33.170546019117936,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 241.76959848257866,
                 "complement_ratio": 405.16534563034367
               },
@@ -30913,7 +31261,7 @@
                 "intact_nmse": 0.001784522624575402,
                 "native_ratio": 12.748359184917426,
                 "orth_q_ratio": 111.98850971652226,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 944.2623799022838,
                 "complement_ratio": 3043.911279370317
               },
@@ -30921,7 +31269,7 @@
                 "intact_nmse": 8.081365376710892e-05,
                 "native_ratio": 193.05334320583592,
                 "orth_q_ratio": 2009.7286022149747,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 20940.828322173948,
                 "complement_ratio": 109956.87672432669
               },
@@ -30929,7 +31277,7 @@
                 "intact_nmse": 0.1095865202239818,
                 "native_ratio": 1.0808707684320746,
                 "orth_q_ratio": 3.14762671853515,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 15.532555124848455,
                 "complement_ratio": 43.43206597219637
               }
@@ -31077,7 +31425,7 @@
                 "intact_nmse": 0.009512032537410656,
                 "native_ratio": 1.3823262237604819,
                 "orth_q_ratio": 4.7429456741942495,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 55.0465886029594,
                 "complement_ratio": 1326.2799032186313
               },
@@ -31085,7 +31433,7 @@
                 "intact_nmse": 0.001784522624575402,
                 "native_ratio": 2.0410090036511166,
                 "orth_q_ratio": 14.018036498961974,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 132.0951182834231,
                 "complement_ratio": 3511.801975766006
               },
@@ -31093,7 +31441,7 @@
                 "intact_nmse": 8.081365376710892e-05,
                 "native_ratio": 11.092896029726989,
                 "orth_q_ratio": 121.99635471287152,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2195.3591094003896,
                 "complement_ratio": 133392.5655215332
               },
@@ -31101,7 +31449,7 @@
                 "intact_nmse": 0.1095865202239818,
                 "native_ratio": 0.9900910952975569,
                 "orth_q_ratio": 1.2039305323119494,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 4.279996185224814,
                 "complement_ratio": 90.91711185054122
               }
@@ -32002,7 +32350,7 @@
                 "intact_nmse": 0.008797822675357262,
                 "native_ratio": 29.191359189023782,
                 "orth_q_ratio": 65.77925138808023,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 402.6926950590514,
                 "complement_ratio": 27.229207025512082
               },
@@ -32010,7 +32358,7 @@
                 "intact_nmse": 0.0012819763489915204,
                 "native_ratio": 146.60124228921003,
                 "orth_q_ratio": 274.2998944660378,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2338.618886706942,
                 "complement_ratio": 75.71818191466504
               },
@@ -32018,7 +32366,7 @@
                 "intact_nmse": 2.9965981639179518e-05,
                 "native_ratio": 2888.247986997004,
                 "orth_q_ratio": 11001.837297517059,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 265355.5657086689,
                 "complement_ratio": 982.350180638351
               },
@@ -32026,7 +32374,7 @@
                 "intact_nmse": 0.11480918775002162,
                 "native_ratio": 1.7026640796502257,
                 "orth_q_ratio": 4.431205260300413,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 43.49676927592417,
                 "complement_ratio": 1.9590568955781076
               }
@@ -32174,7 +32522,7 @@
                 "intact_nmse": 0.008797822675357262,
                 "native_ratio": 11.785294097565117,
                 "orth_q_ratio": 40.34967220359107,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 207.604576332049,
                 "complement_ratio": 84.6131012952275
               },
@@ -32182,7 +32530,7 @@
                 "intact_nmse": 0.0012819763489915204,
                 "native_ratio": 41.41291583409187,
                 "orth_q_ratio": 120.65427904119319,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 1182.723624307391,
                 "complement_ratio": 369.01042127459914
               },
@@ -32190,7 +32538,7 @@
                 "intact_nmse": 2.9965981639179518e-05,
                 "native_ratio": 937.3659300954436,
                 "orth_q_ratio": 5966.602194472203,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 94446.6051079164,
                 "complement_ratio": 7755.506314616084
               },
@@ -32198,7 +32546,7 @@
                 "intact_nmse": 0.11480918775002162,
                 "native_ratio": 1.180812351500097,
                 "orth_q_ratio": 2.780399669452011,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 24.076848160529135,
                 "complement_ratio": 6.377735478037598
               }
@@ -32346,7 +32694,7 @@
                 "intact_nmse": 0.008797822675357262,
                 "native_ratio": 4.399897081029644,
                 "orth_q_ratio": 19.13923946561247,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 88.45721541746431,
                 "complement_ratio": 335.7463891953536
               },
@@ -32354,7 +32702,7 @@
                 "intact_nmse": 0.0012819763489915204,
                 "native_ratio": 10.79013166684311,
                 "orth_q_ratio": 53.206274204860925,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 397.60026340459905,
                 "complement_ratio": 5280.061126271667
               },
@@ -32362,7 +32710,7 @@
                 "intact_nmse": 2.9965981639179518e-05,
                 "native_ratio": 164.86434776991138,
                 "orth_q_ratio": 1335.062761888012,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 19112.929477263835,
                 "complement_ratio": 108872.52874599214
               },
@@ -32370,7 +32718,7 @@
                 "intact_nmse": 0.11480918775002162,
                 "native_ratio": 1.009206926379957,
                 "orth_q_ratio": 1.7998287682530296,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 8.196637895320293,
                 "complement_ratio": 66.84239623713779
               }
@@ -32518,7 +32866,7 @@
                 "intact_nmse": 0.008797822675357262,
                 "native_ratio": 1.3985303003776972,
                 "orth_q_ratio": 2.8851510194833794,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 32.379805616280485,
                 "complement_ratio": 1262.9121755237927
               },
@@ -32526,7 +32874,7 @@
                 "intact_nmse": 0.0012819763489915204,
                 "native_ratio": 2.1611443067223366,
                 "orth_q_ratio": 8.626415823535025,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 78.92716026636192,
                 "complement_ratio": 8794.278769007335
               },
@@ -32534,7 +32882,7 @@
                 "intact_nmse": 2.9965981639179518e-05,
                 "native_ratio": 9.934285173671034,
                 "orth_q_ratio": 69.10642975528194,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2359.2632468636266,
                 "complement_ratio": 1103398.7412876377
               },
@@ -32542,7 +32890,7 @@
                 "intact_nmse": 0.11480918775002162,
                 "native_ratio": 1.056993195111319,
                 "orth_q_ratio": 1.0897785387236407,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2.3228596878873327,
                 "complement_ratio": 103.9649989178703
               }
@@ -33811,7 +34159,7 @@
                 "intact_nmse": 0.007671120285522193,
                 "native_ratio": 22.00067504449776,
                 "orth_q_ratio": 50.74788489240069,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 406.02049689441463,
                 "complement_ratio": 29.571486239797505
               },
@@ -33819,7 +34167,7 @@
                 "intact_nmse": 0.0011375219537512749,
                 "native_ratio": 118.73166244991084,
                 "orth_q_ratio": 333.8269159126571,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2611.772687854334,
                 "complement_ratio": 78.75146128851692
               },
@@ -33827,7 +34175,7 @@
                 "intact_nmse": 3.936776511181961e-05,
                 "native_ratio": 2215.4016894713404,
                 "orth_q_ratio": 5823.124930393542,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 391201.035156045,
                 "complement_ratio": 603.6276257244792
               },
@@ -33835,7 +34183,7 @@
                 "intact_nmse": 0.12689174339175224,
                 "native_ratio": 1.6715814960016318,
                 "orth_q_ratio": 3.6345191751856545,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 29.156418488223327,
                 "complement_ratio": 1.8525358023741028
               }
@@ -33983,7 +34331,7 @@
                 "intact_nmse": 0.007671120285522193,
                 "native_ratio": 8.590865293000055,
                 "orth_q_ratio": 27.415086885111613,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 207.68351291568234,
                 "complement_ratio": 54.94195371303169
               },
@@ -33991,7 +34339,7 @@
                 "intact_nmse": 0.0011375219537512749,
                 "native_ratio": 29.907245910783857,
                 "orth_q_ratio": 98.73495656575,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 1559.6039904211389,
                 "complement_ratio": 229.6512160570985
               },
@@ -33999,7 +34347,7 @@
                 "intact_nmse": 3.936776511181961e-05,
                 "native_ratio": 337.4156777025225,
                 "orth_q_ratio": 1794.4494884414091,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 111279.1185561302,
                 "complement_ratio": 2172.1194163410914
               },
@@ -34007,7 +34355,7 @@
                 "intact_nmse": 0.12689174339175224,
                 "native_ratio": 1.051793139400714,
                 "orth_q_ratio": 2.4307894814795374,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 13.851277693799164,
                 "complement_ratio": 2.785174958155933
               }
@@ -34155,7 +34503,7 @@
                 "intact_nmse": 0.007671120285522193,
                 "native_ratio": 3.2653228872593814,
                 "orth_q_ratio": 11.767137546436057,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 79.39674371373,
                 "complement_ratio": 190.10583411323623
               },
@@ -34163,7 +34511,7 @@
                 "intact_nmse": 0.0011375219537512749,
                 "native_ratio": 7.111850039906858,
                 "orth_q_ratio": 31.72000549779936,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 582.199984197085,
                 "complement_ratio": 1687.7859686704992
               },
@@ -34171,7 +34519,7 @@
                 "intact_nmse": 3.936776511181961e-05,
                 "native_ratio": 53.23311754537171,
                 "orth_q_ratio": 395.27132992712046,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 13714.764558248396,
                 "complement_ratio": 62136.267374093644
               },
@@ -34179,7 +34527,7 @@
                 "intact_nmse": 0.12689174339175224,
                 "native_ratio": 0.8908909720882966,
                 "orth_q_ratio": 1.6983117576190674,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 5.4638178179347205,
                 "complement_ratio": 9.479433257261158
               }
@@ -34327,7 +34675,7 @@
                 "intact_nmse": 0.007671120285522193,
                 "native_ratio": 1.3112282855891424,
                 "orth_q_ratio": 2.2103611279648816,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 25.987759505054107,
                 "complement_ratio": 904.3451698360636
               },
@@ -34335,7 +34683,7 @@
                 "intact_nmse": 0.0011375219537512749,
                 "native_ratio": 1.6993914302618738,
                 "orth_q_ratio": 4.90545388100744,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 66.49969078136732,
                 "complement_ratio": 4605.282519902368
               },
@@ -34343,7 +34691,7 @@
                 "intact_nmse": 3.936776511181961e-05,
                 "native_ratio": 4.648788109214544,
                 "orth_q_ratio": 25.022823456144152,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 1222.211847063931,
                 "complement_ratio": 845642.4185747704
               },
@@ -34351,7 +34699,7 @@
                 "intact_nmse": 0.12689174339175224,
                 "native_ratio": 0.9828380601163973,
                 "orth_q_ratio": 1.078602097636377,
-                "pca_ratio": NaN,
+                "pca_ratio": null,
                 "random_k_ratio": 2.3133043626438026,
                 "complement_ratio": 63.91597066712385
               }
@@ -40156,7 +40504,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 123.13990446065301,
               "orth_q_ratio": 246.48578852257873,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 880.0706374818087,
               "complement_ratio": 60.544155653601116
             },
@@ -40164,7 +40512,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 433.50318399794503,
               "orth_q_ratio": 1445.809856887754,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 6206.395942703707,
               "complement_ratio": 276.50856215008844
             },
@@ -40172,7 +40520,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 8141.701656951074,
               "orth_q_ratio": 49752.22404226209,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 769720.515997163,
               "complement_ratio": 4548.72733881309
             },
@@ -40180,7 +40528,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 6.177524284978336,
               "orth_q_ratio": 11.361630543368634,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 48.467337867327174,
               "complement_ratio": 2.5303181427143375
             }
@@ -40328,7 +40676,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 19.038227082697738,
               "orth_q_ratio": 97.9294241470805,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 728.8716243959033,
               "complement_ratio": 181.2339385360565
             },
@@ -40336,7 +40684,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 93.66881346049207,
               "orth_q_ratio": 529.5755448046962,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 4592.881718144093,
               "complement_ratio": 1178.6811818036306
             },
@@ -40344,7 +40692,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 3114.7500501411387,
               "orth_q_ratio": 13626.54880184482,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 262864.74691103963,
               "complement_ratio": 21992.42640132772
             },
@@ -40352,7 +40700,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 1.4872929797632202,
               "orth_q_ratio": 4.1869397346107435,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 36.309369866087664,
               "complement_ratio": 8.326518746545519
             }
@@ -40500,7 +40848,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 5.207642936309361,
               "orth_q_ratio": 23.017189459657068,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 472.3397940850982,
               "complement_ratio": 432.14513224512234
             },
@@ -40508,7 +40856,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 19.593990841816968,
               "orth_q_ratio": 102.69738172882316,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 2532.5860919916026,
               "complement_ratio": 3240.6796142935796
             },
@@ -40516,7 +40864,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 452.6407365102837,
               "orth_q_ratio": 1483.1709925274774,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 104060.16691364997,
               "complement_ratio": 54843.8322198206
             },
@@ -40524,7 +40872,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 1.0558686588353368,
               "orth_q_ratio": 1.8406722331494403,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 18.61738000570831,
               "complement_ratio": 20.84876904123235
             }
@@ -40674,7 +41022,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 22.00067504449776,
               "orth_q_ratio": 49.645391079627785,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 406.02049689441463,
               "complement_ratio": 29.571486239797505
             },
@@ -40682,7 +41030,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 118.73166244991084,
               "orth_q_ratio": 316.6927468557746,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 2611.772687854334,
               "complement_ratio": 78.75146128851692
             },
@@ -40690,7 +41038,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 2215.4016894713404,
               "orth_q_ratio": 5198.780180313113,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 391201.035156045,
               "complement_ratio": 603.6276257244792
             },
@@ -40698,7 +41046,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 1.6715814960016318,
               "orth_q_ratio": 3.6325657121288226,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 29.156418488223327,
               "complement_ratio": 1.8525358023741028
             }
@@ -40846,7 +41194,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 8.590865293000055,
               "orth_q_ratio": 26.593055134416804,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 207.68351291568234,
               "complement_ratio": 54.94195371303169
             },
@@ -40854,7 +41202,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 29.907245910783857,
               "orth_q_ratio": 98.34937394611337,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 1559.6039904211389,
               "complement_ratio": 229.6512160570985
             },
@@ -40862,7 +41210,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 337.4156777025225,
               "orth_q_ratio": 1695.0854731323375,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 111279.1185561302,
               "complement_ratio": 2172.1194163410914
             },
@@ -40870,7 +41218,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 1.051793139400714,
               "orth_q_ratio": 2.44770427413655,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 13.851277693799164,
               "complement_ratio": 2.785174958155933
             }
@@ -41018,7 +41366,7 @@
               "intact_nmse": 0.007671120285522193,
               "native_ratio": 3.2653228872593814,
               "orth_q_ratio": 11.61842820538812,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 79.39674371373,
               "complement_ratio": 190.10583411323623
             },
@@ -41026,7 +41374,7 @@
               "intact_nmse": 0.0011375219537512749,
               "native_ratio": 7.111850039906858,
               "orth_q_ratio": 32.47966037508765,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 582.199984197085,
               "complement_ratio": 1687.7859686704992
             },
@@ -41034,7 +41382,7 @@
               "intact_nmse": 3.936776511181961e-05,
               "native_ratio": 53.23311754537171,
               "orth_q_ratio": 385.54349250382614,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 13714.764558248396,
               "complement_ratio": 62136.267374093644
             },
@@ -41042,7 +41390,7 @@
               "intact_nmse": 0.12689174339175224,
               "native_ratio": 0.8908909720882966,
               "orth_q_ratio": 1.7692099496272815,
-              "pca_ratio": NaN,
+              "pca_ratio": null,
               "random_k_ratio": 5.4638178179347205,
               "complement_ratio": 9.479433257261158
             }
