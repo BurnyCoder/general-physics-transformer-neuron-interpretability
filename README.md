@@ -57,17 +57,27 @@ Our findings reconcile Goodfire's *"Already Clean"* thesis with Rosenfeld & Sonn
 
 ---
 
-## Visual Input/Output Comparisons (Model Outputs vs. Ground Truth & Random Controls)
+## Visual Input/Output Comparisons & Plain-English Steering Guide
 
-Every steering card below compares **Ground Truth**, **Base GPhyT-XL ($\alpha = 0$)**, **Steered ($\pm 2\sigma$)**, **Global $\Delta$ vs. Norm-Matched Random Control**, **Localized $2\times 2$ Patch $\Delta$**, **Direct Field Lens Stamp**, and **Monotonic Dose-Response Curve ($M=100$ control band)** on developed Rayleigh–Bénard convection:
+> **Try It Interactively (No Physics Background Needed):** Open the [**Interactive Physics Neuron Steering Lab (GitHub Pages)**](https://burnycoder.github.io/general-physics-transformer-neuron-interpretability/) to drag the **Steering Scalar ($\alpha$)** slider across **13 genuine `GPhyT-XL` forward passes** (`-12σ` to `+12σ`), switch between **Overlap (Contours + Δ Arrows)**, **Before/After Swipe Curtain**, **Ghost / Onion-Skin Overlay**, and **Δ Steered vs. Norm-Matched Random Control**, hover any pixel to read exact spot values, drag the 1D cross-section probe line, and switch scenes between Convection Plumes, Shear Billows, and **Zero-Shot OOD Astrophysics**. You can also launch the local live-GPU mode (`uv run python scripts/run_pipeline.py --phase steering_lab`) for arbitrary continuous $\alpha$ and click-anywhere localized $2\times 2$ patch steering on your own GPU.
 
-| Strict Local Velocity Writer (`L31 N213 -> vel_y`, `z=+21.8`, `s3=36.9%`) | Deep Interior Vorticity Knob (`L26 N3787 -> vorticity`, `OOD z=+12.0`) |
+### How to Read Steered Physics Neurons at a Glance (4 Flagship Control Dials)
+
+![Visual Guide for Non-Physicists: How Single Native Neurons Steer GPhyT-XL](reports/figures/fig_steering_guide_layman.png)
+
+Every detailed steering card below displays the simulation in its **natural 2:1 physical tank geometry** with a plain-English `"How to Read"` header and compares: **(1) Steered ($+8\sigma$ genuine `GPhyT-XL` demo) overlapped directly with Unsteered ($\alpha=0$) contours & $\Delta$ push arrows** (or $t-1 \to t$ plume trails for `temporal_rate`), **(2) Zoomed Spotlight with exact pixel readout**, **(3) Target $\Delta$ vs. (4) Norm-Matched Random Control $\Delta$ on the identical symmetric color scale**, **(5) Overlapped 1D Tank Slice**, **(6) Tank-Wide Mean Over Time (`t=1..10`) showing both audited $\pm 2\sigma$ and $\pm 8\sigma$**, **(7) Dose-Response Curve vs. $M=100$ Random Control p95 band**, and **(8) Localized $2\times 2$ Patch $\Delta$**:
+
+| Up / Down Flow Dial (`L31 N213 -> vel_y`, `z=+21.8`, `s3=36.9%`) | Deep Left / Right Wind Dial (`L26 N3317 -> vel_x`, 5 layers deep, `z=-13.0`) |
 | :---: | :---: |
-| ![L31 N213 Steering Card](reports/figures/steer_L31_N213_vel_y.png) | ![L26 N3787 Steering Card](reports/figures/steer_L26_N3787_vorticity.png) |
+| ![L31 N213 Steering Card](reports/figures/steer_L31_N213_vel_y.png) | ![L26 N3317 Steering Card](reports/figures/steer_L26_N3317_vel_x.png) |
 
-| Layer-9 Global Simulation Clock Dial (`L9 N4765 -> temporal_rate`, `z=+13.9`) | Animated 12-Step Rollout: Base vs. Steered vs. Norm-Matched Random Ctrl |
+| Deep Counter-Clockwise Swirl Dial (`L26 N3787 -> vorticity`, `OOD z=+12.0`) | Global Simulation Clock Dial (`L9 N4765 -> temporal_rate`, 23 layers deep, `z=+13.9`) |
 | :---: | :---: |
-| ![L9 N4765 Steering Card](reports/figures/steer_L9_N4765_temporal_rate.png) | ![L31 N213 Animated Rollout](reports/figures/steer_L31_N213_vel_y.gif) |
+| ![L26 N3787 Steering Card](reports/figures/steer_L26_N3787_vorticity.png) | ![L9 N4765 Steering Card](reports/figures/steer_L9_N4765_temporal_rate.png) |
+
+| Interactive-Style Dial Sweep Animation (`L31 N213`: `-8σ ↔ 0 ↔ +8σ`) | Deep Interior Dial Sweep Animation (`L26 N3317`: `-8σ ↔ 0 ↔ +8σ`) |
+| :---: | :---: |
+| ![L31 N213 Dial Sweep](reports/figures/steer_L31_N213_vel_y.gif) | ![L26 N3317 Dial Sweep](reports/figures/steer_L26_N3317_vel_x.gif) |
 
 ### Quantitative Result Figures (All Auto-Generated Deterministically from Raw `results/`)
 
@@ -175,16 +185,20 @@ uv run ruff check --select F src scripts tests
 # 5. Regenerate ALL figures, GIFs, Markdown/LaTeX tables, macros, & web atlas from raw results/
 uv run python scripts/generate_artifacts.py
 
-# 6. (Optional) Re-run individual experimental phases on GPU (live dashboard via --phase dashboard)
+# 6. (Optional) Launch the interactive local live-GPU Physics Neuron Steering Lab (http://127.0.0.1:8765)
+uv run python scripts/run_pipeline.py --phase steering_lab --variant XL
+
+# 7. (Optional) Re-run individual experimental phases on GPU (live metrics dashboard via --phase dashboard)
 uv run python scripts/run_pipeline.py --phase run0
 uv run python scripts/run_pipeline.py --phase run1_steer --variant XL
+uv run python scripts/run_pipeline.py --phase steering_sweeps --variant XL
 uv run python scripts/run_pipeline.py --phase run1_clean --variant XL
 uv run python scripts/run_pipeline.py --phase run2
 uv run python scripts/run_pipeline.py --phase run3 --variant XL
 uv run python scripts/run_pipeline.py --phase run4 --variant XL
 uv run python scripts/run_pipeline.py --phase run4_ft --variant S
 
-# 7. (Optional) Recompile LaTeX paper from deterministic macros & tables
+# 8. (Optional) Recompile LaTeX paper from deterministic macros & tables
 Push-Location reports; pdflatex -interaction=nonstopmode paper.tex; pdflatex -interaction=nonstopmode paper.tex; Pop-Location
 ```
 

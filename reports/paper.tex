@@ -191,10 +191,10 @@ Across the \SteeringShortlisted{} frozen candidates, \textbf{\SteeringMonoCount{
 
 \begin{figure}[p]
     \centering
-    \includegraphics[width=0.75\linewidth]{figures/steer_L31_N213_vel_y.png}\\[0.2em]
-    \includegraphics[width=0.75\linewidth]{figures/steer_L26_N3787_vorticity.png}\\[0.2em]
-    \includegraphics[width=0.75\linewidth]{figures/steer_L9_N4765_temporal_rate.png}
-    \caption{\textbf{Concrete causal single-neuron steering cards on developed Rayleigh--B\'enard convection ($t=5$).} Each card compares Ground Truth, Base GPhyT-\MainVariant{}, Steered ($\pm 2\sigma$), Global $\Delta$ vs.\ Norm-Matched Control, Localized $2\times 2$ Patch $\Delta$ ($t=1$), Dose-Response ($M=100$ control band), and $16\times 16$ Direct Field Lens. \textbf{Top:} \texttt{L31 N213} ($u_y$, \NThreeOneTwoOneThreeLoc{}\%$^\dagger$ 1-step / \NThreeOneTwoOneThreeLocStepThree{}\% step-3 locality). \textbf{Middle:} Deep \texttt{L26 N3787} ($\omega$, \NTwoSixThreeSevenEightSevenLoc{}\% 1-step / \NTwoSixThreeSevenEightSevenLocStepThree{}\% step-3). \textbf{Bottom:} Early \texttt{L9 N4765} (global $\Delta t$ clock, \NNineFourSevenSixFiveLoc{}\% uniform broadcast).}
+    \includegraphics[width=0.80\linewidth]{figures/steer_L31_N213_vel_y.png}\\[0.25em]
+    \includegraphics[width=0.80\linewidth]{figures/steer_L26_N3787_vorticity.png}\\[0.25em]
+    \includegraphics[width=0.80\linewidth]{figures/steer_L9_N4765_temporal_rate.png}
+    \caption{\textbf{Overlap-first causal single-neuron steering cards on developed Rayleigh--B\'enard convection ($t=5$, natural 2:1 tank geometry).} To make differences unmistakable alongside statistical rigor, each card shows: (1) Steered ($+8\sigma$ genuine GPhyT-\MainVariant{} demo) overlapped directly with unsteered ($\alpha=0$) contours and $\Delta\mathbf{u}$ push arrows (or $t{-}1\to t$ plume trails on \texttt{temporal\_rate}); (2) zoomed spotlight with exact spot readout; (3--4) Target $\Delta$ vs.\ Norm-Matched Random Neuron Control $\Delta$ on the \emph{identical} symmetric color scale; (5) overlapped 1D tank slice; (6) tank-wide mean over $t=1\dots 10$ comparing both the audited $\pm 2\sigma$ operating point and $\pm 8\sigma$ demo vs.\ Random Control; (7) dose-response across the 2-domain audited test set ($M=100$ p95 control band) and extended $[-12\sigma,+12\sigma]$ sweep; and (8) localized $2\times 2$ center-patch $\Delta$ ($t=1$). \textbf{Top:} \texttt{L31 N213} ($u_y$, \NThreeOneTwoOneThreeLoc{}\%$^\dagger$ 1-step / \NThreeOneTwoOneThreeLocStepThree{}\% step-3 locality). \textbf{Middle:} Deep \texttt{L26 N3787} ($\omega$, \NTwoSixThreeSevenEightSevenLoc{}\% 1-step / \NTwoSixThreeSevenEightSevenLocStepThree{}\% step-3). \textbf{Bottom:} Early \texttt{L9 N4765} (true frame-to-frame \texttt{temporal\_rate} $\|\Delta_t \mathbf{X}\|_{\text{RMS}}$, \NNineFourSevenSixFiveLoc{}\% uniform broadcast). An interactive multi-$\alpha$ web lab is deployed on GitHub Pages.}
     \label{fig:steer_cards}
 \end{figure}
 
@@ -626,6 +626,13 @@ Table~\ref{tab:steering_all} reports all \SteeringShortlisted{} frozen candidate
 \label{tab:steering_all}
 \resizebox{\linewidth}{!}{\input{tables/tab_steering_all.tex}}
 \end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/fig_steering_guide_layman.png}
+    \caption{\textbf{Plain-language visual reading guide across the four flagship GPhyT-\MainVariant{} control dials.} Left to right: plain-English quantity definition and color/direction legend; Steered ($+8\sigma$ genuine rollout) overlapped on Unsteered ($\alpha=0$) contours and push arrows; overlapped 1D slice (velocity dials) or tank-wide mean over $t=1\dots 10$ (vorticity and clock dials) vs.\ norm-matched random controls; and monotonic knob $\alpha \to \Delta$ quantity dose-response curves against $M=100$ random control bounds.}
+    \label{fig:layman_guide}
+\end{figure}
 
 \begin{figure}[htbp]
     \centering
