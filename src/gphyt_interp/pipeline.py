@@ -268,6 +268,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "steering_sweeps",
             "steering_lab",
             "run5_h6_replicate",
+            "audit_reanalysis",
             "dashboard",
         ],
         required=True,
@@ -310,6 +311,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     split_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "ood_physics"]
     ood_phys_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "ood_physics"]
     ood_all_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
+
+    if args.phase == "audit_reanalysis":
+        # Offline literal-preregistration re-analysis of stored results (reports/preregistration-addendum-2026-12-06.md §1).
+        from gphyt_interp.audit_reanalysis import run_audit_reanalysis
+        from gphyt_interp.logging_utils import setup_run_logger
+
+        run_audit_reanalysis(cfg.results_dir, variant=args.variant or "XL", logger=setup_run_logger("audit_reanalysis", cfg.logs_dir))
+        return
 
     if args.phase == "run5_h6_replicate":
         # Confirmatory H6 replication on fresh trajectories (reports/preregistration-addendum-2026-12-06.md §2).
