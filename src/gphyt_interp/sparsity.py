@@ -54,9 +54,9 @@ def estimate_discovery_neuron_baselines(
     sum_sq = {l: torch.zeros(d_mlp, dtype=torch.float64) for l in layers}
     count_tok = 0
 
-    # Keep evenly strided token samples per layer for quantile/PCA estimation.
-    total_est_tokens = max(1, len(discovery_windows) * 512)
-    stride = max(1, total_est_tokens // max_tokens_for_quantiles)
+    # Keep evenly strided token samples per layer for quantile/PCA estimation; the stride is set from the
+    # model's actual tokens per window (512 for gphyt-XL at 256x128) on the first window.
+    stride: Optional[int] = None
     samples: Dict[int, List[torch.Tensor]] = {l: [] for l in layers}
 
     for win in discovery_windows:
@@ -64,6 +64,9 @@ def estimate_discovery_neuron_baselines(
         with temporary_hooks(model) as hm:
             cache = hm.record_mlp_activations(layers=layers, store_pre_gelu=False, to_cpu=True)
             _ = model(x)
+        if stride is None:
+            tok_per_win = cache["post"][layers[0]].numel() // d_mlp
+            stride = max(1, (len(discovery_windows) * tok_per_win) // max_tokens_for_quantiles)
         for l in layers:
             flat = cache["post"][l].reshape(-1, d_mlp).to(torch.float64)
             sum_a[l] += flat.sum(dim=0)
@@ -129,6 +132,9 @@ def evaluate_model_on_windows(
     win_nmse_pooled: List[float] = []
     win_mse: List[float] = []
     win_vrmse: List[float] = []
+    win_nmse_final: List[float] = []
+    win_nmse_pooled_final: List[float] = []
+    win_t0: List[int] = []
     traj_ids: List[str] = []
     ds_names: List[str] = []
 
@@ -151,6 +157,11 @@ def evaluate_model_on_windows(
             win_nmse_pooled.append(float(losses["nmse_pooled"].item()))
             win_mse.append(float(losses["mse"].item()))
             win_vrmse.append(float(losses["vrmse"].item()))
+            # Final rollout step alone (the 10-step reference metric) next to the all-frames average.
+            last = compute_physics_losses(pred_seq[:, -1:], target_seq[:, -1:], active_channels=win.active_channels)
+            win_nmse_final.append(float(last["nmse"].item()))
+            win_nmse_pooled_final.append(float(last["nmse_pooled"].item()))
+            win_t0.append(int(win.time_idx))
             traj_ids.append(win.unique_traj_key)
             ds_names.append(win.dataset_name)
 
@@ -158,6 +169,8 @@ def evaluate_model_on_windows(
     _, t_nmse_field = aggregate_by_trajectory(win_nmse_pooled, traj_ids)
     _, t_mse = aggregate_by_trajectory(win_mse, traj_ids)
     _, t_vrmse = aggregate_by_trajectory(win_vrmse, traj_ids)
+    _, t_nmse_ch_final = aggregate_by_trajectory(win_nmse_final, traj_ids)
+    _, t_nmse_field_final = aggregate_by_trajectory(win_nmse_pooled_final, traj_ids)
     # Use total-field-energy NMSE (`nmse_pooled`) as primary trajectory NMSE so quiescent initial frames
     # (e.g. rayleigh_benard t0=0 where u_x=u_y=0 identically) cannot trigger a 0/1e-6 division singularity,
     # while preserving official per-channel NMSE & VRMSE alongside exact MSE for full auditability.
@@ -173,7 +186,33 @@ def evaluate_model_on_windows(
         "vrmse_ci": paired_bootstrap_ci(t_vrmse),
         "n_windows": len(windows),
         "n_trajectories": len(t_ids),
+        # Per-window raw values (audit 2026-12-06): enable t0 > 0 (developed-flow) re-aggregation and the
+        # preregistered per-channel primary metric for every condition, not only the intact model.
+        "traj_nmse_final_step": t_nmse_field_final,
+        "traj_nmse_per_channel_final_step": t_nmse_ch_final,
+        "window_traj_ids": traj_ids,
+        "window_t0": win_t0,
+        "win_nmse_per_channel": win_nmse,
+        "win_nmse_pooled": win_nmse_pooled,
+        "win_nmse_per_channel_final_step": win_nmse_final,
+        "win_nmse_pooled_final_step": win_nmse_pooled_final,
     }
+
+
+RAW_KEYS = (
+    "traj_nmse", "traj_nmse_per_channel", "traj_nmse_final_step", "traj_nmse_per_channel_final_step",
+    "win_nmse_per_channel", "win_nmse_pooled", "win_nmse_per_channel_final_step", "win_nmse_pooled_final_step",
+)
+
+
+def _raw_metrics(res: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep only the per-trajectory / per-window arrays of an evaluation result (for JSON storage)."""
+    return {k: res[k] for k in RAW_KEYS}
+
+
+def _mean_raw(results: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Average the raw arrays of several evaluations element-wise (used for the 3 Haar-random Q seeds)."""
+    return {k: np.mean(np.asarray([r[k] for r in results]), axis=0).tolist() for k in RAW_KEYS}
 
 
 def run_sparsity_and_privileged_basis_suite(
@@ -188,10 +227,17 @@ def run_sparsity_and_privileged_basis_suite(
     rollout_steps: int = 1,
     include_pca: bool = True,
     use_mean_baseline: bool = True,
+    pca_max_tokens: int = 8192,
 ) -> Dict[str, Any]:
-    """Execute Pillar 1 Top-K, percentile-band, and privileged-basis control experiments."""
+    """Execute Pillar 1 Top-K, percentile-band, and privileged-basis control experiments.
+
+    Audit 2026-12-06 additions: per-channel (preregistered primary) and per-window NMSE for EVERY condition,
+    the preregistered `|a|` ranking (`native_abs`), a complement Wilcoxon + Holm, a K = 100 % rotation
+    round-trip floor (identity and Haar Q) and a full-rank PCA basis from `pca_max_tokens` >= d_mlp tokens.
+    """
     d_mlp = model.attention_blocks[layers[0]].mlp.mlp[0].out_features
-    disc_stats = estimate_discovery_neuron_baselines(model, discovery_windows, layers, device, dtype)
+    disc_stats = estimate_discovery_neuron_baselines(model, discovery_windows, layers, device, dtype, max_tokens_for_quantiles=pca_max_tokens)
+    n_pca_tokens = int(disc_stats[layers[0]]["sample_matrix"].shape[0])
 
     # 1. Intact baseline on held-out test trajectories.
     intact = evaluate_model_on_windows(model, test_windows, device, dtype, hook_setup_fn=None, rollout_steps=rollout_steps)
@@ -231,6 +277,7 @@ def run_sparsity_and_privileged_basis_suite(
     # 3. Evaluate Haar-random orthogonal Q-Top-K across all `k_fractions` ONE seed at a time,
     # pinned directly on `device` in `dtype` (~1.56 GB for XL bf16) for zero PCIe overhead.
     orth_traj_by_frac: Dict[float, List[List[float]]] = {float(f): [] for f in k_fractions}
+    orth_raw_by_frac: Dict[float, List[Dict[str, Any]]] = {float(f): [] for f in k_fractions}
     for si, s in enumerate(orth_seeds):
         q_per_layer = {
             l: random_orthogonal_matrix(d_mlp, seed=s + 31 * l, device=device, dtype=dtype)
@@ -246,6 +293,7 @@ def run_sparsity_and_privileged_basis_suite(
 
             res_q = evaluate_model_on_windows(model, test_windows, device, dtype, _orth_setup, rollout_steps=rollout_steps)
             orth_traj_by_frac[float(frac)].append(res_q["traj_nmse"])
+            orth_raw_by_frac[float(frac)].append(_raw_metrics(res_q))
         del q_per_layer
         gc.collect()
         if torch.cuda.is_available():
@@ -256,6 +304,7 @@ def run_sparsity_and_privileged_basis_suite(
     raw_p_vs_rand: List[float] = []
     raw_p_vs_orth: List[float] = []
     raw_p_vs_pca: List[float] = []
+    raw_p_vs_comp: List[float] = []
     pca_row_indices: List[int] = []
 
     for frac in k_fractions:
@@ -267,6 +316,14 @@ def run_sparsity_and_privileged_basis_suite(
                 hm.intervene_topk(l, _k, baseline=base, complement=False, random_mask=False)
 
         res_native = evaluate_model_on_windows(model, test_windows, device, dtype, _native_setup, rollout_steps=rollout_steps)
+
+        # Native Top-K ranked by raw |a| (the ranking written in the preregistration).
+        def _native_abs_setup(hm: GPhyTNeuronHookManager, _k=k):
+            for l in layers:
+                base = disc_stats[l]["mean"] if use_mean_baseline else None
+                hm.intervene_topk(l, _k, baseline=base, complement=False, random_mask=False, rank_by_magnitude=True)
+
+        res_native_abs = evaluate_model_on_windows(model, test_windows, device, dtype, _native_abs_setup, rollout_steps=rollout_steps)
 
         # Complement Top-K (ablate the top-K!)
         def _comp_setup(hm: GPhyTNeuronHookManager, _k=k):
@@ -289,6 +346,8 @@ def run_sparsity_and_privileged_basis_suite(
 
         # Statistical tests (control NMSE > native NMSE means native outperforms control).
         stat_vs_rand = paired_wilcoxon_and_effect(res_rand["traj_nmse"], res_native["traj_nmse"], alternative="greater")
+        stat_vs_comp = paired_wilcoxon_and_effect(res_comp["traj_nmse"], res_native["traj_nmse"], alternative="greater")
+        raw_p_vs_comp.append(stat_vs_comp["p_value"])
         stat_vs_orth = paired_wilcoxon_and_effect(orth_mean_traj, res_native["traj_nmse"], alternative="greater")
         stat_vs_pca = (
             paired_wilcoxon_and_effect(res_pca["traj_nmse"], res_native["traj_nmse"], alternative="two-sided")
@@ -346,6 +405,18 @@ def run_sparsity_and_privileged_basis_suite(
             "stat_orth_minus_native": stat_vs_orth,
             "stat_rand_minus_native": stat_vs_rand,
             "stat_pca_minus_native": stat_vs_pca,
+            "stat_comp_minus_native": stat_vs_comp,
+            "native_abs_ratio": float(res_native_abs["nmse_ci"]["mean"] / intact_mean),
+            "traj_native_abs_nmse": res_native_abs["traj_nmse"],
+            # Raw per-trajectory / per-window arrays of every condition (per-channel primary metric included).
+            "raw": {
+                "native": _raw_metrics(res_native),
+                "native_abs": _raw_metrics(res_native_abs),
+                "complement": _raw_metrics(res_comp),
+                "random_k": _raw_metrics(res_rand),
+                "orth_q": _mean_raw(orth_raw_by_frac[float(frac)]),
+                "pca": _raw_metrics(res_pca) if res_pca else None,
+            },
         }
         topk_results.append(entry)
 
@@ -355,6 +426,8 @@ def run_sparsity_and_privileged_basis_suite(
     for row, pr, po in zip(topk_results, adj_rand, adj_orth):
         row["stat_rand_minus_native"]["p_adj_holm"] = pr
         row["stat_orth_minus_native"]["p_adj_holm"] = po
+    for row, pc in zip(topk_results, holm_bonferroni(raw_p_vs_comp)):
+        row["stat_comp_minus_native"]["p_adj_holm"] = pc
     if raw_p_vs_pca:
         adj_pca = holm_bonferroni(raw_p_vs_pca)
         for idx_r, pp in zip(pca_row_indices, adj_pca):
@@ -387,14 +460,36 @@ def run_sparsity_and_privileged_basis_suite(
             }
         )
 
+    # Rotation round-trip floor (audit 2026-12-06): K = 100 % in the identity basis and in one Haar Q basis
+    # must reproduce the intact model; any gap is bf16 matmul error that inflates every rotated-basis ratio.
+    floor: Dict[str, float] = {}
+    for name, q_fn in (("identity", lambda l: torch.eye(d_mlp, device=device, dtype=dtype)),
+                       ("orth_q_seed101", lambda l: random_orthogonal_matrix(d_mlp, seed=101 + 31 * l, device=device, dtype=dtype))):
+        q_full = {l: q_fn(l) for l in layers}
+
+        def _floor_setup(hm: GPhyTNeuronHookManager, _qs=q_full):
+            for l in layers:
+                base = disc_stats[l]["mean"] if use_mean_baseline else None
+                hm.intervene_rotated_topk(l, d_mlp, basis_q=_qs[l], baseline=base)
+
+        res_f = evaluate_model_on_windows(model, test_windows, device, dtype, _floor_setup, rollout_steps=rollout_steps)
+        floor[f"{name}_k100_ratio"] = float(res_f["nmse_ci"]["mean"] / intact_mean)
+        floor[f"{name}_k100_ratio_per_channel"] = float(np.mean(res_f["traj_nmse_per_channel"]) / max(np.mean(intact["traj_nmse_per_channel"]), 1e-12))
+        del q_full
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
     return {
         "d_mlp": d_mlp,
         "layers": list(layers),
         "rollout_steps": rollout_steps,
         "use_mean_baseline": use_mean_baseline,
+        "n_pca_tokens": n_pca_tokens,
         "intact": intact,
         "topk_sweep": topk_results,
         "percentile_bands": band_results,
+        "rotation_roundtrip_floor": floor,
     }
 
 

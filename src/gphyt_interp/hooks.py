@@ -218,8 +218,13 @@ class GPhyTNeuronHookManager:
         complement: bool = False,
         random_mask: bool = False,
         seed: int = 42,
+        rank_by_magnitude: bool = False,
     ) -> None:
         """Retain (or ablate, if `complement=True`) Top-K post-GELU activations per token.
+
+        `rank_by_magnitude=True` ranks by raw `|a|` as written in `reports/preregistration.md` H1, while
+        still mean-ablating the dropped coordinates; the default ranks by `|a - baseline|` (as implemented
+        for every 2026-12-05 result).
 
         Local explanation:
             Follows Goodfire (`Neurons as an Interpretable Basis`, §2): ranks
@@ -250,7 +255,7 @@ class GPhyTNeuronHookManager:
                 # Sample independent random-K mask per token using deterministic generator.
                 scores = torch.rand(a.shape, generator=gen, dtype=torch.float32).to(a.device)
             else:
-                scores = (a - base).abs() if baseline is not None else a.abs()
+                scores = (a - base).abs() if (baseline is not None and not rank_by_magnitude) else a.abs()
 
             topk_idx = torch.topk(scores, k=k_clamped, dim=-1).indices
             keep_mask = torch.zeros_like(a, dtype=torch.bool)
