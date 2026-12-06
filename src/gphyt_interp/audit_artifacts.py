@@ -1,0 +1,402 @@
+"""Audit (2026-12-06) artifacts: LaTeX macros, a literal-vs-amended verdict scoreboard, and audit figures.
+
+Global context:
+    `scripts/generate_artifacts.py` calls these functions, so every audit number in the paper, README and site
+    comes from a results file. The inputs are:
+      * results/audit_reanalysis_XL.json: offline literal-preregistration re-analysis (post hoc, same data).
+      * results/run5_h6_replication_XL.json + results/run5_h6_replication/*: the CONFIRMATORY H6 replication
+        on fresh trajectories (reports/preregistration-addendum-2026-12-06.md §2).
+      * results/audit_controls_XL.json and results/run4_recovery_finetune_S*.json: post-hoc Run-4 controls.
+    Missing inputs are skipped, so the generator still runs while the GPU jobs are in progress.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+DS_LABEL = {"rayleigh_benard": "RB", "shear_flow": "SF", "euler_multi_quadrants_openBC": "Euler", "turbulent_radiative_layer_2D": "TRL"}
+DS_COLOR = {"rayleigh_benard": "#0284c7", "shear_flow": "#7c3aed", "euler_multi_quadrants_openBC": "#f59e0b", "turbulent_radiative_layer_2D": "#e11d48"}
+NUM_WORD = {1: "One", 2: "Two", 5: "Five", 8: "Eight", 10: "Ten", 20: "Twenty", 50: "Fifty"}
+UNIT_WORD = {(31, 213): "NThreeOneTwoOneThree", (31, 445): "NThreeOneFourFourFive", (26, 3317): "NTwoSixThreeThreeOneSeven",
+             (26, 886): "NTwoSixEightEightSix", (26, 3787): "NTwoSixThreeSevenEightSeven", (9, 4765): "NNineFourSevenSixFive",
+             (9, 1899): "NNineOneEightNineNine"}
+
+
+def _m(name: str, value: Any) -> str:
+    return f"\\newcommand{{\\{name}}}{{{value}}}"
+
+
+def _p(p: float) -> str:
+    """Format a p-value for LaTeX text: scientific below 1e-3."""
+    return f"{p:.2e}" if p < 1e-3 else f"{p:.3f}"
+
+
+def _k_row(audit: Dict[str, Any], k: float, horizon: str = "step1") -> Dict[str, Any]:
+    return next(r for r in audit["sparsity"][horizon] if abs(r["k_fraction"] - k) < 1e-9)
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Macros
+# ------------------------------------------------------------------------------------------------------------------
+def audit_macros(audit: Optional[Dict[str, Any]], replication: Optional[Dict[str, Any]] = None,
+                 controls: Optional[Dict[str, Any]] = None, ft_runs: Optional[List[Dict[str, Any]]] = None) -> List[str]:
+    """All audit macros (prefix `Audit`, `Rep`, `Ctrl`, `FTSeeds`) from results files."""
+    out: List[str] = []
+    if audit:
+        r20 = _k_row(audit, 0.20)
+        nat = r20["native"]
+        pops = nat["populations"]
+        idv = [v for k, v in nat["per_trajectory"].items() if k.split(":")[0] in ("rayleigh_benard", "shear_flow")]
+        ntv = [v for k, v in nat["per_trajectory"].items() if not k.startswith("turbulent")]
+        out += [
+            _m("AuditHOnePooled", f"{nat['pooled_ratio_of_means']:.3f}"),
+            _m("AuditHOneMedianAll", f"{nat['median']['estimate']:.2f}"),
+            _m("AuditHOneMedianAllLo", f"{nat['median']['ci_low']:.2f}"),
+            _m("AuditHOneMedianAllHi", f"{nat['median']['ci_high']:.2f}"),
+            _m("AuditHOneGeomeanAll", f"{nat['geomean']['estimate']:.2f}"),
+            _m("AuditHOneGeomeanAllLo", f"{nat['geomean']['ci_low']:.2f}"),
+            _m("AuditHOneGeomeanAllHi", f"{nat['geomean']['ci_high']:.2f}"),
+            _m("AuditHOneMedianID", f"{pops['in_distribution']['median']:.1f}"),
+            _m("AuditHOneNID", pops["in_distribution"]["n"]),
+            _m("AuditHOneMedianNonTRL", f"{pops['non_trl']['median']:.2f}"),
+            _m("AuditHOneNNonTRL", pops["non_trl"]["n"]),
+            _m("AuditHOneMedianTRL", f"{pops['trl']['median']:.3f}"),
+            _m("AuditHOneMinID", f"{min(idv):.2f}"),
+            _m("AuditHOneIDAboveTwo", sum(v > 2.0 for v in idv)),
+            _m("AuditHOneNonTRLAboveTwo", sum(v > 2.0 for v in ntv)),
+            _m("AuditHOneTRLDenomPct", f"{100 * nat['denominator_share']['turbulent_radiative_layer_2D']:.1f}"),
+            _m("AuditHOneNTraj", nat["median"]["n"]),
+            _m("AuditNatVsPCABetter", r20["native_vs_pca"]["n_better"]),
+            _m("AuditNatVsPCAP", _p(r20["native_vs_pca"]["p"])),
+            _m("AuditNatVsRandPAdj", _p(r20["native_vs_random_k"]["p_adj_holm_across_k"])),
+            _m("AuditPCABetterDatasets", sum(bool(v) for v in r20["pca_better_than_native_per_dataset"].values())),
+        ]
+        for ds, lbl in DS_LABEL.items():
+            out.append(_m(f"AuditHOnePooled{lbl}", f"{nat['per_dataset_pooled'][ds]:.2f}"))
+            out.append(_m(f"AuditHOneMedian{lbl}", f"{nat['per_dataset_median'][ds]:.2f}"))
+        for row in audit["sparsity"]["step1"]:
+            pct = int(round(100 * row["k_fraction"]))
+            if pct in NUM_WORD:
+                w = NUM_WORD[pct]
+                out.append(_m(f"AuditCompWins{w}", row["native_vs_complement"]["n_better"]))
+                out.append(_m(f"AuditMedianNat{w}", f"{row['native']['median']['estimate']:.2f}"))
+                out.append(_m(f"AuditMedianPCA{w}", f"{row['pca']['median']['estimate']:.2f}"))
+        if audit["sparsity"].get("rollout10"):
+            n10 = _k_row(audit, 0.20, "rollout10")["native"]
+            out += [_m("AuditRollTenPooled", f"{n10['pooled_ratio_of_means']:.3f}"), _m("AuditRollTenMedian", f"{n10['median']['estimate']:.2f}"),
+                    _m("AuditRollTenMedianID", f"{n10['populations']['in_distribution']['median']:.1f}")]
+        h2 = audit["h2b"]["layers"]
+        out.append(_m("AuditHTwoNull", f"{h2['L6']['null_mean_cos']:.4f}"))
+        out.append(_m("AuditHTwoNullSd", f"{h2['L6']['null_std_cos']:.4f}"))
+        out.append(_m("AuditHTwoP", _p(h2["L6"]["p_monte_carlo"])))
+        out.append(_m("AuditHTwoPHolm", _p(h2["L6"]["p_adj_holm_3_layers"])))
+        out.append(_m("AuditHTwoNNull", h2["L6"]["n_null"]))
+        out.append(_m("AuditHTwoDim", h2["L6"]["subspace_dim"]))
+        for lk, lw in (("L6", "LSix"), ("L16", "LSixteen"), ("L27", "LTwentySeven")):
+            out.append(_m(f"AuditHTwo{lw}Cos", f"{h2[lk]['recovery_cos']:.4f}"))
+            out.append(_m(f"AuditHTwo{lw}Z", f"{h2[lk]['z_vs_null']:.1f}"))
+        h3 = audit["h3c"]
+        sx = h3["spearman_exact"]
+        out += [_m("AuditHThreeCP", f"{sx['neg_native_ratio_top10']['p_exact']:.4f}"),
+                _m("AuditHThreeCCorrRho", f"{sx['native_mean_abs_corr']['rho']:+.1f}"),
+                _m("AuditHThreeCCorrP", f"{sx['native_mean_abs_corr']['p_exact']:.3f}"),
+                _m("AuditHThreeCRBRho", f"{h3['per_dataset_top10']['rayleigh_benard']['rho']:+.1f}"),
+                _m("AuditHThreeCRBP", f"{h3['per_dataset_top10']['rayleigh_benard']['p_exact']:.3f}"),
+                _m("AuditHThreeCSFRho", f"{h3['per_dataset_top10']['shear_flow']['rho']:+.1f}"),
+                _m("AuditHThreeCSFP", f"{h3['per_dataset_top10']['shear_flow']['p_exact']:.3f}")]
+        h4 = audit["h4"]
+        g, c = h4["gradient_steering_head_to_head"], h4["steering_head_to_head"]
+        health = [s for lk in h4["sae_health"] for s in h4["sae_health"][lk]]
+        out += [_m("AuditSAEGradWins", g["native_wins"]), _m("AuditSAEPairs", g["n_pairs"]),
+                _m("AuditSAEGradSignP", f"{g['sign_test_p_one_sided']:.3f}"), _m("AuditSAEGradWilP", f"{g['wilcoxon_p_one_sided']:.4f}"),
+                _m("AuditSAEGradNatSpec", f"{g['mean_native_spec']:.2f}"), _m("AuditSAEGradSAESpec", f"{g['mean_sae_spec']:.2f}"),
+                _m("AuditSAECorrWins", c["native_wins"]), _m("AuditSAECorrSignP", f"{c['sign_test_p_one_sided']:.3f}"),
+                _m("AuditSAECorrWilP", f"{c['wilcoxon_p_one_sided']:.3f}"),
+                _m("AuditSAECorrNatSpec", f"{c['mean_native_spec']:.2f}"), _m("AuditSAECorrSAESpec", f"{c['mean_sae_spec']:.2f}"),
+                _m("AuditSAEDeadMin", f"{100 * min(s['dead_frac'] for s in health):.1f}"),
+                _m("AuditSAEDeadMax", f"{100 * max(s['dead_frac'] for s in health):.1f}"),
+                _m("AuditSAEAliveMin", f"{min(s['n_alive'] for s in health):,}"),
+                _m("AuditSAEAliveMax", f"{max(s['n_alive'] for s in health):,}"),
+                _m("AuditSAETokens", f"{h4['train_config']['max_train_tokens']:,}")]
+        for lk, lw in (("L6", "LSix"), ("L16", "LSixteen"), ("L27", "LTwentySeven")):
+            h5 = audit["h5"][lk]
+            out += [_m(f"AuditHFive{lw}NatAUROC", f"{h5['native_auroc_median']:.3f}"), _m(f"AuditHFive{lw}RndAUROC", f"{h5['random_auroc_median']:.3f}"),
+                    _m(f"AuditHFive{lw}PosRec", f"{h5['native_recovery_median_positive_damage_only']:.2f}"),
+                    _m(f"AuditHFive{lw}RndPosRec", f"{h5['random_recovery_median_positive_damage_only']:.2f}"),
+                    _m(f"AuditHFive{lw}NPos", h5["native_n_positive_damage"]), _m(f"AuditHFive{lw}N", h5["n_units"])]
+        h6 = audit["h6"]
+        out += [_m("AuditHSixLiteralPass", h6["n_literal_pass"]), _m("AuditHSixCandidates", len(h6["candidates"])),
+                _m("AuditHSixAmendedPass", h6["n_amended_pass_all"]), _m("AuditHSixAmendedBcast", h6["n_amended_broadcast"]),
+                _m("AuditHSixMinAttainP", f"{min(c['min_attainable_p_adj_c2'] for c in h6['candidates']):.3f}")]
+    if replication:
+        out += replication_macros(replication)
+    if controls:
+        out += controls_macros(controls)
+    if ft_runs:
+        out += finetune_seed_macros(ft_runs)
+    return out
+
+
+def replication_macros(rep: Dict[str, Any]) -> List[str]:
+    conf = rep["confirmatory"]
+    fam = conf["family"]
+    out = [_m("RepVerdict", fam["verdict"].replace("_", " ")), _m("RepNLiteral", fam["n_replicating_literal"]),
+           _m("RepNStrict", fam["n_replicating_strict"]), _m("RepNUnits", len(conf["units"])),
+           _m("RepNWindows", rep["provenance"]["n_windows"]), _m("RepNTraj", rep["provenance"]["n_trajectories"]),
+           _m("RepNDirections", rep["constants"]["n_directions"]), _m("RepNCFive", rep["constants"]["n_c5_controls"])]
+    for u in conf["units"]:
+        w = UNIT_WORD.get((u["layer"], u["neuron"]))
+        if not w:
+            continue
+        out += [_m(f"Rep{w}PNeur", _p(u["neurons"]["p"])), _m(f"Rep{w}PDir", _p(u["directions"]["p"])),
+                _m(f"Rep{w}ExcNeur", u["neurons"]["exceedances"]), _m(f"Rep{w}NNeur", u["neurons"]["n"]),
+                _m(f"Rep{w}GlassNeur", f"{u['neurons']['glass_delta']:.1f}"), _m(f"Rep{w}PAdjWil", _p(u["p_adj_neur_wil"])),
+                _m(f"Rep{w}Loc", f"{u['c4']['locality_mean']:.3f}"), _m(f"Rep{w}Lit", "pass" if u["replicates_literal"] else "fail")]
+    return out
+
+
+def controls_macros(ctrl: Dict[str, Any]) -> List[str]:
+    out: List[str] = []
+    for ds, lbl in (("rayleigh_benard", "RB"), ("shear_flow", "SF")):
+        rec = ctrl["impulse"]["by_dataset"].get(ds)
+        if not rec:
+            continue
+        t = rec["target_retention"]
+        out += [_m(f"CtrlImp{lbl}Ret", f"{t['estimate']:.2f}"), _m(f"CtrlImp{lbl}RetLo", f"{t['ci95_lo']:.2f}"),
+                _m(f"CtrlImp{lbl}RetHi", f"{t['ci95_hi']:.2f}"), _m(f"CtrlImp{lbl}CtrlMed", f"{rec['control_retention_median']:.2f}"),
+                _m(f"CtrlImp{lbl}Pct", f"{100 * rec['target_retention_percentile_in_controls']:.0f}"), _m(f"CtrlImp{lbl}NWin", rec["n_windows"])]
+        if "rb_mean_uy_offset_over_true_rms" in rec:
+            o = rec["rb_mean_uy_offset_over_true_rms"]
+            out += [_m("CtrlRBOffBaseTen", f"{o['base_step10']:.3f}"), _m("CtrlRBOffImpOne", f"{o['impulse_step1']:.3f}"),
+                    _m("CtrlRBOffImpTen", f"{o['impulse_step10']:.3f}")]
+    out.append(_m("CtrlImpNControls", len(ctrl["impulse"]["control_ids"])))
+    for p in ctrl["pair_additivity"]:
+        w = "Clock" if p["layer"] == 9 else "Vort"
+        out += [_m(f"CtrlPair{w}Ratio", f"{p['ratio']:.3f}"), _m(f"CtrlPair{w}Lo", f"{p['ratio_ci95'][0]:.3f}"),
+                _m(f"CtrlPair{w}Hi", f"{p['ratio_ci95'][1]:.3f}"), _m(f"CtrlPair{w}NullMed", f"{p['null_ratio_median']:.3f}"),
+                _m(f"CtrlPair{w}Pct", f"{100 * p['target_interaction_percentile_in_null']:.0f}"), _m(f"CtrlPair{w}NNull", len(p["null"]))]
+    return out
+
+
+def finetune_seed_macros(runs: List[Dict[str, Any]]) -> List[str]:
+    keys = {"PreOne": "pre_ft_top10_step1_ratio", "PostOne": "post_ft_top10_step1_ratio", "PreTen": "pre_ft_top10_rollout10_ratio",
+            "PostTen": "post_ft_top10_rollout10_ratio"}
+    out = [_m("FTSeedsN", len(runs)), _m("FTSeedsList", ", ".join(str(r["seed"]) for r in runs))]
+    for name, k in keys.items():
+        v = np.array([r[k] for r in runs])
+        out += [_m(f"FTSeeds{name}Mean", f"{v.mean():.3f}"), _m(f"FTSeeds{name}Sd", f"{v.std(ddof=1) if len(v) > 1 else 0.0:.3f}")]
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Scoreboard: preregistered literal verdict vs. the amended / published verdict, per hypothesis
+# ------------------------------------------------------------------------------------------------------------------
+def scoreboard_rows(audit: Dict[str, Any], replication: Optional[Dict[str, Any]]) -> List[Tuple[str, str, str, str, str]]:
+    """(hypothesis, preregistered rule, literal verdict, verdict as published 2026-12-05, evidence type)."""
+    nat = _k_row(audit, 0.20)["native"]
+    pops = nat["populations"]
+    h2 = audit["h2b"]["layers"]
+    h3 = audit["h3c"]["spearman_exact"]["neg_native_ratio_top10"]
+    h4g, h4c = audit["h4"]["gradient_steering_head_to_head"], audit["h4"]["steering_head_to_head"]
+    h5 = audit["h5"]
+    h6 = audit["h6"]
+    rep_txt = "replication pending"
+    if replication:
+        fam = replication["confirmatory"]["family"]
+        rep_txt = f"fresh-data replication: {fam['verdict'].replace('_', ' ')} ({fam['n_replicating_literal']}/{len(replication['confirmatory']['units'])} literal)"
+    return [
+        ("H1 functional sparsity", "Top-20% 1-step NMSE ≤ 2.0× intact and native beats Random-20%",
+         f"Falsified in-distribution (median {pops['in_distribution']['median']:.1f}×, {pops['in_distribution']['n']}/{pops['in_distribution']['n']} ID trajs > 2×); "
+         f"holds only on OOD TRL (median {pops['trl']['median']:.2f}×); aggregation-dependent overall",
+         f"Confirmed (pooled {nat['pooled_ratio_of_means']:.3f}×; TRL = {100 * nat['denominator_share']['turbulent_radiative_layer_2D']:.1f}% of denominator)",
+         "Causal ablation (mean-ablation)"),
+        ("H2a privileged basis", "Native < 3 Haar Q and < PCA at K ∈ {5,10,20}%",
+         f"Supported vs Q and Random-K; not vs PCA (native better on {_k_row(audit, 0.20)['native_vs_pca']['n_better']}/18 trajs at K=20%)",
+         "Supported vs Q; PCA discussed", "Causal ablation"),
+        ("H2b rotation recovery", "Optimized rotation recovers native basis better than random orthogonal, p < 0.001",
+         f"Supported as written (cos {h2['L27']['recovery_cos']:.3f}–{h2['L6']['recovery_cos']:.3f} vs null {h2['L6']['null_mean_cos']:.3f}, p = {_p(h2['L6']['p_monte_carlo'])}); "
+         f"deviations: SO({h2['L6']['subspace_dim']}) not SO(5120), weak null",
+         "Falsified (post-hoc '0% axes > 0.8' rule)", "Optimization vs random null"),
+        ("H3c cross-scale", "Spearman(log params, cleanliness) > 0",
+         f"ρ = {h3['rho']:+.0f} (n = 4), exact one-sided p = {h3['p_exact']:.4f}; not monotone within RB/SF", "Confirmed (no p-value)", "Correlation across 4 models"),
+        ("H4 SAE vs native", "SAEs win if <10% aligned AND ablations hurt more AND higher steering specificity (p_adj < 0.01)",
+         f"Not met. Gradient-selected: native wins {h4g['native_wins']}/{h4g['n_pairs']} (sign p = {h4g['sign_test_p_one_sided']:.2f}); "
+         f"correlation-selected: {h4c['native_wins']}/{h4c['n_pairs']} (SAE higher mean); SAEs badly undertrained; H4(ii) not run",
+         "Natives win (gradient-selected only)", "Steering + ablation"),
+        ("H5 rules/recovery", "Median AUROC > 0.70 and median recovery > 0.15, above random rules (p_adj < 0.01)",
+         f"AUROC passes at L16/L27 ({h5['L16']['native_auroc_median']:.2f}, {h5['L27']['native_auroc_median']:.2f}); recovery not interpretable "
+         f"(ablation damage ≈ noise; zero-filled median 0)", "Partially falsified (median recovery 0.000)", "Prediction + ablation"),
+        ("H6 single-neuron steering", "All of C1–C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01",
+         f"{h6['n_literal_pass']}/{len(h6['candidates'])} pass (C2 unattainable with M = 30–100); {rep_txt}",
+         f"Confirmed ({h6['n_amended_pass_all']} pass + {h6['n_amended_broadcast']} 'broadcast', amended post hoc)", "Steering vs random controls"),
+    ]
+
+
+def write_scoreboard(audit: Dict[str, Any], replication: Optional[Dict[str, Any]], tables_dir: Path) -> Tuple[List[str], List[str]]:
+    """Write tab_scoreboard.tex; return (written paths, markdown lines)."""
+    rows = scoreboard_rows(audit, replication)
+
+    def tex(s: str) -> str:
+        return (s.replace("&", "\\&").replace("%", "\\%").replace("_", "\\_").replace("≤", "$\\le$").replace("≥", "$\\ge$").replace("×", "$\\times$")
+                 .replace("ρ", "$\\rho$").replace("∈", "$\\in$").replace("–", "--").replace("<", "$<$").replace(">", "$>$").replace("≈", "$\\approx$"))
+
+    body = "\n".join(" & ".join(tex(c) for c in r) + " \\\\" for r in rows)
+    p = tables_dir / "tab_scoreboard.tex"
+    p.write_text("\\begin{tabular}{@{}p{2.1cm}p{3.4cm}p{4.6cm}p{2.9cm}p{2.0cm}@{}}\n\\toprule\n"
+                 "Hypothesis & Preregistered rule & Literal verdict (audit) & As published 2026-12-05 & Evidence \\\\\n\\midrule\n"
+                 + body + "\n\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
+    md = ["## Verdict Scoreboard: Literal Preregistration vs. As Published (audit 2026-12-06)\n",
+          "| Hypothesis | Preregistered rule | Literal verdict (audit) | As published 2026-12-05 | Evidence |", "| :--- | :--- | :--- | :--- | :--- |"]
+    md += [f"| {' | '.join(r)} |" for r in rows]
+    md.append("")
+    return [str(p)], md
+
+
+def write_replication_table(rep: Dict[str, Any], tables_dir: Path) -> Tuple[List[str], List[str]]:
+    rows_tex, md = [], ["## Confirmatory H6 Replication on Fresh Trajectories (addendum §2)\n",
+                        "| Unit | Target | S (18 trajs) | p_perm neurons (exc/N) | p_perm dirs | Holm p Wilcoxon (neur) | Glass Δ | C1 | C2 | C3 | C4 loc | C5 | Literal |",
+                        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: | ---: | :---: | :---: |"]
+    ok = {True: "✓", False: "✗"}
+    for u in rep["confirmatory"]["units"]:
+        md.append(f"| {u['unit']} | `{u['target_observable']}` | {u['S_target']:+.4g} | {_p(u['neurons']['p'])} ({u['neurons']['exceedances']}/{u['neurons']['n']}) | "
+                  f"{_p(u['directions']['p'])} | {_p(u['p_adj_neur_wil'])} | {u['neurons']['glass_delta']:.1f} | {ok[u['c1']['pass']]} | {ok[u['c2']['pass']]} | "
+                  f"{ok[u['c3']['pass']]} | {u['c4']['locality_mean']:.3f} | {ok[u['c5']['pass']]} | {'PASS' if u['replicates_literal'] else 'fail'} |")
+        ck = {True: "\\cmark", False: "\\xmark"}
+        rows_tex.append(f"{u['unit']} & \\texttt{{{u['target_observable'].replace('_', chr(92) + '_')}}} & ${u['S_target']:+.4f}$ & {_p(u['neurons']['p'])} & "
+                        f"{_p(u['directions']['p'])} & {_p(u['p_adj_neur_wil'])} & {u['neurons']['glass_delta']:.1f} & {ck[u['c1']['pass']]} & {ck[u['c2']['pass']]} & "
+                        f"{ck[u['c3']['pass']]} & {u['c4']['locality_mean']:.2f} & {ck[u['c5']['pass']]} & {'\\textbf{pass}' if u['replicates_literal'] else 'fail'} \\\\")
+    md.append(f"\nFamily verdict: **{rep['confirmatory']['family']['verdict']}**.\n")
+    p = tables_dir / "tab_replication.tex"
+    p.write_text("\\begin{tabular}{@{}llrrrrrcccrcc@{}}\n\\toprule\nUnit & Target & $S$ & $p_{\\text{neur}}$ & $p_{\\text{dir}}$ & $p^{\\text{Holm}}_{\\text{Wil}}$ & "
+                 "$\\Delta_{\\text{Glass}}$ & C1 & C2 & C3 & C4 & C5 & Literal \\\\\n\\midrule\n" + "\n".join(rows_tex) + "\n\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
+    return [str(p)], md
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# Figures
+# ------------------------------------------------------------------------------------------------------------------
+def render_h1_aggregation_figure(audit: Dict[str, Any], out_path: Path) -> None:
+    """Per-trajectory Top-K NMSE ratios by dataset (every trajectory shown), with each aggregation marked."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.2), gridspec_kw={"width_ratios": [1.15, 1.0]})
+    r20 = _k_row(audit, 0.20)
+    rng = np.random.default_rng(0)
+    for i, (cond, lbl) in enumerate((("native", "Native Top-20%"), ("pca", "PCA Top-20%"), ("orth_q", "Random Orth-Q Top-20%"))):
+        for ds in DS_LABEL:
+            vals = [v for k, v in r20[cond]["per_trajectory"].items() if k.split(":")[0] == ds]
+            x = i + {"rayleigh_benard": -0.27, "shear_flow": -0.09, "euler_multi_quadrants_openBC": 0.09, "turbulent_radiative_layer_2D": 0.27}[ds]
+            ax1.scatter(x + rng.uniform(-0.04, 0.04, len(vals)), vals, s=26, color=DS_COLOR[ds], alpha=0.85,
+                        label=f"{DS_LABEL[ds]} trajectory" if i == 0 else None, edgecolor="white", lw=0.4)
+        med, pooled = r20[cond]["median"], r20[cond]["pooled_ratio_of_means"]
+        ax1.errorbar(i + 0.42, med["estimate"], yerr=[[med["estimate"] - med["ci_low"]], [med["ci_high"] - med["estimate"]]], fmt="D", color="#0f172a",
+                     capsize=4, ms=6, label="Median, 95% stratified bootstrap CI" if i == 0 else None)
+        ax1.scatter(i + 0.42, pooled, marker="x", s=70, color="#dc2626", zorder=6, label="Pooled ratio-of-means (as published)" if i == 0 else None)
+    ax1.axhline(2.0, ls="--", color="#dc2626", lw=1.3, label="Preregistered H1 bound (2.0×)")
+    ax1.axhline(1.0, ls=":", color="#0f172a", lw=1.0)
+    ax1.set_yscale("log")
+    ax1.set_xticks([0, 1, 2])
+    ax1.set_xticklabels(["Native Top-20%", "PCA Top-20%", "Random Orth-Q Top-20%"])
+    ax1.set_ylabel("Per-trajectory 1-step NMSE / intact (log)")
+    ax1.set_title("H1 at K = 20%: every held-out trajectory (n = 18)", fontweight="bold")
+    ax1.legend(fontsize=7.4, loc="upper left", ncol=2)
+    ax1.grid(True, axis="y", alpha=0.25)
+
+    ks = [r["k_fraction"] * 100 for r in audit["sparsity"]["step1"]]
+    for cond, col, mk, lbl in (("native", "#0284c7", "o", "Native"), ("pca", "#7c3aed", "^", "PCA"), ("orth_q", "#e11d48", "s", "Orth-Q"),
+                               ("random_k", "#64748b", "x", "Random-K")):
+        med = [r[cond]["median"]["estimate"] for r in audit["sparsity"]["step1"]]
+        lo = [r[cond]["median"]["ci_low"] for r in audit["sparsity"]["step1"]]
+        hi = [r[cond]["median"]["ci_high"] for r in audit["sparsity"]["step1"]]
+        ax2.plot(ks, med, marker=mk, color=col, lw=2.0, label=f"{lbl}: median over 18 trajs")
+        ax2.fill_between(ks, lo, hi, color=col, alpha=0.15)
+    ax2.plot(ks, [r["native"]["pooled_ratio_of_means"] for r in audit["sparsity"]["step1"]], "o:", color="#0284c7", alpha=0.6, label="Native: pooled ratio-of-means")
+    ax2.axhline(2.0, ls="--", color="#dc2626", lw=1.2)
+    ax2.axhline(1.0, ls=":", color="#0f172a", lw=1.0)
+    ax2.set_xscale("log")
+    ax2.set_yscale("log")
+    ax2.set_xticks(ks)
+    ax2.set_xticklabels([f"{k:g}" for k in ks])
+    ax2.set_xlabel("Retained units per layer K (%)")
+    ax2.set_ylabel("1-step NMSE / intact (log)")
+    ax2.set_title("Median per-trajectory ratio vs K (bands = 95% CI)", fontweight="bold")
+    ax2.legend(fontsize=7.4)
+    ax2.grid(True, alpha=0.25)
+    fig.suptitle("[Audit / post hoc] The H1 verdict depends on aggregation: OOD TRL dominates the pooled mean", fontsize=11.5, fontweight="bold")
+    plt.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out_path, dpi=180)
+    plt.close(fig)
+
+
+def render_replication_figure(rep: Dict[str, Any], rep_dir: Path, out_path: Path) -> None:
+    """Per unit: |S| of the target vs the full random-neuron and random-direction control distributions."""
+    units = rep["confirmatory"]["units"]
+    fig, axes = plt.subplots(2, 4, figsize=(17.0, 7.6))
+    for ax, u in zip(axes.flat, units):
+        udir = rep_dir / f"L{u['layer']}_N{u['neuron']}"
+        for arm, col in (("neurons", "#0284c7"), ("directions", "#7c3aed")):
+            f = udir / f"{arm}.npz"
+            if f.exists():
+                with np.load(f) as z:
+                    c = np.abs(z["shifts"].mean(axis=1))
+                ax.hist(c, bins=60, color=col, alpha=0.55, density=True, label=f"random {arm} (N={len(c):,}{', futility stop' if u[arm]['stopped_early'] else ''})")
+        ax.axvline(abs(u["S_target"]), color="#dc2626", lw=2.2, label=f"target |S| = {abs(u['S_target']):.3g}")
+        ax.set_yscale("log")
+        ax.set_title(f"{u['unit']} → {u['target_observable']}: {'PASS' if u['replicates_literal'] else 'fail'} (literal)", fontsize=9.5, fontweight="bold",
+                     color="#15803d" if u["replicates_literal"] else "#b91c1c")
+        ax.set_xlabel("|mean shift over 18 fresh trajectories|", fontsize=8)
+        ax.legend(fontsize=6.6)
+        ax.grid(True, alpha=0.2)
+    for ax in list(axes.flat)[len(units):]:
+        ax.axis("off")
+    fam = rep["confirmatory"]["family"]
+    fig.suptitle(f"CONFIRMATORY H6 replication on {rep['provenance']['n_trajectories']} fresh trajectories: family verdict = {fam['verdict']} "
+                 f"({fam['n_replicating_literal']}/{len(units)} literal)", fontsize=12, fontweight="bold")
+    plt.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out_path, dpi=170)
+    plt.close(fig)
+
+
+def render_controls_figure(ctrl: Dict[str, Any], out_path: Path) -> None:
+    """Impulse retention vs norm-matched random-neuron impulses (per dataset) and pair additivity vs random pairs."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 4.8))
+    for i, ds in enumerate(("rayleigh_benard", "shear_flow")):
+        rec = ctrl["impulse"]["by_dataset"].get(ds)
+        if not rec:
+            continue
+        cr = np.asarray(rec["control_retention"])
+        ax1.scatter(np.full(len(cr), i) + np.random.default_rng(i).uniform(-0.12, 0.12, len(cr)), cr, s=22, color="#94a3b8",
+                    label="norm-matched random neuron" if i == 0 else None)
+        t = rec["target_retention"]
+        ax1.errorbar(i + 0.25, t["estimate"], yerr=[[t["estimate"] - t["ci95_lo"]], [t["ci95_hi"] - t["estimate"]]], fmt="D", color="#dc2626", capsize=4,
+                     label="target unit (95% trajectory-bootstrap CI)" if i == 0 else None)
+    ax1.axhline(0.0, ls=":", color="#0f172a")
+    ax1.axhline(1.0, ls=":", color="#0f172a", alpha=0.5)
+    ax1.set_xticks([0, 1])
+    ax1.set_xticklabels(["RB (walls: true mean u_y ≡ 0)", "SF (periodic)"])
+    ax1.set_ylabel("Sign-aligned retention (step-10 shift / step-1 shift)")
+    u = ctrl["impulse"]
+    ax1.set_title(f"[Post hoc] Impulse persistence, L{u['layer']} N{u['neuron']} ({u['observable']})", fontweight="bold")
+    ax1.legend(fontsize=7.6)
+    ax1.grid(True, axis="y", alpha=0.25)
+    for i, p in enumerate(ctrl["pair_additivity"]):
+        null = np.asarray([n["ratio"] for n in p["null"]])
+        ax2.scatter(np.full(len(null), i) + np.random.default_rng(10 + i).uniform(-0.12, 0.12, len(null)), null, s=22, color="#94a3b8",
+                    label="random same-layer pair" if i == 0 else None)
+        ax2.errorbar(i + 0.25, p["ratio"], yerr=[[p["ratio"] - p["ratio_ci95"][0]], [p["ratio_ci95"][1] - p["ratio"]]], fmt="D", color="#dc2626", capsize=4,
+                     label="original pair (95% window-bootstrap CI)" if i == 0 else None)
+    ax2.axhline(1.0, ls="--", color="#0f172a", lw=1.0, label="perfect additivity")
+    ax2.set_xticks(range(len(ctrl["pair_additivity"])))
+    ax2.set_xticklabels([f"L{p['layer']} N{p['neuron_a']}+N{p['neuron_b']}\n({p['observable']})" for p in ctrl["pair_additivity"]])
+    ax2.set_ylabel("Additivity ratio  mean(Δ_ab) / (mean Δ_a + mean Δ_b)")
+    ax2.set_title("[Post hoc] Pair additivity vs random pairs", fontweight="bold")
+    ax2.legend(fontsize=7.6)
+    ax2.grid(True, axis="y", alpha=0.25)
+    plt.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out_path, dpi=180)
+    plt.close(fig)

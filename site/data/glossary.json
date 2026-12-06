@@ -320,11 +320,11 @@
     },
     {
       "key": "h6_criteria",
-      "term": "H6 Verdict: Strict Local vs. Deep Broadcast",
+      "term": "H6 Verdict: Literal Preregistration vs. Amended (Post-Hoc) Criteria",
       "short": "H6 Verdict",
       "category": "Steering & Controls",
-      "layman": "Our strict 5-part checklist to earn 'verified physical control dial' status: (1) smooth monotonic dial, (2) beats random controls, (3) clean specificity & stable movie rollout, (4) stays localized in a 2\u00d72 patch, and (5) passes transplant/silencing necessity. 'Deep Broadcast' passes all behavioral & causal checks deep inside the network while spreading cleanly across a wider neighborhood.",
-      "expert": "Preregistered Hypothesis H6 requires C1 (|\u03c1|\u22650.85, p<0.01), C2 (|z|>1.5, p_perm<0.05, Holm-t<0.001 or >max control), C3 (specificity > ctrl p95, finite/bounded 10-step rollout), C4 (2\u00d72 patch locality \u226560%), and C5 (signed patch or mean-ablation z>2, p<0.05). Post-hoc 'PASS (Deep Broadcast)' denotes C1+C2+C3+C5 with spatial enrichment \u22652.0\u00d7.",
+      "layman": "A 5-part checklist a neuron must pass to count as a verified physics 'control dial': (1) a smooth dose-response, (2) a much bigger effect than random neurons/directions of the same size, (3) specific effect + stable rollouts, (4) effect stays near a small steered patch, (5) silencing or transplanting it moves the physics the predicted way. The checklist written in advance (literal) is strict; the 2026-12-05 run used a looser version chosen after seeing results (amended). Under the literal checklist no candidate passed on the original data; a fresh-data replication re-tests the 7 headline neurons.",
+      "expert": "Preregistered H6 (literal): C1 |\u03c1|\u22650.85, p<0.01; C2 Holm p_adj<0.001 AND Cohen's d>1.5 vs M norm-matched random neurons AND random directions; C3 specificity > control p95 + finite, bounded 10-step rollouts; C4 >60% of 1-step delta energy in the 2\u00d72 patch + halo; C5 mean-ablation shift in the predicted direction OR counterfactual patching p_adj<0.01. Amended (post hoc, 2026-12-05): C2 |z|>1.5 + raw p_perm<0.05 (+ Holm-t<0.001 if controls Gaussian, else > max control); C4 \u226560%; C5 raw p<0.05; 'broadcast' = C1+C2+C3+C5 with enrichment \u22652 (drops C4, not an H6 pass). See reports/preregistration-addendum-2026-12-06.md.",
       "citation": "reports/preregistration.md",
       "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/reports/preregistration.md"
     },
@@ -420,11 +420,11 @@
     },
     {
       "key": "batchtopk_sae",
-      "term": "JumpReLU BatchTopK Sparse Autoencoder (SAE)",
-      "short": "BatchTopK SAE (JumpReLU)",
+      "term": "BatchTopK Sparse Autoencoder (SAE)",
+      "short": "BatchTopK SAE",
       "category": "Model & Interpretability",
       "layman": "A separate 'translator' neural network trained to unpack GPhyT's 5,120 neurons into 20,480 sparser dictionary concepts (4\u00d7 wider), with only ~32 concepts active at a time. We benchmark it head-to-head against GPhyT's own raw neurons.",
-      "expert": "4\u00d7-overcomplete dictionary model (20,480 latents) trained with BatchTopK (k=32/token) over 32,768 Discovery tokens (1,200 steps, 3 seeds \u00d7 3 depths = 12 SAEs) and calibrated at inference with a fixed JumpReLU threshold \u03b8.",
+      "expert": "4\u00d7-overcomplete dictionary model (20,480 latents) trained with BatchTopK (k=32/token) over 32,768 Discovery tokens (1,200 steps, 3 seeds \u00d7 3 depths = 12 SAEs) and gated at inference by one calibrated global threshold \u03b8 shared by all latents (Bussmann et al., 2024, \u00a73.1; not a per-latent JumpReLU SAE). With ~3\u00d710\u207b\u2075 of the token budget of reference SAEs and >90% dead latents, these SAEs are badly undertrained, so they are a weak baseline (see the audit review).",
       "citation": "Bussmann et al. (2024), arXiv:2412.06410",
       "url": "https://arxiv.org/abs/2412.06410"
     },
@@ -433,8 +433,8 @@
       "term": "FVU, L0, Dead Latents, & Near-Copy Atoms",
       "short": "FVU / L0 / Near-Copies",
       "category": "Model & Interpretability",
-      "layman": "Four health scores for an SAE translator: 'FVU' is how much information was lost (lower = better), 'L0' is how many features fire per patch (~38), 'Dead Latents' are unused dictionary slots (93\u201396% here), and 'Near-Copy Atoms' measures how many SAE features just copy a single native neuron (0.0% here!).",
-      "expert": "FVU = MSE / Var(x) (Fraction of Variance Unexplained; 0.077\u20130.114 here); L0 = mean active latents per token; dead latents = atoms firing on 0 validation tokens; near-copy fraction = share of active atoms with max_n |cos(d_i, e_n)| > 0.80.",
+      "layman": "Four health scores for an SAE translator: 'FVU' is how much information was lost (lower = better), 'L0' is how many features fire per patch, 'Dead Latents' are unused dictionary slots (over 90% here, a sign of undertraining), and 'Near-Copy Atoms' measures how many SAE features just copy a single native neuron. Exact values are in the SAE results table.",
+      "expert": "Total-variance FVU = \u03a3\u2016x \u2212 x\u0302\u2016\u00b2 / \u03a3\u1d62 Var(x\u1d62) (Fraction of Variance Unexplained relative to a per-feature-mean predictor; not a mean of per-feature FVUs); L0 = mean active latents per token; dead latents = atoms firing on 0 validation tokens; near-copy fraction = share of active atoms with max_n |cos(d_i, e_n)| > 0.80.",
       "citation": "Gao et al. (2024), arXiv:2406.04093",
       "url": "https://arxiv.org/abs/2406.04093"
     },
