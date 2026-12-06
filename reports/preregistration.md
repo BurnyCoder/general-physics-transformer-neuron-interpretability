@@ -5,6 +5,8 @@
 **Target Models:** Official pretrained `flwi/Physics-Foundation-Model` checkpoints (`gphyt-XL`, `gphyt-L`, `gphyt-M`, `gphyt-S`) from [Wiesner et al. (2025, arXiv:2509.13805)](https://arxiv.org/abs/2509.13805).  
 **Theoretical Framework:** Direct adaptation and falsifiable test of Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, 2026](https://already-clean.goodfire.com/)) and *"Neurons as an Interpretable Basis"* ([Tigges et al., 2026](https://www.goodfire.com/research/neurons-as-an-interpretable-basis)).
 
+> **Audit note (added 2026-12-06; the preregistered text below is otherwise unchanged):** see [`preregistration-addendum-2026-12-06.md`](preregistration-addendum-2026-12-06.md) for the literal evaluation rules applied by the independent audit and the confirmatory H6 replication on fresh trajectories.
+
 ---
 
 ## 1. Pre-Specified Main Model Selection Rule (Hardware Constraint)
