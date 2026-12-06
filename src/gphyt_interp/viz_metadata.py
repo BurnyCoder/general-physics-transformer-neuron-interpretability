@@ -55,14 +55,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_y",
         "nickname": "Up / Down Elevator Dial",
         "short_tag": "Output Vertical Flow",
-        "category": "Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": True,
         "summary_layman": (
             "Pushes fluid straight UP when turned positive (+) and straight DOWN when turned "
             "negative (−). Direct weight inspection shows 96% pure vertical-velocity alignment."
         ),
         "summary_expert": (
-            "Output-block strict-local H6 pass (L31, 96% Direct Field Lens alignment with u_y); "
+            "Output-block amended post-hoc H6 pass (literal preregistration: fail) (L31, 96% Direct Field Lens alignment with u_y); "
             "1-step 100% patch locality is architecturally expected at L31, while step-3 retains 36.9% in the 4x4 halo."
         ),
     },
@@ -72,14 +72,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_x",
         "nickname": "Deep Left / Right Wind Dial",
         "short_tag": "5-Layers-Deep Horizontal Flow",
-        "category": "Deep Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Deep Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": True,
         "summary_layman": (
             "Sits 5 full layers deep inside the AI brain and still pushes fluid cleanly sideways: "
             "turning it UP pushes flow LEFT (←); turning it DOWN pushes flow RIGHT (→)."
         ),
         "summary_expert": (
-            "Non-trivial deep-interior strict-local H6 pass 5 transformer blocks before output: "
+            "Deep-interior amended post-hoc H6 pass (literal preregistration: fail on C2; C4 passes by a 0.0002 margin) 5 transformer blocks before output: "
             "60.0% 1-step and 28.7% step-3 locality, signed ablation z=+26.5, zero-shot OOD z=-8.95."
         ),
     },
@@ -140,14 +140,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_x",
         "nickname": "Output Left / Right Wind Dial",
         "short_tag": "Output Horizontal Flow",
-        "category": "Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": False,
         "summary_layman": (
             "An output-layer horizontal push dial orthogonal to L31 N213: turning it UP pushes "
             "fluid RIGHT (→), and it transfers cleanly even onto unseen astrophysics clouds."
         ),
         "summary_expert": (
-            "Output-block strict-local H6 pass acting on u_x (z_rn=+13.75, z_rd=+10.03, step-3 locality "
+            "Output-block amended post-hoc H6 pass (literal preregistration: fail) acting on u_x (z_rn=+13.75, z_rd=+10.03, step-3 locality "
             "15.4%, zero-shot OOD z=+14.58)."
         ),
     },

@@ -114,7 +114,8 @@ async function init() {
         const shP = r.vs_random_neurons.shapiro_p;
         const shStr = (shP != null && !Number.isNaN(shP)) ? ` (SW ${shP.toExponential(1)})` : "";
         const trivMark = (r.is_final_layer_trivial_locality || r.layer === 31) ? "†" : "";
-        const verdict = r.criteria.passes_all_h6 ? "PASS (Strict Local)" : (r.criteria.passes_h6_broadcast ? "PASS (Deep Broadcast)" : "Partial");
+        // Audit 2026-12-06: amended post-hoc criteria only; 0/21 candidates pass the literal preregistered H6.
+        const verdict = r.criteria.passes_all_h6 ? "Amended post-hoc pass · literal: FAIL" : (r.criteria.passes_h6_broadcast ? "Post-hoc 'broadcast' (not an H6 pass) · literal: FAIL" : "Partial · literal: FAIL");
         return `<tr>
           <td><b>L${r.layer} N${r.neuron}</b></td>
           <td>${jt(r.target_observable, `<code>${r.target_observable}</code>`)}</td>

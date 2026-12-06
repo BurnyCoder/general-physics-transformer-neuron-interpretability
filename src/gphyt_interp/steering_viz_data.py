@@ -595,10 +595,12 @@ def export_web_steering_pack(
         rd = verified_neuron_meta.get("vs_random_directions", {})
         ood = (verified_neuron_meta.get("ood_transfer") or {}).get("vs_random_neurons", {})
         crit = verified_neuron_meta.get("criteria", {})
+        # Audit 2026-12-06: these are the AMENDED post-hoc criteria (0/21 pass the literal preregistration);
+        # "broadcast" is a post-hoc category that drops C4 and is not an H6 pass.
         verdict = (
-            "PASS (Strict Local)"
+            "Amended post-hoc pass (fails literal prereg)"
             if crit.get("passes_all_h6")
-            else ("PASS (Deep Broadcast)" if crit.get("passes_h6_broadcast") else "Global / Partial")
+            else ("Post-hoc 'broadcast' category (not an H6 pass)" if crit.get("passes_h6_broadcast") else "Partial (fails amended criteria)")
         )
         audited_stats = {
             "rho": float(verified_neuron_meta.get("monotonicity_spearman_rho", 0.0)),
