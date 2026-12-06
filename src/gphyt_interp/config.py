@@ -55,18 +55,27 @@ DATASET_FIELDS: Dict[str, Tuple[int, ...]] = {
     "synthetic_pde": (0, 1, 2, 3, 4),
 }
 
-# Curated subset of Hugging Face `polymathic-ai` Well test HDF5 files (~10.8 GB total)
-# spanning 2 in-distribution GPhyT physics regimes and 2 zero-shot OOD regimes from Table 2.
+# Hugging Face `polymathic-ai` Well test HDF5 files used by this study.
+#
+# `files` = the EXACT set of files that were on disk (and therefore globbed by the loader) when the
+# 2026-12-04/05 study ran. Trajectory-disjoint splits are computed over every trajectory of every
+# listed file (`data_loader.partition_trajectories`), so this list must never grow: adding a file
+# silently re-partitions Discovery/Validation/Test for every earlier result.
+# Deviation from `reports/preregistration.md` §2.1 (logged in the 2026-12-06 audit): the study used
+# 3 RB files (incl. Ra=1e6) instead of the 2 preregistered, and 9 TRL cooling times instead of 4.
+#
+# `replication_files` = fresh files reserved for the confirmatory H6 replication
+# (`reports/preregistration-addendum-2026-12-06.md` §2.1). They are loaded ONLY by
+# `--phase run5_h6_replicate` via `file_set="replication"`.
 CURATED_WELL_DATASETS: Dict[str, Dict[str, object]] = {
     "turbulent_radiative_layer_2D": {
         "hf_repo": "polymathic-ai/turbulent_radiative_layer_2D",
         "regime": "ood_physics",
         "files": [
-            "data/test/turbulent_radiative_layer_tcool_0.03.hdf5",
-            "data/test/turbulent_radiative_layer_tcool_0.06.hdf5",
-            "data/test/turbulent_radiative_layer_tcool_0.10.hdf5",
-            "data/test/turbulent_radiative_layer_tcool_0.18.hdf5",
+            f"data/test/turbulent_radiative_layer_tcool_{t}.hdf5"
+            for t in ("0.03", "0.06", "0.10", "0.18", "0.32", "0.56", "1.00", "1.78", "3.16")
         ],
+        "replication_files": [],
         "stats_file": "stats.yaml",
     },
     "rayleigh_benard": {
@@ -75,6 +84,11 @@ CURATED_WELL_DATASETS: Dict[str, Dict[str, object]] = {
         "files": [
             "data/test/rayleigh_benard_Rayleigh_1e10_Prandtl_1.hdf5",
             "data/test/rayleigh_benard_Rayleigh_1e10_Prandtl_10.hdf5",
+            "data/test/rayleigh_benard_Rayleigh_1e6_Prandtl_1.hdf5",
+        ],
+        "replication_files": [
+            "data/test/rayleigh_benard_Rayleigh_1e8_Prandtl_1.hdf5",
+            "data/test/rayleigh_benard_Rayleigh_1e9_Prandtl_1.hdf5",
         ],
         "stats_file": "stats.yaml",
     },
@@ -85,6 +99,10 @@ CURATED_WELL_DATASETS: Dict[str, Dict[str, object]] = {
             "data/test/shear_flow_Reynolds_1e4_Schmidt_1e-1.hdf5",
             "data/test/shear_flow_Reynolds_1e4_Schmidt_1e0.hdf5",
         ],
+        "replication_files": [
+            "data/test/shear_flow_Reynolds_5e4_Schmidt_1e0.hdf5",
+            "data/test/shear_flow_Reynolds_1e5_Schmidt_1e0.hdf5",
+        ],
         "stats_file": "stats.yaml",
     },
     "euler_multi_quadrants_openBC": {
@@ -93,6 +111,7 @@ CURATED_WELL_DATASETS: Dict[str, Dict[str, object]] = {
         "files": [
             "data/test/euler_multi_quadrants_openBC_gamma_1.13_C3H8_16_chunk_40.hdf5",
         ],
+        "replication_files": [],
         "stats_file": "stats.yaml",
     },
 }

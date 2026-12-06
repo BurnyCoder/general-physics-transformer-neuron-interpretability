@@ -28,6 +28,7 @@ from gphyt_interp.data_loader import (
     TrajectoryWindow,
     WellPhysicsSplitDataset,
     download_well_dataset_files,
+    resolve_dataset_files,
 )
 from gphyt_interp.logging_utils import setup_run_logger
 from gphyt_interp.model_loader import (
@@ -58,15 +59,20 @@ def load_curated_splits(
     normalization: str = "zscore",
     use_existing_only: bool = True,
 ) -> Dict[str, List[TrajectoryWindow]]:
-    """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets."""
+    """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets.
+
+    Local explanation:
+        Uses the `file_set="study"` allow-list (exact files of the original study), never a folder glob,
+        so files downloaded later (e.g. the H6 replication files) cannot change these splits.
+    """
     per_ds: Dict[str, Dict[str, List[TrajectoryWindow]]] = {"discovery": {}, "val": {}, "test": {}}
     for ds_name in datasets:
-        test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
-        if use_existing_only and existing_h5:
-            files = existing_h5
-        else:
-            files = download_well_dataset_files(ds_name, cfg.data_dir)
+        try:
+            files = resolve_dataset_files(ds_name, cfg.data_dir, file_set="study")
+        except FileNotFoundError:
+            if use_existing_only:
+                raise
+            files = download_well_dataset_files(ds_name, cfg.data_dir, file_set="study")
         stats_path = cfg.data_dir / ds_name / "stats.yaml"
         for split in ("discovery", "val", "test"):
             ds = WellPhysicsSplitDataset(
@@ -104,12 +110,21 @@ def load_ood_all_windows(
     dt_stride: int = 1,
     max_windows_per_traj: int = 3,
     normalization: str = "zscore",
+    file_set: str = "study",
 ) -> List[TrajectoryWindow]:
-    """Load ALL trajectories of 100% held-out zero-shot OOD datasets (never used in Discovery/Val)."""
+    """Load ALL trajectories (split="all") of the allow-listed files of the given datasets.
+
+    Local explanation:
+        `file_set="study"` serves the zero-shot OOD dataset (TRL, never in Discovery/Validation of this
+        study); `file_set="replication"` serves the fresh RB/SF files of the 2026-12-06 H6 replication.
+        Datasets whose file set is empty are skipped.
+    """
     wins: List[TrajectoryWindow] = []
     for ds_name in ood_datasets:
-        test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        try:
+            existing_h5 = resolve_dataset_files(ds_name, cfg.data_dir, file_set=file_set)
+        except FileNotFoundError:
+            existing_h5 = []
         if not existing_h5:
             continue
         stats_path = cfg.data_dir / ds_name / "stats.yaml"
