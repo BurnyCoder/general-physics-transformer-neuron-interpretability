@@ -30,6 +30,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from gphyt_interp.config import InterpConfig
+from gphyt_interp.glossary import (
+    export_glossary_json,
+    export_glossary_latex,
+    export_glossary_markdown,
+)
 from gphyt_interp.steering_plots import plot_layman_steering_guide, plot_readable_steering_card
 from gphyt_interp.steering_viz_data import export_web_steering_pack
 from gphyt_interp.viz_metadata import FEATURED_STEERING_NEURONS, list_planned_sweep_jobs, make_pack_id
@@ -1469,6 +1474,10 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
             encoding="utf-8",
         )
         generated_files.append(str(out_json))
+        # Export single-source-of-truth Layman & Expert glossary to site, docs, and paper tables.
+        generated_files.append(str(export_glossary_json(site_data_dir / "glossary.json")))
+        generated_files.append(str(export_glossary_markdown(cfg.reports_dir.parent / "docs" / "glossary.md")))
+        generated_files.append(str(export_glossary_latex(tables_dir / "tab_glossary.tex")))
 
     return {"main_variant": main_variant, "generated_files": generated_files, "has_results": probe is not None}
 
