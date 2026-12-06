@@ -273,6 +273,29 @@ def holm_bonferroni(p_values: Sequence[float]) -> List[float]:
     return adjusted
 
 
+def exact_spearman(x: Sequence[float], y: Sequence[float], alternative: str = "two-sided") -> Dict[str, float]:
+    """Spearman rho with an EXACT permutation p-value (all n! pairings; use only for small n <= 9).
+
+    Local explanation:
+        `scipy.stats.spearmanr` uses a t-approximation that is unreliable for n = 4..7. Following the
+        Spearman example in the SciPy `permutation_test` docs
+        (https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html),
+        `permutation_type="pairings"` with `n_resamples=np.inf` enumerates every pairing exactly.
+        For n = 4 and rho = 1 the one-sided p is 1/24; for n = 7 the two-sided p is 2/5040.
+    """
+    xa = np.asarray(x, dtype=np.float64)
+    ya = np.asarray(y, dtype=np.float64)
+    rho = float(stats.spearmanr(xa, ya).statistic)
+    res = stats.permutation_test(
+        (xa,),
+        lambda xs: stats.spearmanr(xs, ya).statistic,
+        permutation_type="pairings",
+        n_resamples=np.inf,
+        alternative=alternative,
+    )
+    return {"rho": rho, "p_exact": float(res.pvalue), "n": int(len(xa)), "alternative": alternative}
+
+
 def gini_coefficient(values: Sequence[float]) -> float:
     """Compute Gini concentration coefficient in `[0, 1]` on non-negative weights (reader localization)."""
     x = np.abs(np.asarray(values, dtype=np.float64))

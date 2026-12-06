@@ -267,6 +267,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "run4_ft",
             "steering_sweeps",
             "steering_lab",
+            "run5_h6_replicate",
             "dashboard",
         ],
         required=True,
@@ -276,6 +277,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--dtype", type=str, default=None, help="Override precision (bfloat16, float32)")
     parser.add_argument("--norm", type=str, default="zscore", choices=["instance", "zscore"])
     parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
+    parser.add_argument("--max-units", type=int, default=None, help="run5_h6_replicate: only the first N units (timing pilot)")
+    parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run")
     args = parser.parse_args(argv)
     cfg = InterpConfig()
     cfg.ensure_dirs()
@@ -307,6 +310,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     split_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "ood_physics"]
     ood_phys_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "ood_physics"]
     ood_all_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
+
+    if args.phase == "run5_h6_replicate":
+        # Confirmatory H6 replication on fresh trajectories (reports/preregistration-addendum-2026-12-06.md §2).
+        from gphyt_interp.h6_replication import run5_h6_replicate_main
+
+        run5_h6_replicate_main(cfg, variant, dtype_name, args.norm, max_units=args.max_units, skip_exploratory=args.skip_exploratory)
+        return
 
     if args.phase in ("run1_steer", "run1"):
         # Strict zero-shot OOD guarantee: Discovery & Validation come EXCLUSIVELY from In-Distribution

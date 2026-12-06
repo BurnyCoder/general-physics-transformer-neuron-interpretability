@@ -28,6 +28,42 @@ def get_mlp_modules(model: nn.Module, layer: int) -> Tuple[nn.LayerNorm, nn.Line
     return blk.norm2, blk.mlp.mlp[0], blk.mlp.mlp[1], blk.mlp.mlp[2]
 
 
+def residual_before_block(model: nn.Module, x: torch.Tensor, layer: int) -> torch.Tensor:
+    """Return the exact token stream entering attention block `layer` (no hooks needed).
+
+    Local explanation:
+        Mirrors `PhysicsTransformer.differentiate` (third_party/General-Physics-Transformer/
+        gphyt/models/transformer/model.py) step by step: optional finite-difference derivative channels,
+        tokenizer, optional absolute positional embedding, then blocks `0..layer-1`.
+    Global context:
+        An intervention at block `layer` cannot change blocks `< layer`, so control sweeps (thousands of
+        steered forward passes) cache this prefix once and run only `forward_from_block`.
+    """
+    h = x
+    if model.use_derivatives:
+        dt, dh, dw = model.derivatives(x)
+        h = torch.cat([x, dt, dh, dw], dim=-1)
+    h = model.tokenizer(h)
+    if model.init_pos_encodings is not None:
+        h = model.init_pos_encodings(h)
+    for blk in model.attention_blocks[:layer]:
+        h = blk(h)
+    return h
+
+
+def forward_from_block(model: nn.Module, x: torch.Tensor, h: torch.Tensor, layer: int) -> torch.Tensor:
+    """Finish a GPhyT forward pass from the cached block-`layer` input `h` (hooks on blocks >= `layer` fire).
+
+    Local explanation:
+        Runs blocks `layer..N-1`, the detokenizer, the residual `+ x` and keeps the last frame, exactly
+        like `PhysicsTransformer.forward` (`(differentiate(x) + x)[:, -1].unsqueeze(1)`).
+    """
+    for blk in model.attention_blocks[layer:]:
+        h = blk(h)
+    out = model.detokenizer(h) + x
+    return out[:, -1:]
+
+
 def random_orthogonal_matrix(dim: int, seed: int, device: torch.device, dtype: torch.dtype = torch.float32) -> torch.Tensor:
     """Sample a Haar-distributed random orthogonal matrix `Q` in `O(dim)` via QR with sign correction.
 

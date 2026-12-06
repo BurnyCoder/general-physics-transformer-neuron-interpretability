@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from gphyt_interp.hooks import random_orthogonal_matrix, temporary_hooks
+from gphyt_interp.hooks import forward_from_block, random_orthogonal_matrix, residual_before_block, temporary_hooks
 from gphyt_interp.model_loader import build_tiny_test_model
 
 
@@ -83,3 +83,20 @@ def test_localized_steering_and_counterfactual_patching() -> None:
             hm.intervene_steer_neurons(layer=1, neuron_indices=[7], deltas_or_values=[5.0], mode="add", spatial_mask=mask)
             y_steered = model(x)
         assert (y_steered - y_base).abs().max().item() > 1e-4
+
+
+def test_prefix_cached_forward_matches_full_forward_with_and_without_steering() -> None:
+    """`residual_before_block` + `forward_from_block` must equal `model(x)` exactly, also under a hook."""
+    torch.manual_seed(3)
+    model = build_tiny_test_model(hidden_dim=32, mlp_dim=64, num_heads=4, num_layers=3, img_size=(4, 32, 16))
+    x = torch.randn(2, 4, 32, 16, 5)
+    with torch.inference_mode():
+        for layer in (0, 1, 2):
+            h = residual_before_block(model, x, layer)
+            assert torch.allclose(forward_from_block(model, x, h, layer), model(x), atol=1e-6)
+            with temporary_hooks(model) as hm:
+                hm.intervene_steer_neurons(layer, [5], [3.0], mode="add")
+                y_full = model(x)
+                y_pref = forward_from_block(model, x, h, layer)
+            assert torch.allclose(y_full, y_pref, atol=1e-6)
+            assert not torch.allclose(y_full, model(x), atol=1e-6)
