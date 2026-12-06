@@ -269,6 +269,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "steering_lab",
             "run5_h6_replicate",
             "audit_reanalysis",
+            "audit_controls",
             "dashboard",
         ],
         required=True,
@@ -279,7 +280,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--norm", type=str, default="zscore", choices=["instance", "zscore"])
     parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
     parser.add_argument("--max-units", type=int, default=None, help="run5_h6_replicate: only the first N units (timing pilot)")
-    parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run")
+    parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run; audit_controls: skip the extra fine-tune seeds")
     args = parser.parse_args(argv)
     cfg = InterpConfig()
     cfg.ensure_dirs()
@@ -318,6 +319,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         from gphyt_interp.logging_utils import setup_run_logger
 
         run_audit_reanalysis(cfg.results_dir, variant=args.variant or "XL", logger=setup_run_logger("audit_reanalysis", cfg.logs_dir))
+        return
+
+    if args.phase == "audit_controls":
+        from gphyt_interp.audit_controls import run_audit_controls_main
+
+        run_audit_controls_main(cfg, variant, dtype_name, args.norm, split_datasets=split_ds, skip_finetune=args.skip_exploratory)
         return
 
     if args.phase == "run5_h6_replicate":

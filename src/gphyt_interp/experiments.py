@@ -941,7 +941,7 @@ def run3_sae_and_probe_baselines(
             alpha=0.05,
         )
 
-        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds, calibrated JumpReLU inference).
+        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds, one calibrated global inference threshold, Bussmann et al. 2024 §3.1).
         seed_audits = []
         for s in seeds:
             ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k32_s{s}_v2.pt"
@@ -1415,7 +1415,8 @@ def run4_recovery_finetune(
         "post_ft_dense_step1_ratio": float(post_ft_dense_1["nmse_ci"]["mean"] / i1),
         "train_curve": train_curve,
     }
-    _save_json(cfg.results_dir / f"run4_recovery_finetune_{variant}.json", out)
+    # Seed 42 keeps the original filename; extra audit seeds (43, 44) get a suffix so nothing is overwritten.
+    _save_json(cfg.results_dir / f"run4_recovery_finetune_{variant}{'' if seed == 42 else f'_seed{seed}'}.json", out)
     logger.info(
         "Run 4.2 recovery FT (%s) complete: 1-step %.3fx -> %.3fx | 10-step %.3fx -> %.3fx",
         variant,
