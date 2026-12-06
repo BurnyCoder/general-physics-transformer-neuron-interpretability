@@ -1,0 +1,572 @@
+{
+  "categories": [
+    "Physics Quantities",
+    "Simulations & Regimes",
+    "Steering & Controls",
+    "Model & Interpretability",
+    "Statistics & Rigor"
+  ],
+  "n_terms": 56,
+  "entries": [
+    {
+      "key": "vel_y",
+      "term": "Vertical Velocity (vel_y / u_y)",
+      "short": "vel_y (u_y)",
+      "category": "Physics Quantities",
+      "layman": "How fast fluid is moving straight UP (positive, red) or straight DOWN (negative, blue)\u2014like hot water rising and cool water sinking in a simmering pot.",
+      "expert": "Normalized model-coordinate velocity component u_y along GPhyT spatial axis dim -1 (height 128 px; channel 4 of [p, \u03c1, T, u_x, u_y]).",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "vel_x",
+      "term": "Horizontal Velocity (vel_x / u_x)",
+      "short": "vel_x (u_x)",
+      "category": "Physics Quantities",
+      "layman": "How fast fluid is blowing sideways to the RIGHT (positive, red) or to the LEFT (negative, blue)\u2014like a horizontal wind map inside the tank.",
+      "expert": "Normalized model-coordinate velocity component u_x along GPhyT spatial axis dim -2 (width 256 px; channel 3 of [p, \u03c1, T, u_x, u_y]).",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "vorticity",
+      "term": "Vorticity (\u03c9)",
+      "short": "Vorticity (\u03c9)",
+      "category": "Physics Quantities",
+      "layman": "Local spinning or swirling motion. Imagine dropping a tiny pinwheel into the fluid: red (+\u03c9) spins it counter-clockwise (\u21ba), blue (\u2212\u03c9) spins it clockwise (\u21bb), and white (0) flows straight without spinning.",
+      "expert": "2D scalar curl of the velocity field, \u03c9 = \u2202u_y/\u2202x \u2212 \u2202u_x/\u2202y, computed via replicate-padded central differences on GPhyT's (256 \u00d7 128) normalized coordinate grid.",
+      "citation": "Batchelor (1967), An Introduction to Fluid Dynamics",
+      "url": "https://en.wikipedia.org/wiki/Vorticity"
+    },
+    {
+      "key": "enstrophy",
+      "term": "Enstrophy (\u00bd\u03c9\u00b2)",
+      "short": "Enstrophy",
+      "category": "Physics Quantities",
+      "layman": "Total swirling intensity regardless of spin direction\u2014bright wherever fluid is spinning vigorously either clockwise or counter-clockwise.",
+      "expert": "Local rotational energy density defined as \u00bd\u03c9\u00b2 = \u00bd(\u2202u_y/\u2202x \u2212 \u2202u_x/\u2202y)\u00b2, strictly nonnegative and sensitive to fine-scale shear sheets and vortex cores.",
+      "citation": "Enstrophy (Fluid Dynamics)",
+      "url": "https://en.wikipedia.org/wiki/Enstrophy"
+    },
+    {
+      "key": "temporal_rate",
+      "term": "Temporal Rate (\u2016\u0394_t X\u2016 / \u0394t)",
+      "short": "temporal_rate (\u0394t)",
+      "category": "Physics Quantities",
+      "layman": "How fast the simulation's clock ticks from one snapshot to the next\u2014like a video playback speed knob (fast-forward vs. slow-motion). Brighter areas changed more since the previous frame.",
+      "expert": "Pixelwise root-mean-square state increment \u2016X_t \u2212 X_{t\u22121}\u2016_RMS = sqrt(mean((X_t \u2212 X_{t\u22121})\u00b2) + 1e-12) across all 5 channels; proxy for the model's inferred time-step size \u0394t.",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "kinetic_energy",
+      "term": "Kinetic Energy (KE)",
+      "short": "kinetic_energy",
+      "category": "Physics Quantities",
+      "layman": "How energetically the fluid is moving overall, combining both sideways and up/down speed\u2014bright in fast rushing jets, dark in calm still water.",
+      "expert": "Specific kinetic energy per unit mass in normalized coordinates, KE = \u00bd(u_x\u00b2 + u_y\u00b2).",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "abs_divergence",
+      "term": "Divergence (\u2207\u00b7u / abs_divergence)",
+      "short": "abs_divergence",
+      "category": "Physics Quantities",
+      "layman": "How strongly fluid is bunching together (squeezing/compressing) or spreading apart (expanding). In nearly incompressible liquids like water, this stays close to zero.",
+      "expert": "Absolute velocity divergence |\u2202u_x/\u2202x + \u2202u_y/\u2202y|; vanishes identically in incompressible Navier\u2013Stokes flow and spikes across compressible shocks and acoustic waves.",
+      "citation": "Divergence (Vector Calculus)",
+      "url": "https://en.wikipedia.org/wiki/Divergence"
+    },
+    {
+      "key": "buoyancy_flux",
+      "term": "Buoyancy Flux (\u03c1\u00b7u_y)",
+      "short": "buoyancy_flux",
+      "category": "Physics Quantities",
+      "layman": "How much warm/light fluid is actively rising upward\u2014combining how buoyant a pocket of fluid is with how fast it moves up.",
+      "expert": "Local vertical convective transport product \u03c1 \u00b7 u_y (channel 1 density/buoyancy multiplied by channel 4 vertical velocity).",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "grad_pressure",
+      "term": "Pressure Gradient (|\u2207p|)",
+      "short": "grad_pressure",
+      "category": "Physics Quantities",
+      "layman": "How steeply pressure changes from one spot to the next\u2014steep 'pressure cliffs' act like strong invisible pushes accelerating the fluid.",
+      "expert": "Euclidean spatial gradient magnitude of pressure, |\u2207p| = sqrt((\u2202p/\u2202x)\u00b2 + (\u2202p/\u2202y)\u00b2), driving momentum acceleration in the Euler/Navier\u2013Stokes equations.",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "shock_index",
+      "term": "Shock Index",
+      "short": "shock_index",
+      "category": "Physics Quantities",
+      "layman": "A spotlight for sharp supersonic shockwaves where rushing fluid piles up abruptly into a pressure wall.",
+      "expert": "Composite compressive-front detector ReLU(\u2212\u2207\u00b7u) \u00b7 |\u2207p|, activating strictly where strong compression (\u2207\u00b7u < 0) coincides with steep pressure gradients.",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "q_criterion",
+      "term": "Q-Criterion",
+      "short": "Q-criterion",
+      "category": "Physics Quantities",
+      "layman": "A vortex detector that separates true spinning whirlpools (positive) from regions where fluid is merely being stretched like taffy (negative).",
+      "expert": "Second invariant of the velocity gradient tensor, Q = \u00bd(\u2016\u03a9\u2016_F\u00b2 \u2212 \u2016S\u2016_F\u00b2), identifying rotation-dominated vortex cores (Q > 0) vs. strain-dominated shear regions (Q < 0).",
+      "citation": "Hunt et al. (1988), NASA CTR-S88",
+      "url": "https://ntrs.nasa.gov/citations/19890015184"
+    },
+    {
+      "key": "high_freq_energy",
+      "term": "High-Frequency Energy (\u2016\u2207\u00b2X\u2016\u00b2)",
+      "short": "high_freq_energy",
+      "category": "Physics Quantities",
+      "layman": "How crisp, jagged, or finely rippled the fluid texture is\u2014high values mean sharp tiny eddies and fine details; low values mean blurry smooth flow.",
+      "expert": "Discrete 5-point 2D Laplacian energy (\u2207\u00b2u_x)\u00b2 + (\u2207\u00b2u_y)\u00b2 + (\u2207\u00b2p)\u00b2, serving as a local spatial proxy for high-wavenumber spectral energy.",
+      "citation": "observables.py (compute_pixel_observables)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/observables.py"
+    },
+    {
+      "key": "boundary_conditions",
+      "term": "Boundary Conditions (Wall BC vs. Periodic BC)",
+      "short": "Wall BC / Periodic BC",
+      "category": "Physics Quantities",
+      "layman": "The rules at the edges of the tank: 'Wall BC' has solid floor/ceiling walls that block and damp flow hitting them, whereas 'Periodic BC' wraps around like Pac-Man so fluid exiting one edge re-enters the opposite edge without losing momentum.",
+      "expert": "Domain-edge PDE constraints\u2014impermeable no-penetration/no-slip walls in Rayleigh\u2013B\u00e9nard (dissipating vertical impulse to 58.2% over 10 steps) vs. doubly-periodic torus boundaries in Shear Flow (conserving/persisting impulse at 117.0%).",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "pde",
+      "term": "PDE (Partial Differential Equation)",
+      "short": "PDE",
+      "category": "Simulations & Regimes",
+      "layman": "The mathematical rulebook of nature (like the equations of fluid flow or heat spread) describing how a continuous field changes across space and time simultaneously.",
+      "expert": "Differential equation coupling partial derivatives of multi-component physical fields (p, \u03c1, T, u) with respect to spatial coordinates (x, y) and time t (e.g., Navier\u2013Stokes, compressible Euler).",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "the_well",
+      "term": "The Well Benchmark",
+      "short": "The Well",
+      "category": "Simulations & Regimes",
+      "layman": "A massive public library of high-accuracy physics simulation movies (convection tanks, swirling winds, shockwaves, exploding stars) used to train and test physics AIs.",
+      "expert": "Polymathic AI's 15-TB open benchmark suite of numerical PDE simulations stored as standardized HDF5 trajectories with per-dataset `stats.yaml` normalization constants.",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "rayleigh_benard",
+      "term": "Rayleigh\u2013B\u00e9nard Convection (RB)",
+      "short": "rayleigh_benard",
+      "category": "Simulations & Regimes",
+      "layman": "A rectangular tank of fluid heated from the bottom and cooled at the top\u2014creating familiar rising hot plumes and sinking cool currents, just like boiling water or storm clouds.",
+      "expert": "In-distribution 2D Boussinesq thermal convection (Ra = 10^10, Pr \u2208 {1, 10}) with periodic horizontal walls and solid top/bottom thermal boundaries; active channels (p, buoyancy\u2192\u03c1, u_x, u_y).",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "shear_flow",
+      "term": "Kelvin\u2013Helmholtz Shear Flow (SF)",
+      "short": "shear_flow",
+      "category": "Simulations & Regimes",
+      "layman": "Two layers of fluid sliding past each other in opposite directions, curling up into rolling ocean-wave-like vortices and billows.",
+      "expert": "In-distribution 2D incompressible periodic shear instability (Re = 10^4, Sc \u2208 {0.1, 1.0}) with doubly-periodic boundary conditions; active channels (p, u_x, u_y).",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "euler_multi_quadrants",
+      "term": "Euler Multi-Quadrants OpenBC (u = m/\u03c1)",
+      "short": "euler_multi_quadrants",
+      "category": "Simulations & Regimes",
+      "layman": "A high-speed compressible gas simulation where four regions at different pressures collide, launching sharp supersonic shockwaves across open edges.",
+      "expert": "OOD-boundary 2D compressible Euler Riemann problem (\u03b3 = 1.13, open BC); The Well stores momentum m = \u03c1u in `t1_fields/momentum`, so exact velocity is recovered via u = m / \u03c1 before normalization.",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "trl_ood",
+      "term": "Zero-Shot OOD & Turbulent Radiative Layer (TRL)",
+      "short": "Zero-Shot OOD (TRL)",
+      "category": "Simulations & Regimes",
+      "layman": "An unseen 'final exam' physics domain\u2014hot galactic wind tearing across a cold gas cloud in deep space\u2014that was kept 100% locked away during neuron discovery to prove a control dial truly generalizes to new physics.",
+      "expert": "Out-of-distribution astrophysical radiative cooling mixing layer (`turbulent_radiative_layer_2D`, 9 trajectories) strictly isolated from Discovery, Validation, PCA fitting, and SAE training; evaluated strictly zero-shot.",
+      "citation": "Ohana et al. (2024), arXiv:2412.00568",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    {
+      "key": "in_distribution",
+      "term": "In-Distribution (ID) & Trajectory-Disjoint Splits",
+      "short": "ID / Disjoint Splits",
+      "category": "Simulations & Regimes",
+      "layman": "Simulations from the same types of physics GPhyT trained on, split by whole separate movies (50% Discovery, 20% Validation, 30% Held-Out Test) so no frame from a test movie ever peeks into training or neuron selection.",
+      "expert": "Deterministic trajectory-level partitioning (seed=42) eliminating temporal autocorrelation leakage between candidate discovery, shortlist freezing (Validation), and confirmatory hypothesis testing (Held-Out Test).",
+      "citation": "Lones (2021), arXiv:2108.02497",
+      "url": "https://arxiv.org/abs/2108.02497"
+    },
+    {
+      "key": "steering_scalar",
+      "term": "Steering Scalar \u03b1 (\u03c3 units)",
+      "short": "Steering Scalar \u03b1",
+      "category": "Steering & Controls",
+      "layman": "How far you turn a neuron's control dial up (+) or down (\u2212), measured in units of that neuron's normal variation (\u03c3). \u03b1 = 0 leaves the AI untouched; \u00b12\u03c3 is a gentle, calibrated nudge used for formal statistical proof; \u00b18\u03c3 is a stronger dial turn that makes fluid changes unmistakable to the naked eye.",
+      "expert": "Additive post-GELU activation intervention a'_{L,n} = a_{L,n} + \u03b1\u00b7\u03c3_{L,n} applied uniformly across spatiotemporal tokens (or inside a spatial patch mask), where \u03c3_{L,n} is neuron n's Discovery standard deviation.",
+      "citation": "Tigges et al. (2026), Goodfire",
+      "url": "https://www.goodfire.com/research/neurons-as-an-interpretable-basis"
+    },
+    {
+      "key": "dose_response",
+      "term": "Dose-Response Curve",
+      "short": "Dose-Response",
+      "category": "Steering & Controls",
+      "layman": "A graph checking whether turning the dial smoothly from negative to positive makes the physical quantity move smoothly and predictably in lockstep\u2014just like checking that turning a volume knob steadily increases loudness.",
+      "expert": "Sweep of mean target observable shift \u0394\u03a6(\u03b1) across \u03b1 \u2208 [-3\u03c3, +3\u03c3] (audited test set) and extended [-12\u03c3, +12\u03c3] sweeps, evaluated for strict monotonicity (|\u03c1| \u2265 0.85, p < 0.01) against M=30\u2013100 control noise bounds.",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "norm_matched_random_control",
+      "term": "Norm-Matched Random Neuron Control",
+      "short": "Norm-Matched Random Ctrl",
+      "category": "Steering & Controls",
+      "layman": "A fair 'placebo' test: we pick M=30 to 100 random neurons in the same layer and push each one with the EXACT same electrical strength into the network. If our candidate neuron truly controls physics, its effect must tower over all 100 random placebos.",
+      "expert": "Null distribution formed by steering M random neurons c \u2260 n in layer L with amplitude \u03b4_c = (|\u03b1|\u03c3_n \u2016W_down[:, n]\u2016_2) / \u2016W_down[:, c]\u2016_2, matching the exact L2 residual-stream perturbation norm.",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "random_direction_control",
+      "term": "Norm-Matched Random Direction Control (z_rd)",
+      "short": "Rand Dirs (z_rd)",
+      "category": "Steering & Controls",
+      "layman": "A second placebo test that pushes along a random blend of ALL 5,120 neurons in the layer at the exact same strength\u2014testing whether a single native neuron is cleaner than an arbitrary random vector.",
+      "expert": "M isotropic random unit vectors r \u2208 S^{d_mlp - 1} scaled so \u2016W_down r\u2016_2 matches the target neuron's residual write norm; tests whether single coordinate axes outperform generic directions in MLP space.",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "specificity_ratio",
+      "term": "Target-to-Collateral Specificity Ratio",
+      "short": "Specificity",
+      "category": "Steering & Controls",
+      "layman": "Measures whether turning a dial moves ONLY the physical quantity we asked for (like speed or clock rate) without scrambling unrelated properties like pressure or shockwaves. Higher means a cleaner, surgical knob.",
+      "expert": "Ratio of pixelwise-RMS-normalized target shift |\u0394\u03a6_target|/RMS_target to the mean RMS-normalized shift across all 10 other steering observables, required to exceed the 95th percentile of norm-matched controls (Criterion C3).",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "patch_locality",
+      "term": "2\u00d72 Patch Locality & 4\u00d74 Halo",
+      "short": "Patch Locality",
+      "category": "Steering & Controls",
+      "layman": "Instead of steering the whole tank, we nudge the neuron ONLY inside a small 2\u00d72 patch right in the center of the tank and measure what percentage of the fluid change stays right inside that local neighborhood (the 4\u00d74 halo) rather than leaking everywhere.",
+      "expert": "Fraction of active-channel squared output difference \u2016y_loc \u2212 y_base\u2016\u00b2 contained within the 4\u00d74 patch halo (12.5% area baseline -> spatial enrichment = locality / 0.125). Note: 100% 1-step locality at L31 is architecturally guaranteed by patchwise detokenization (marked \u2020), whereas L26 (5 blocks deep) and step-3 retention prove non-trivial locality.",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "step3_retention",
+      "term": "Step-3 Autoregressive Retention",
+      "short": "Step-3 Locality",
+      "category": "Steering & Controls",
+      "layman": "After giving the center patch a single one-time nudge on frame 1 and turning steering OFF, we watch how much of the disturbance stays physically localized 2 frames later (frame 3) as the fluid flows naturally.",
+      "expert": "Fraction of squared active-channel difference inside the 4\u00d74 center halo at rollout step t=3 following a step-1-only 2\u00d72 localized intervention; decouples true physical propagation from final-layer patchwise detokenization.",
+      "citation": "steering.py (validate_steered_neuron)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py"
+    },
+    {
+      "key": "direct_field_lens",
+      "term": "Direct Field Lens",
+      "short": "Direct Field Lens",
+      "category": "Steering & Controls",
+      "layman": "A direct 'X-ray' of what a single neuron writes straight onto a 16\u00d716 pixel tile of the fluid output\u2014revealing, for example, that L31 N213 puts 96% of its output stamp directly into vertical velocity.",
+      "expert": "Linear projection of a neuron's down-projection weight column W_down[:, n] \u2208 R^{d_model} through GPhyT's patchwise `LinearDetokenizer` into a (16 \u00d7 16 \u00d7 5) physical field derivative stamp.",
+      "citation": "census.py (compute_direct_field_lens)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/census.py"
+    },
+    {
+      "key": "autoregressive_rollout",
+      "term": "Autoregressive Rollout",
+      "short": "Rollout (t=1..10)",
+      "category": "Steering & Controls",
+      "layman": "Playing the AI simulation forward movie-style: GPhyT predicts frame 1, feeds its own prediction back in to predict frame 2, then frame 3, and so on\u2014testing whether steered physics stays smooth and realistic over time.",
+      "expert": "Closed-loop multi-step prediction x^{(t+1)} = concat(x^{(t)}[1:], f_\u03b8(x^{(t)})) over T = 10\u201315 steps, verified for numerical finiteness and bounded amplitude drift (max_abs_ratio \u2264 10\u00d7 intact baseline).",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "counterfactual_patching",
+      "term": "Counterfactual Activation Patching",
+      "short": "Counterfactual Patching",
+      "category": "Steering & Controls",
+      "layman": "A 'brain transplant' test for a single neuron: we copy a neuron's natural firing pattern from a high-swirl (or fast-flow) snapshot and paste it into a calm snapshot to check whether that single neuron alone pushes the physics upward.",
+      "expert": "Signed C5 causal sufficiency test: swaps neuron (L, n)'s activation from a high-\u03a6 same-dataset donor window into a low-\u03a6 recipient window and requires a significant positive shift toward the donor (z > 2.0, one-sided p_perm < 0.05).",
+      "citation": "Vig et al. (2020) / Zhang & Nanda (2024)",
+      "url": "https://arxiv.org/abs/2309.16042"
+    },
+    {
+      "key": "mean_ablation",
+      "term": "Mean Ablation (Zero vs. Mean)",
+      "short": "Mean Ablation",
+      "category": "Steering & Controls",
+      "layman": "Silencing a neuron by freezing it at its normal average firing level instead of forcing it to zero\u2014like muting a musician to neutral background level rather than pulling the plug, avoiding artificial shock artifacts.",
+      "expert": "Causal necessity intervention clamping a_{L,n} <- \u03bc_{L,n} (Discovery mean) on the top-50% highest-firing test windows and testing whether \u03a6 moves in the predicted direction relative to 25 random neurons clamped to their own Discovery means.",
+      "citation": "Tigges et al. (2026), Goodfire",
+      "url": "https://www.goodfire.com/research/neurons-as-an-interpretable-basis"
+    },
+    {
+      "key": "h6_criteria",
+      "term": "H6 Verdict: Strict Local vs. Deep Broadcast",
+      "short": "H6 Verdict",
+      "category": "Steering & Controls",
+      "layman": "Our strict 5-part checklist to earn 'verified physical control dial' status: (1) smooth monotonic dial, (2) beats random controls, (3) clean specificity & stable movie rollout, (4) stays localized in a 2\u00d72 patch, and (5) passes transplant/silencing necessity. 'Deep Broadcast' passes all behavioral & causal checks deep inside the network while spreading cleanly across a wider neighborhood.",
+      "expert": "Preregistered Hypothesis H6 requires C1 (|\u03c1|\u22650.85, p<0.01), C2 (|z|>1.5, p_perm<0.05, Holm-t<0.001 or >max control), C3 (specificity > ctrl p95, finite/bounded 10-step rollout), C4 (2\u00d72 patch locality \u226560%), and C5 (signed patch or mean-ablation z>2, p<0.05). Post-hoc 'PASS (Deep Broadcast)' denotes C1+C2+C3+C5 with spatial enrichment \u22652.0\u00d7.",
+      "citation": "reports/preregistration.md",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/reports/preregistration.md"
+    },
+    {
+      "key": "gphyt",
+      "term": "GPhyT (General Physics Transformer)",
+      "short": "GPhyT-XL",
+      "category": "Model & Interpretability",
+      "layman": "A 796-million-parameter AI foundation model trained on many kinds of fluid and thermal physics movies. Show it 4 snapshots and it predicts the next frame without ever being explicitly programmed with physics equations.",
+      "expert": "Axial spatiotemporal Vision-Transformer PDE foundation model (`gphyt-S/M/L/XL`; XL = 795.81M params, 32 pre-LN blocks, d_model=1280, d_mlp=5120, 163,840 native GELU neurons, 512 tubelet tokens of size 1\u00d716\u00d716).",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "mlp_neuron",
+      "term": "Native MLP Neuron & GELU Activation",
+      "short": "Native Neuron (GELU)",
+      "category": "Model & Interpretability",
+      "layman": "One built-in individual processing unit inside a layer of GPhyT (there are 5,120 per layer across 32 layers = 163,840 total). GELU is the smooth on/off curve that decides how strongly each neuron fires.",
+      "expert": "Single scalar coordinate n \u2208 {0,\u2026,d_mlp\u22121} of the post-GELU hidden state a = GELU(W_up \u00b7 LN(h_att) + b_up) inside each Transformer FFN block (`Linear -> GELU -> Linear`).",
+      "citation": "Cammarata (2026), Goodfire: Already Clean",
+      "url": "https://already-clean.goodfire.com/"
+    },
+    {
+      "key": "bfloat16",
+      "term": "bfloat16 Precision",
+      "short": "bfloat16",
+      "category": "Model & Interpretability",
+      "layman": "A compact 16-bit number format for AI chips that cuts GPU memory in half\u2014letting the huge 796M-parameter GPhyT-XL model fit easily in just 2.33 GB on a laptop RTX 5070 without losing numeric range.",
+      "expert": "Brain Floating Point (1 sign, 8 exponent, 7 mantissa bits) preserving float32 dynamic range while halving activation/weight VRAM footprint (2.334 GB peak VRAM for GPhyT-XL).",
+      "citation": "run0_vram_probe.json",
+      "url": "https://en.wikipedia.org/wiki/Bfloat16_floating-point_format"
+    },
+    {
+      "key": "residual_stream",
+      "term": "Residual Stream & LayerNorm",
+      "short": "Residual Stream",
+      "category": "Model & Interpretability",
+      "layman": "The main 'conveyor belt' of information running from layer 0 to layer 31 inside a Transformer; each attention and neuron layer reads from it, computes an update, and adds its result back onto the belt.",
+      "expert": "Additive skip-connection pathway h^{(L)} = d_tok + \u03a3_{l\u2264L} d_att^{(l)} + \u03a3_{l<L} d_mlp^{(l)} normalized by pre-MLP LayerNorm (LN(x) = \u03b3 \u2299 P x / \u03c3 + \u03b2 with centering projector P = I \u2212 (1/d)11^T).",
+      "citation": "Elhage et al. (2021), Mathematical Framework for Transformer Circuits",
+      "url": "https://transformer-circuits.pub/2021/framework/index.html"
+    },
+    {
+      "key": "topk_sparsity",
+      "term": "Top-K Sparsity & Weak-Band Ablation",
+      "short": "Top-K Sparsity",
+      "category": "Model & Interpretability",
+      "layman": "Testing whether GPhyT really needs all 5,120 neurons firing at once: we keep ONLY the strongest K% (e.g., top 10% or 20%) of neurons per patch and silence the quiet 80\u201390% to see if the physics prediction still works.",
+      "expert": "Per-token hard top-K retention on centered magnitude |a \u2212 \u03bc_disc| (or central weak-percentile band silencing p25\u2013p75\u2026p1\u2013p99), replacing ablated coordinates with Discovery means per Goodfire \u00a72.",
+      "citation": "Tigges et al. (2026), Goodfire",
+      "url": "https://www.goodfire.com/research/neurons-as-an-interpretable-basis"
+    },
+    {
+      "key": "privileged_basis",
+      "term": "Privileged Basis",
+      "short": "Privileged Basis",
+      "category": "Model & Interpretability",
+      "layman": "The question of whether the AI's own built-in neuron directions are special and physically meaningful\u2014or whether rotating its hidden space to random tilted axes works just as well.",
+      "expert": "Property where coordinate axes aligned with native MLP neurons exhibit lower sparsification error, higher kurtosis, or cleaner causal actuation than arbitrary Haar-random orthogonal rotations Q \u2208 O(d_mlp).",
+      "citation": "Elhage et al. (2022), Toy Models of Superposition",
+      "url": "https://transformer-circuits.pub/2022/toy_model/index.html"
+    },
+    {
+      "key": "orth_q",
+      "term": "Random Orthogonal Basis Q (Haar O(d))",
+      "short": "Random Orth Q",
+      "category": "Model & Interpretability",
+      "layman": "A geometry-preserving random rotation of the AI's hidden neuron space. Keeping the top 10% of coordinates AFTER a random rotation tests whether native neurons truly beat scrambled directions of equal size.",
+      "expert": "Exact Haar-distributed orthogonal matrix Q \u2208 O(d_mlp) sampled via sign-corrected QR decomposition (Mezzadri, 2007); top-K sparsification is applied in rotated space u = (a \u2212 \u03bc)Q and mapped back via \u03bc + u_topk Q^T (averaged over 3 seeds).",
+      "citation": "Mezzadri (2007), arXiv:math-ph/0609050",
+      "url": "https://arxiv.org/abs/math-ph/0609050"
+    },
+    {
+      "key": "pca_basis",
+      "term": "PCA Basis (Principal Component Analysis)",
+      "short": "PCA Basis",
+      "category": "Model & Interpretability",
+      "layman": "A classic data-compression rotation that aligns axes with the biggest natural patterns of variation in the fluid data. Because PCA beats native neurons on passive compression here, smooth fluid fields live on shared multi-neuron directions.",
+      "expert": "Orthonormal eigenbasis of the Discovery activation covariance matrix fit strictly on non-OOD Discovery tokens; outperforms native Top-K on both 1-step (0.995\u00d7 vs 1.348\u00d7) and 10-step (1.225\u00d7 vs 1.606\u00d7) rollouts.",
+      "citation": "sparsity.py (fit_discovery_pca_basis)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/sparsity.py"
+    },
+    {
+      "key": "complement_ablation",
+      "term": "Complement & Random-K Controls",
+      "short": "Complement / Random-K",
+      "category": "Model & Interpretability",
+      "layman": "Two sanity-check baselines for sparsity: 'Random-K' keeps a random 10% of neurons instead of the strongest 10%, while 'Complement' deletes the top 10% and keeps the weak 90%\u2014proving the strongest neurons carry the real compute.",
+      "expert": "Sparsity baselines verifying magnitude ranking: Random-K retains a uniformly random K-subset per token (31.97\u00d7 NMSE at K=10%), while Complement mean-ablates the top-K coordinates and retains the remaining 1\u2212K fraction (4.70\u00d7 at K=10%, 23.03\u00d7 at K=20%).",
+      "citation": "Tigges et al. (2026), Goodfire",
+      "url": "https://www.goodfire.com/research/neurons-as-an-interpretable-basis"
+    },
+    {
+      "key": "batchtopk_sae",
+      "term": "JumpReLU BatchTopK Sparse Autoencoder (SAE)",
+      "short": "BatchTopK SAE (JumpReLU)",
+      "category": "Model & Interpretability",
+      "layman": "A separate 'translator' neural network trained to unpack GPhyT's 5,120 neurons into 20,480 sparser dictionary concepts (4\u00d7 wider), with only ~32 concepts active at a time. We benchmark it head-to-head against GPhyT's own raw neurons.",
+      "expert": "4\u00d7-overcomplete dictionary model (20,480 latents) trained with BatchTopK (k=32/token) over 32,768 Discovery tokens (1,200 steps, 3 seeds \u00d7 3 depths = 12 SAEs) and calibrated at inference with a fixed JumpReLU threshold \u03b8.",
+      "citation": "Bussmann et al. (2024), arXiv:2412.06410",
+      "url": "https://arxiv.org/abs/2412.06410"
+    },
+    {
+      "key": "fvu_l0_dead",
+      "term": "FVU, L0, Dead Latents, & Near-Copy Atoms",
+      "short": "FVU / L0 / Near-Copies",
+      "category": "Model & Interpretability",
+      "layman": "Four health scores for an SAE translator: 'FVU' is how much information was lost (lower = better), 'L0' is how many features fire per patch (~38), 'Dead Latents' are unused dictionary slots (93\u201396% here), and 'Near-Copy Atoms' measures how many SAE features just copy a single native neuron (0.0% here!).",
+      "expert": "FVU = MSE / Var(x) (Fraction of Variance Unexplained; 0.077\u20130.114 here); L0 = mean active latents per token; dead latents = atoms firing on 0 validation tokens; near-copy fraction = share of active atoms with max_n |cos(d_i, e_n)| > 0.80.",
+      "citation": "Gao et al. (2024), arXiv:2406.04093",
+      "url": "https://arxiv.org/abs/2406.04093"
+    },
+    {
+      "key": "lasso_probe",
+      "term": "L1 Lasso Sparse Linear Probe & R\u00b2",
+      "short": "Lasso Probe (R\u00b2)",
+      "category": "Model & Interpretability",
+      "layman": "A simple linear decoder allowed to read a small team of ~44\u201376 neurons together instead of just 1 neuron. R\u00b2 measures how much of the true physics it predicts (1.0 = perfect, 0.0 = no better than guessing the average).",
+      "expert": "L1-regularized linear regression predicting each of 12 physical observables from layer post-GELU activations on Held-Out Test (unclipped R\u00b2 = 1 \u2212 SS_res / SS_tot; reaches R\u00b2 = 0.79\u20130.83 using 44\u201364 neurons where single neurons reach 0.15).",
+      "citation": "Rosenfeld & Sonnewald (2026), arXiv:2606.11657",
+      "url": "https://arxiv.org/abs/2606.11657"
+    },
+    {
+      "key": "leiden_subcircuits",
+      "term": "Leiden Subcircuits & Linearized-LN Attribution",
+      "short": "Subcircuits / Modes",
+      "category": "Model & Interpretability",
+      "layman": "A map of which earlier layers feed into a given neuron, grouped into distinct operating 'modes' (clusters) using a graph-clustering algorithm called Leiden\u2014checking if a neuron wears multiple hats or has clean dedicated readers.",
+      "expert": "Exact direct residual-stream Taylor attribution through linearized pre-MLP LayerNorm (P = I \u2212 (1/d)11^T, verified <1e-5 in float32), followed by cosine k-NN Leiden community detection and unbiased `rand20` reader-Gini / tail-narrowing tests.",
+      "citation": "Traag et al. (2019), arXiv:1810.08473",
+      "url": "https://arxiv.org/abs/1810.08473"
+    },
+    {
+      "key": "recovery_finetune",
+      "term": "Recovery Fine-Tuning (R4.2) & Impulse vs. Sustained",
+      "short": "Recovery FT / Impulse",
+      "category": "Model & Interpretability",
+      "layman": "Two follow-up physics tests: 'Recovery FT' briefly retrains a small GPhyT-S model with 90% of neurons switched off to see if it adapts (cutting 10-step rollout error 15.5\u00d7!). 'Impulse vs. Sustained' checks whether a single 1-frame kick persists naturally like real momentum vs. pushing continuously like a constant force.",
+      "expert": "R4.2 executes 120 AdamW fine-tuning steps on GPhyT-S under live Top-10% per-token masking (`102.14\u00d7 -> 6.57\u00d7` 10-step NMSE); impulse tests apply steering strictly at t=1 and compare step-10 retention across wall-BC RB vs. periodic-BC SF.",
+      "citation": "experiments.py (run4_recovery_finetune)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/experiments.py"
+    },
+    {
+      "key": "nmse_vrmse",
+      "term": "NMSE & VRMSE (Normalized Physics Error)",
+      "short": "NMSE / VRMSE",
+      "category": "Statistics & Rigor",
+      "layman": "Error scores comparing the AI's predicted fluid field to the true simulation, divided by the natural signal strength so different physics domains can be compared fairly. '1.35\u00d7 NMSE' means 35% more error than the untouched model.",
+      "expert": "Official GPhyT active-channel Normalized Mean Squared Error (MSE / (E[y\u00b2] + 1e-6)) and Variance-Normalized RMSE (sqrt(MSE / (Var(y) + 1e-6))); reported as ratios relative to intact unablated model error.",
+      "citation": "Wiesner et al. (2025), arXiv:2509.13805",
+      "url": "https://arxiv.org/abs/2509.13805"
+    },
+    {
+      "key": "spearman_rho",
+      "term": "Spearman Rank Correlation (\u03c1)",
+      "short": "Dose \u03c1",
+      "category": "Statistics & Rigor",
+      "layman": "Measures whether two things always move in the same order from smallest to largest. \u03c1 = +1.00 means every upward click of the steering dial strictly increases the quantity; \u03c1 = \u22121.00 means every upward click strictly decreases it (an inverted dial).",
+      "expert": "Non-parametric rank-order correlation coefficient \u03c1 \u2208 [-1, +1] invariant to monotonic nonlinear rescaling; used for both dose-response monotonicity (H6 C1) and cross-scale trend testing (H3c).",
+      "citation": "Spearman's Rank Correlation",
+      "url": "https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient"
+    },
+    {
+      "key": "z_score",
+      "term": "Effect Size z-score (z_rn, z_rd)",
+      "short": "z-score",
+      "category": "Statistics & Rigor",
+      "layman": "How many standard deviations our steered neuron stands out from the crowd of random placebo neurons (`z_rn`) or random directions (`z_rd`). For example, z = +21.8 means the effect is nearly 22\u00d7 bigger than the typical spread of random neurons!",
+      "expert": "Standardized effect size (\u0394_target \u2212 mean(\u0394_ctrl)) / std(\u0394_ctrl) computed at \u03b1 = +2\u03c3 against M = 30\u2013100 norm-matched controls; interpreted alongside exact non-parametric permutation p_perm whenever controls are non-Gaussian.",
+      "citation": "stats.py (permutation_test_against_controls)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/stats.py"
+    },
+    {
+      "key": "p_perm",
+      "term": "Exact Permutation p-value (p_perm)",
+      "short": "p_perm",
+      "category": "Statistics & Rigor",
+      "layman": "A distribution-free chance test: if our neuron beats 100 out of 100 equally strong random neurons, p_perm = (0 + 1) / (100 + 1) = 0.0099\u2014meaning less than a 1% chance of seeing this by luck, without assuming a bell curve!",
+      "expert": "Phipson & Smyth (2010) exact Monte Carlo permutation p-value p = (1 + #{|c_i| \u2265 |t|}) / (M + 1), which is strictly positive and valid even under severely heavy-tailed or skewed control distributions.",
+      "citation": "Phipson & Smyth (2010), DOI:10.2202/1544-6115.1585",
+      "url": "https://doi.org/10.2202/1544-6115.1585"
+    },
+    {
+      "key": "shapiro_wilk",
+      "term": "Shapiro\u2013Wilk Normality Test (SW p)",
+      "short": "Shapiro p",
+      "category": "Statistics & Rigor",
+      "layman": "Checks whether the random placebo controls actually follow a classic bell curve. When SW p is tiny (like 5.8e-14 on velocity layers), the controls are NOT bell-shaped\u2014so we refuse to trust shortcut bell-curve math and rely strictly on beating all 100 controls.",
+      "expert": "Shapiro\u2013Wilk goodness-of-fit test for Gaussianity on the M control shifts; whenever p_SW < 0.05, criterion C2 disables parametric Student-t p-values and enforces strict non-parametric exceedance (`ratio_to_max_control > 1.0`).",
+      "citation": "Shapiro & Wilk (1965), Biometrika",
+      "url": "https://en.wikipedia.org/wiki/Shapiro%E2%80%93Wilk_test"
+    },
+    {
+      "key": "holm_bonferroni",
+      "term": "Holm\u2013Bonferroni Correction (p_adj)",
+      "short": "p_adj (Holm)",
+      "category": "Statistics & Rigor",
+      "layman": "A strict anti-fluke penalty when running many statistical tests at once\u2014preventing us from getting fooled by lucky false positives just because we tested multiple thresholds or neurons.",
+      "expert": "Sequentially rejective step-down multiple-testing correction controlling the Family-Wise Error Rate (FWER) strictly across families of hypothesis tests without assuming test independence.",
+      "citation": "Holm (1979), Scandinavian Journal of Statistics",
+      "url": "https://www.jstor.org/stable/4615733"
+    },
+    {
+      "key": "bootstrap_ci",
+      "term": "Trajectory-Clustered Bootstrap 95% CI",
+      "short": "95% Traj CI",
+      "category": "Statistics & Rigor",
+      "layman": "The shaded uncertainty ribbon around our curves, computed by resampling whole separate simulation movies 10,000 times\u2014so error bars stay honest instead of pretending adjacent movie frames are independent.",
+      "expert": "Non-parametric cluster bootstrap (B = 10,000 resamples over unique trajectory keys `dataset:traj_id`) reporting empirical 2.5th\u201397.5th percentile confidence intervals.",
+      "citation": "stats.py (paired_bootstrap_ci)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/stats.py"
+    },
+    {
+      "key": "mann_whitney_auroc",
+      "term": "Mann\u2013Whitney U, AUROC, & Reader Gini",
+      "short": "MWU / AUROC / Gini",
+      "category": "Statistics & Rigor",
+      "layman": "Three fairness tests used to check if single neurons are readable: AUROC asks how well a simple threshold rule predicts when a neuron fires (0.5 = coin flip, 1.0 = perfect); Reader Gini checks if only a few upstream parts drive it; Mann\u2013Whitney U compares independent native vs. random groups without bias.",
+      "expert": "Unpaired rank-sum Mann\u2013Whitney U test comparing independent `rand20` native vs. random-direction populations on held-out 2-observable detection rule AUROC and attribution-share Gini inequality; eliminating selection bias showed both are statistically null.",
+      "citation": "subcircuits.py & eval_descriptions.py",
+      "url": "https://en.wikipedia.org/wiki/Mann%E2%80%93Whitney_U_test"
+    },
+    {
+      "key": "kurtosis",
+      "term": "Excess Kurtosis & Lie-Exp SO(d) Rotation",
+      "short": "Kurtosis / Lie Rotation",
+      "category": "Statistics & Rigor",
+      "layman": "Kurtosis measures 'spikiness'\u2014how often a neuron stays quiet near zero and suddenly fires sharply for rare events (a normal bell curve has excess kurtosis 0; Layer-0 GPhyT neurons average 63!). Lie-Exp rotation tests if maximizing spikiness recovers native neurons (it didn't: 0% aligned).",
+      "expert": "Fourth standardized cumulant E[(x\u2212\u03bc)^4]/\u03c3^4 \u2212 3; H2b optimizes an orthogonal rotation R = exp(A \u2212 A^T) \u2208 SO(128) to maximize kurtosis and measures Hungarian cosine alignment against 1,000 null random orthogonal matrices.",
+      "citation": "sparsity.py (run_cayley_rotational_recovery)",
+      "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/sparsity.py"
+    },
+    {
+      "key": "preregistration",
+      "term": "Preregistration & Zero Data Leakage",
+      "short": "Preregistered",
+      "category": "Statistics & Rigor",
+      "layman": "Writing down all hypotheses, scoring metrics, and pass/fail rules publicly BEFORE running any experiments\u2014like calling your shot in pool before taking it so you cannot move the goalposts afterward.",
+      "expert": "Six hypotheses (H1\u2013H6), falsification thresholds, and split protocols locked in `reports/preregistration.md` prior to Run 0; all post-hoc explorations and audit fixes are logged transparently in Appendix C.",
+      "citation": "Lipton & Steinhardt (2018), arXiv:1807.03341",
+      "url": "https://arxiv.org/abs/1807.03341"
+    }
+  ]
+}

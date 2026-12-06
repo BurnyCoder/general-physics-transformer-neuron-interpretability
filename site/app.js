@@ -1,13 +1,14 @@
+import { initGlossary, jt, refreshOpenPopover } from "./glossary.js";
 import { InteractiveSteeringLab } from "./steering_lab.js";
 
 const EXPLAINERS = {
   layman: {
     title: "Plain-English Guide: How to Read Steered Physics Neurons",
-    body: "Think of GPhyT as a giant digital wind tunnel made of 32 stacked layers of neurons. Earlier AI research argued you had to build an extra decoder (a Sparse Autoencoder) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics: we found a crisp split—passively reading smooth fields is distributed across teams of neurons, yet actively STEERING the simulation works through individual built-in neurons acting like physical control dials for up/down flow, sideways wind, swirl, and simulation clock speed."
+    html: `Think of ${jt("gphyt", "GPhyT")} as a giant digital wind tunnel made of 32 stacked layers of ${jt("mlp_neuron", "neurons")}. Earlier AI research argued you had to build an extra translator (${jt("batchtopk_sae", "a Sparse Autoencoder")}) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics: we found a crisp split—passively reading smooth fields is distributed across teams of neurons (${jt("pca_basis", "PCA")} and ${jt("lasso_probe", "Lasso probes")} beat single units), yet actively <b>steering</b> the simulation works through individual built-in neurons acting like physical control dials for ${jt("vel_y", "up/down flow")}, ${jt("vel_x", "sideways wind")}, ${jt("vorticity", "swirl")}, and ${jt("temporal_rate", "simulation clock speed")}—even on ${jt("trl_ood", "unseen astrophysics")}.`
   },
   expert: {
     title: "Technical Methodology Summary",
-    body: "We instrument GPhyT's dense pre-LN GELU MLPs (Linear(d,4d) -> GELU -> Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4x16x8 patches) over 4 Well PDE datasets (rayleigh_benard, shear_flow, euler_multi_quadrants_openBC, plus 100% isolated zero-shot OOD turbulent_radiative_layer_2D). All discovery statistics, candidate rankings, Leiden subcircuits, and JumpReLU-calibrated BatchTopK SAEs are fit strictly on trajectory-disjoint Discovery/Validation splits and evaluated on Held-Out Test & zero-shot OOD trajectories using official per-channel GPhyT NMSE/VRMSE, trajectory-clustered paired bootstrap 95% CIs, unpaired Mann-Whitney U tests, Holm-Bonferroni correction, M=30-100 residual-norm-matched random controls with Shapiro-Wilk normality checks, and linearized-LayerNorm Taylor attribution."
+    html: `We instrument ${jt("gphyt", "GPhyT")}'s dense pre-LN ${jt("mlp_neuron", "GELU MLPs")} (Linear(d,4d) → GELU → Linear(4d,d)) across 512 spatiotemporal tubelet tokens (4×16×8 patches) over 4 ${jt("the_well", "Well")} ${jt("pde", "PDE")} datasets (${jt("rayleigh_benard", "rayleigh_benard")}, ${jt("shear_flow", "shear_flow")}, ${jt("euler_multi_quadrants", "euler_multi_quadrants_openBC")}, plus 100% isolated ${jt("trl_ood", "zero-shot OOD turbulent_radiative_layer_2D")}). All discovery statistics, candidate rankings, ${jt("leiden_subcircuits", "Leiden subcircuits")}, and ${jt("batchtopk_sae", "JumpReLU BatchTopK SAEs")} are fit strictly on ${jt("in_distribution", "trajectory-disjoint splits")} and evaluated on Held-Out Test &amp; OOD trajectories using official ${jt("nmse_vrmse", "NMSE/VRMSE")}, ${jt("bootstrap_ci", "trajectory-clustered bootstrap 95% CIs")}, ${jt("mann_whitney_auroc", "unpaired Mann-Whitney U tests")}, ${jt("holm_bonferroni", "Holm-Bonferroni correction")}, M=30–100 ${jt("norm_matched_random_control", "norm-matched random controls")} with ${jt("shapiro_wilk", "Shapiro-Wilk normality checks")}, and ${jt("leiden_subcircuits", "linearized-LayerNorm Taylor attribution")}.`
   }
 };
 
@@ -24,21 +25,28 @@ function setupToggle() {
     bLay.classList.add("active");
     bExp.classList.remove("active");
     title.textContent = EXPLAINERS.layman.title;
-    body.textContent = EXPLAINERS.layman.body;
+    body.innerHTML = EXPLAINERS.layman.html;
     if (labInstance) labInstance.renderAll();
+    refreshOpenPopover();
   };
   bExp.onclick = () => {
     expertMode = true;
     bExp.classList.add("active");
     bLay.classList.remove("active");
     title.textContent = EXPLAINERS.expert.title;
-    body.textContent = EXPLAINERS.expert.body;
+    body.innerHTML = EXPLAINERS.expert.html;
     if (labInstance) labInstance.renderAll();
+    refreshOpenPopover();
   };
+  // Initialize explainer body with interactive jargon tooltips immediately.
+  title.textContent = EXPLAINERS.layman.title;
+  body.innerHTML = EXPLAINERS.layman.html;
 }
 
 async function init() {
   setupToggle();
+  await initGlossary(() => expertMode, document.getElementById("glossary-root"));
+
   let data = null;
   try {
     const resp = await fetch("data/atlas_summary.json");
@@ -61,10 +69,10 @@ async function init() {
   const top10 = data.sparsity ? data.sparsity.step1.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6) : null;
 
   const kpis = [
-    ["Locked Main Model", `GPhyT-${v} (${data.probe.locked_main_dtype})`],
-    ["Parameters / Peak VRAM", `${((p.num_params || 0) / 1e6).toFixed(1)}M · ${p.peak_overall_gb || p.grad_gb || "—"} GB`],
-    ["Verified H6 Dials (Local + Deep)", `${nPass} + ${nBcast} / ${nShort}`],
-    ["Top-10% Native vs Orth-Q NMSE", top10 ? `${top10.native_ratio.toFixed(2)}x vs ${top10.orth_q_ratio.toFixed(2)}x` : "Pending Exp 1B"]
+    [`Locked Main Model`, `${jt("gphyt", `GPhyT-${v}`)} (${jt("bfloat16", data.probe.locked_main_dtype)})`],
+    [`Parameters / Peak VRAM`, `${((p.num_params || 0) / 1e6).toFixed(1)}M · ${p.peak_overall_gb || p.grad_gb || "—"} GB`],
+    [`Verified ${jt("h6_criteria", "H6 Dials")} (Local + Deep)`, `${nPass} + ${nBcast} / ${nShort}`],
+    [`${jt("topk_sparsity", "Top-10%")} Native vs ${jt("orth_q", "Orth-Q")} ${jt("nmse_vrmse", "NMSE")}`, top10 ? `${top10.native_ratio.toFixed(2)}x vs ${top10.orth_q_ratio.toFixed(2)}x` : "Pending Exp 1B"]
   ];
   kpiGrid.innerHTML = kpis.map(([l, val]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${val}</div></div>`).join("");
 
@@ -109,7 +117,7 @@ async function init() {
         const verdict = r.criteria.passes_all_h6 ? "PASS (Strict Local)" : (r.criteria.passes_h6_broadcast ? "PASS (Deep Broadcast)" : "Partial");
         return `<tr>
           <td><b>L${r.layer} N${r.neuron}</b></td>
-          <td><code>${r.target_observable}</code></td>
+          <td>${jt(r.target_observable, `<code>${r.target_observable}</code>`)}</td>
           <td>${r.monotonicity_spearman_rho.toFixed(2)}</td>
           <td>${r.operating_target_shift.toExponential(2)}</td>
           <td>${r.vs_random_neurons.z_score.toFixed(2)} (M=${mCtrl})</td>
@@ -117,14 +125,14 @@ async function init() {
           <td>${r.vs_random_directions.z_score.toFixed(2)}</td>
           <td>${(100 * r.localized_patch_energy_frac).toFixed(1)}%${trivMark}</td>
           <td><b>${oodZ}</b></td>
-          <td class="${(r.criteria.passes_all_h6 || r.criteria.passes_h6_broadcast) ? "pass" : "partial"}">${verdict}</td>
+          <td class="${(r.criteria.passes_all_h6 || r.criteria.passes_h6_broadcast) ? "pass" : "partial"}">${jt("h6_criteria", verdict)}</td>
         </tr>`;
       }).join("");
 
       const media = (data.steering_media || []).filter(m => fObs === "ALL" || m.observable === fObs);
       const cards = document.getElementById("steering-cards");
       cards.innerHTML = media.slice(0, 10).map(m => `<div class="steer-card">
-        <h3>${m.nickname ? `${m.nickname} · ` : ""}Layer ${m.layer}, Neuron ${m.neuron} → <code>${m.observable}</code> (${m.dataset})</h3>
+        <h3>${m.nickname ? `${m.nickname} · ` : ""}Layer ${m.layer}, Neuron ${m.neuron} → ${jt(m.observable, `<code>${m.observable}</code>`)} (${jt(m.dataset, m.dataset)})</h3>
         <img src="media/${m.png}" alt="Steering card L${m.layer} N${m.neuron}" loading="lazy" />
         <img src="media/${m.gif}" alt="Dial sweep animation L${m.layer} N${m.neuron}" loading="lazy" />
       </div>`).join("");
@@ -157,7 +165,7 @@ async function init() {
   if (data.scale_runs && data.scale_runs.S && data.scale_runs.XL) {
     const s10 = data.scale_runs.S.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
     const xl10 = data.scale_runs.XL.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
-    p2Cards.push(["Scale Law S→XL (Top-10%)", `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x`]);
+    p2Cards.push([`Scale Law S→XL (${jt("topk_sparsity", "Top-10%")})`, `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x`]);
   }
   if (data.sae_probes && data.sae_probes.sae && data.sae_probes.sae.L27) {
     const sr = data.sae_probes.sae.L27.seed_runs[0];
@@ -166,12 +174,12 @@ async function init() {
     const h2h = sr.head_to_head || {};
     const natM = h2h.native_sparsity_matched_selectivity_mean ?? h2h.native_selectivity_mean ?? 0;
     const saeS = h2h.sae_selectivity_mean ?? 0;
-    p2Cards.push(["BatchTopK SAEs (L27, JumpReLU)", `${ncPct}% near-copies · FVU=${sr.train.val_fvu.toFixed(3)} · ${deadPct}% dead`]);
-    p2Cards.push(["Held-Out Matched-L0 Selectivity", `Nat(match) ${natM.toFixed(3)} vs SAE ${saeS.toFixed(3)}`]);
+    p2Cards.push([`${jt("batchtopk_sae", "BatchTopK SAEs")} (L27)`, `${ncPct}% ${jt("fvu_l0_dead", "near-copies")} · ${jt("fvu_l0_dead", "FVU")}=${sr.train.val_fvu.toFixed(3)} · ${deadPct}% ${jt("fvu_l0_dead", "dead")}`]);
+    p2Cards.push([`Held-Out Matched-${jt("fvu_l0_dead", "L0")} Selectivity`, `Nat(match) ${natM.toFixed(3)} vs SAE ${saeS.toFixed(3)}`]);
   }
   if (data.recovery_ft) {
     const ftGain = data.recovery_ft.pre_ft_top10_rollout10_ratio / Math.max(data.recovery_ft.post_ft_top10_rollout10_ratio, 1e-6);
-    p2Cards.push(["R4.2 Top-10% Rollout FT (S)", `${data.recovery_ft.pre_ft_top10_rollout10_ratio.toFixed(1)}x → ${data.recovery_ft.post_ft_top10_rollout10_ratio.toFixed(2)}x (${ftGain.toFixed(1)}× gain)`]);
+    p2Cards.push([`${jt("recovery_finetune", "R4.2 Top-10% Rollout FT")} (S)`, `${data.recovery_ft.pre_ft_top10_rollout10_ratio.toFixed(1)}x → ${data.recovery_ft.post_ft_top10_rollout10_ratio.toFixed(2)}x (${ftGain.toFixed(1)}× gain)`]);
   }
   if (p2Grid && p2Cards.length) {
     p2Grid.innerHTML = p2Cards.map(([l, val]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${val}</div></div>`).join("");
