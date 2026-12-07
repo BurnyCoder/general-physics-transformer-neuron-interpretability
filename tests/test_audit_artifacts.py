@@ -5,7 +5,7 @@ Global context:
     or prints wrong numbers (for example a bare '2.67e-05' inside $...$ renders as '2.67e - 05').
 """
 
-from gphyt_interp.audit_artifacts import _p, _pt, _sci_tex, inject_generated_blocks
+from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, inject_generated_blocks, sae_health_lines
 from gphyt_interp.glossary import _tex_safe, get_glossary_entries
 
 
@@ -37,3 +37,13 @@ def test_glossary_latex_has_no_unsupported_characters():
             text = _tex_safe(str(entry.get(key, "")))
             assert not {c for c in text if ord(c) > 127} - allowed_non_ascii, (entry["term"], key)
             assert "\\|" not in text.replace("$\\|$", ""), (entry["term"], key)
+
+
+def test_sae_health_lines_reuse_macro_values_and_degrade_gracefully() -> None:
+    names = ("AuditSAETokens", "AuditSAEDeadMin", "AuditSAEDeadMax", "AuditSAEAliveMin", "AuditSAEAliveMax", "AuditSAEReplRecMin",
+             "AuditSAEReplRecMax", "AuditSAEDensityRatioMin", "AuditSAEDensityRatioMax", "AuditSAEGradWins", "AuditSAEPairs",
+             "AuditSAEGradSignP", "AuditSAECorrWins", "AuditSAECorrNatSpec", "AuditSAECorrSAESpec")
+    macros = [_m(n, f"v{i}") for i, n in enumerate(names)]
+    text = "\n".join(sae_health_lines(macros))
+    assert "v1–v2%" in text and "v9/v10" in text and "inconclusive" in text  # dead-latent range, gradient wins
+    assert sae_health_lines(macros[:3])[0].startswith("*SAE audit numbers unavailable")

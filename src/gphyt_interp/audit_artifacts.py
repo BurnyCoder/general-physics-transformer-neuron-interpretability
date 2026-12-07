@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -188,6 +188,28 @@ def sae_bias_macros(sae_probes: Dict[str, Any]) -> List[str]:
     if rec:
         out += [_m("AuditSAEReplRecMin", f"{100 * min(rec):.0f}"), _m("AuditSAEReplRecMax", f"{100 * max(rec):.0f}")]
     return out
+
+
+def sae_health_lines(macros: Sequence[str]) -> List[str]:
+    """Markdown bullets for the Hugging Face SAE card, reusing the exact values of the paper's H4 macros."""
+    v = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", "\n".join(macros)))  # macro name -> value
+    need = ("AuditSAETokens", "AuditSAEDeadMin", "AuditSAEDeadMax", "AuditSAEAliveMin", "AuditSAEAliveMax", "AuditSAEReplRecMin",
+            "AuditSAEReplRecMax", "AuditSAEDensityRatioMin", "AuditSAEDensityRatioMax", "AuditSAEGradWins", "AuditSAEPairs",
+            "AuditSAEGradSignP", "AuditSAECorrWins", "AuditSAECorrNatSpec", "AuditSAECorrSAESpec")
+    if not all(k in v for k in need):
+        return ["*SAE audit numbers unavailable (missing `results/run3_sae_probes_XL.json` or `results/audit_reanalysis_XL.json`).*"]
+    return [
+        f"- **Training budget:** {v['AuditSAETokens']} tokens per SAE, far below standard SAE budgets, so these SAEs are badly undertrained.",
+        f"- **Dead latents:** {v['AuditSAEDeadMin']}–{v['AuditSAEDeadMax']}%; **live latents:** {v['AuditSAEAliveMin']}–{v['AuditSAEAliveMax']} per SAE, "
+        "fewer than the layer's 5,120 native neurons.",
+        f"- **Replacement fidelity:** swapping the layer for the full SAE recovers {v['AuditSAEReplRecMin']}–{v['AuditSAEReplRecMax']}% of the damage "
+        "of whole-layer mean ablation (not \"near-lossless\").",
+        f"- **Biased selectivity baseline:** the \"sparsity-matched\" natives were matched to the all-latent density, so they were "
+        f"{v['AuditSAEDensityRatioMin']}–{v['AuditSAEDensityRatioMax']}× sparser than the live SAE latents.",
+        f"- **Steering vs. native neurons:** gradient-selected natives win {v['AuditSAEGradWins']}/{v['AuditSAEPairs']} pairs "
+        f"(one-sided sign test p = {v['AuditSAEGradSignP']}); correlation-selected natives win {v['AuditSAECorrWins']}/{v['AuditSAEPairs']} "
+        f"(mean specificity {v['AuditSAECorrNatSpec']} native vs. {v['AuditSAECorrSAESpec']} SAE). **H4 is inconclusive.**",
+    ]
 
 
 def replication_macros(rep: Dict[str, Any]) -> List[str]:

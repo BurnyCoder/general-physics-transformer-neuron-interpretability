@@ -730,10 +730,13 @@ def _generate_latex_macros_and_tables(
     else:
         readme_blocks["replication"] = ["*Confirmatory replication still running; this table is filled in by `scripts/generate_artifacts.py` "
                                         "once `results/run5_h6_replication_XL.json` exists.*"]
-    # README result tables come from the same rows as the paper, between <!-- BEGIN GENERATED:name --> markers.
-    readme_p = tables_dir.parent.parent / "README.md"
-    if audit_art.inject_generated_blocks(readme_p, readme_blocks):
-        written_paths.append(str(readme_p))
+    readme_blocks["sae_health"] = audit_art.sae_health_lines(macros)  # Hugging Face SAE card block, same values as the paper
+    # README and Hugging Face card result blocks come from the same rows/macros as the paper,
+    # between <!-- BEGIN GENERATED:name --> markers (a file only receives the blocks it has markers for).
+    root = tables_dir.parent.parent
+    for card_p in (root / "README.md", root / "docs" / "hf" / "dataset_card.md", root / "docs" / "hf" / "sae_card.md"):
+        if audit_art.inject_generated_blocks(card_p, readme_blocks):
+            written_paths.append(str(card_p))
 
     macro_p = tables_dir / "generated_macros.tex"
     md_p = tables_dir / "generated_tables.md"
