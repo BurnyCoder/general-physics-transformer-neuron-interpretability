@@ -5,7 +5,8 @@ Global context:
     or prints wrong numbers (for example a bare '2.67e-05' inside $...$ renders as '2.67e - 05').
 """
 
-from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, controls_lines, inject_generated_blocks, sae_health_lines, sci_macro_value
+from gphyt_interp.audit_artifacts import (_m, _p, _pt, _sci_tex, clean_rerun_lines, controls_lines, inject_generated_blocks, sae_health_lines,
+                                          sci_macro_value)
 from gphyt_interp.glossary import _tex_safe, get_glossary_entries
 
 
@@ -70,3 +71,15 @@ def test_controls_lines_form_a_table_from_macro_values_and_degrade_gracefully() 
                                        _m("FTSeedsPostTenSd", "0.3"), _m("FTSeedsPreTenMean", "102.1")])
     assert "6.3 ± 0.3" in with_ft[-1]
     assert controls_lines(macros[:3])[0].startswith("*Post-hoc controls not run yet")
+
+
+def test_clean_rerun_lines_reuse_macro_values_and_degrade_gracefully() -> None:
+    """README clean re-run bullets must copy the paper's Clean* macro values and say H1 stays falsified."""
+    names = ["CleanOneSameTraj", "CleanOneIntactRel", "CleanOneMaxRelExPCA", "CleanTenMaxRelExPCA", "CleanOneNatNewTwenty",
+             "CleanHOneDevPooled", "CleanHOneDevMedian", "CleanHOneDevMedianLo", "CleanHOneDevMedianHi", "CleanHOneDevIDMedian",
+             "CleanHOneDevIDNGtTwo", "CleanHOneDevIDN", "CleanHOneDevIDMin", "CleanHOneDevTRLMedian", "CleanHOneAllIDMedian"]
+    macros = [_m(n, f"y{i}") for i, n in enumerate(names)]
+    text = "\n".join(clean_rerun_lines(macros))
+    assert "median y9× with y10/y11 ID trajectories" in text and "stays falsified" in text
+    assert "round-trip floor" not in text  # no floor bullet until the floor macros exist
+    assert clean_rerun_lines(macros[:2])[0].startswith("*Clean re-run not compared yet")

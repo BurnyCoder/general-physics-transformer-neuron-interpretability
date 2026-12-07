@@ -736,6 +736,7 @@ def _generate_latex_macros_and_tables(
                                         "once `results/run5_h6_replication_XL.json` exists.*"]
     readme_blocks["sae_health"] = audit_art.sae_health_lines(macros)  # Hugging Face SAE card block, same values as the paper
     readme_blocks["controls"] = audit_art.controls_lines(macros)  # README post-hoc Run-4 controls table, same values as the paper
+    readme_blocks["clean_rerun"] = audit_art.clean_rerun_lines(macros)  # README clean Run-1 re-run bullets, same values as the paper
     # README and Hugging Face card result blocks come from the same rows/macros as the paper,
     # between <!-- BEGIN GENERATED:name --> markers (a file only receives the blocks it has markers for).
     root = tables_dir.parent.parent

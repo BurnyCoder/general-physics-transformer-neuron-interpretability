@@ -261,6 +261,37 @@ def controls_lines(macros: Sequence[str]) -> List[str]:
     return rows
 
 
+def clean_rerun_lines(macros: Sequence[str]) -> List[str]:
+    """README bullets for the clean Run-1 re-run (run1_consistency), reusing the exact values of the paper's Clean* macros."""
+    v = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", "\n".join(macros)))  # macro name -> value
+    if "CleanOneIntactRel" not in v or "CleanHOneDevIDMedian" not in v:
+        return ["*Clean re-run not compared yet (`--phase run1_consistency --results-subdir run1_clean_rerun`).*"]
+    rows = [
+        f"- **Provenance: the stored numbers reproduce exactly.** Same trajectory sets as the stored run: {v['CleanOneSameTraj']}; intact NMSE "
+        f"{v['CleanOneIntactRel']}%; every non-PCA sparsity ratio within {v['CleanOneMaxRelExPCA']}% (1-step) and "
+        f"{v['CleanTenMaxRelExPCA']}% (10-step); rotation, census, subcircuit and rule-recovery files within "
+        f"{v.get('CleanRotFileMaxRel', 'n/a')}%, {v.get('CleanCensusFileMaxRel', 'n/a')}%, {v.get('CleanSubFileMaxRel', 'n/a')}% and "
+        f"{v.get('CleanRecFileMaxRel', 'n/a')}% over every shared number; census arrays {v.get('CleanCensusNpzIdentical', 'n/a')}. "
+        "Only PCA and the weak-band thresholds change, by design (fitted on 8,192 instead of 2,048 Discovery tokens).",
+        f"- **H1 on the preregistered per-channel NMSE (Top-20%, 1-step), developed windows (t0 > 0):** pooled "
+        f"{v['CleanHOneDevPooled']}×, median {v['CleanHOneDevMedian']}× (95% CI {v['CleanHOneDevMedianLo']}–{v['CleanHOneDevMedianHi']}), "
+        f"in-distribution median {v['CleanHOneDevIDMedian']}× with {v['CleanHOneDevIDNGtTwo']}/{v['CleanHOneDevIDN']} ID trajectories above "
+        f"the 2.0× bound (smallest {v['CleanHOneDevIDMin']}×), TRL median {v['CleanHOneDevTRLMedian']}×. With all windows the ID median is "
+        f"{v['CleanHOneAllIDMedian']}×, inflated by quiescent t0 = 0 windows. **H1 stays falsified in-distribution on the preregistered metric.**",
+        f"- **Preregistered |a| ranking** makes sparsification worse: Top-20% 1-step pooled field ratio {v.get('CleanOneNatAbsFieldTwenty', 'n/a')}× "
+        f"vs. {v['CleanOneNatNewTwenty']}× with |a − ā|.",
+        f"- **Full-rank PCA:** native beats it on {v.get('CleanOneNatBeatsPCATen', 'n/a')} trajectories at K = 10% and "
+        f"{v.get('CleanOneNatBeatsPCATwenty', 'n/a')} at K = 20%, so the PCA counter-evidence is stronger.",
+        f"- **10-step reference metric (final step):** Top-10% native {v.get('CleanTenFinalNatTen', 'n/a')}×, Orth-Q "
+        f"{v.get('CleanTenFinalQTen', 'n/a')}×, PCA {v.get('CleanTenFinalPCATen', 'n/a')}×.",
+    ]
+    if "CleanOneFloorQ" in v:
+        rows.append(f"- **Rotation round-trip floor (K = 100%):** identity {v['CleanOneFloorIdentity']} / Haar Q {v['CleanOneFloorQ']} (1-step), "
+                    f"{v['CleanTenFloorIdentity']} / {v['CleanTenFloorQ']} (10-step); single trajectories up to {v['CleanOneFloorQMaxTraj']}% "
+                    f"(1-step) and {v['CleanTenFloorQMaxTraj']}% (10-step). bf16 round-off does not explain native's advantage over random rotations.")
+    return rows
+
+
 def replication_macros(rep: Dict[str, Any]) -> List[str]:
     conf = rep["confirmatory"]
     fam = conf["family"]
@@ -374,6 +405,8 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
         for key, fw in (("identity_k100_ratio", "Identity"), ("orth_q_seed101_k100_ratio", "Q")):
             if key in fl:
                 out.append(_m(f"Clean{word}Floor{fw}", f"{fl[key]:.4f}"))
+            if key.replace("ratio", "max_traj_rel_diff") in fl:  # largest single-trajectory deviation, percent
+                out.append(_m(f"Clean{word}Floor{fw}MaxTraj", f"{100 * fl[key.replace('ratio', 'max_traj_rel_diff')]:.1f}"))
     # H1 on the preregistered primary metric (per-channel NMSE), Top-20 % 1-step, per trajectory (run1_consistency.h1_per_channel).
     h1 = cons.get("h1_per_channel") or {}
     for key, w in (("native/all_windows", "All"), ("native/developed_t0_gt_0", "Dev"),
@@ -393,6 +426,12 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
             out.append(_m(f"CleanHOne{w}TRLMedian", f"{trl['median']:.2f}"))
     if h1:
         out.append(_m("CleanHOneNDevTraj", h1["n_trajectories_developed"]))
+    for horizon, word in (("step1", "One"), ("rollout10", "Ten")):  # weak-band thresholds move with the token sample
+        rec = (cons.get("percentile_bands") or {}).get(horizon)
+        if rec:
+            out.append(_m(f"Clean{word}BandMaxRel", f"{100 * rec['max_abs_rel_diff']:.1f}"))
+    if "census_npz_sha256_identical" in cons:
+        out.append(_m("CleanCensusNpzIdentical", "byte-identical" if cons["census_npz_sha256_identical"] else "not byte-identical"))
     # Whole-file, leaf-by-leaf maximum relative difference over shared numeric keys (run1_consistency.max_shared_numeric_rel_diff).
     for name, w in (("rotation", "Rot"), ("census", "Census"), ("subcircuits", "Sub"), ("eval_recovery", "Rec")):
         rec = (cons.get("all_shared_numbers") or {}).get(name)

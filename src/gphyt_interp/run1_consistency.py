@@ -17,6 +17,7 @@ Expected, by-design differences (not provenance breaks):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -85,6 +86,22 @@ def new_metrics_summary(new: Dict[str, Any]) -> Dict[str, Any]:
         # The floor stored in this file by the first clean run is 1 by construction (the hook skipped K = d_mlp);
         # the measured floor comes from run1_floor_<variant>.json (see run_run1_consistency).
         out[horizon] = {"rows": rows, "n_pca_tokens": h.get("n_pca_tokens")}
+    return out
+
+
+def compare_bands(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
+    """Central percentile-band mean-ablation ratios, old vs new, per horizon.
+
+    The band thresholds are Discovery quantiles estimated from the same token sample as PCA (2,048 tokens in the
+    original run, 8,192 in the clean code), so these ratios are expected to move; they are not a provenance test.
+    """
+    out: Dict[str, Any] = {}
+    for horizon in ("step1", "rollout10"):
+        ob = {b["band"]: b["nmse_ratio"] for b in (old.get(horizon) or {}).get("percentile_bands", [])}
+        nb = {b["band"]: b["nmse_ratio"] for b in (new.get(horizon) or {}).get("percentile_bands", [])}
+        rows = [{"band": k, **_pair(ob[k], nb[k])} for k in ob if k in nb]
+        if rows:
+            out[horizon] = {"rows": rows, "max_abs_rel_diff": max(abs(r["rel_diff"]) for r in rows if r["rel_diff"] is not None)}
     return out
 
 
@@ -180,6 +197,7 @@ def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: l
     so, sn = _load(old_dir, "sparsity"), _load(new_dir, "sparsity")
     if so and sn:
         out["sparsity"] = compare_sparsity(so, sn)
+        out["percentile_bands"] = compare_bands(so, sn)
         out["sparsity_new_metrics"] = new_metrics_summary(sn)
         out["h1_per_channel"] = h1_per_channel(sn)  # preregistered primary metric, per-trajectory H1 aggregations
         out["old_has_unwritten_key_loss_convention"] = "loss_convention" in so
@@ -193,6 +211,11 @@ def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: l
     co, cn = _load(old_dir, "census"), _load(new_dir, "census")
     if co and cn:
         out["census"] = compare_census(co, cn)
+    # Census activation arrays (.npz, not in git): byte-level identity via SHA-256.
+    npz_old, npz_new = old_dir / f"run1_census_{variant}.npz", new_dir / f"run1_census_{variant}.npz"
+    if npz_old.exists() and npz_new.exists():
+        sha = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()  # noqa: E731
+        out["census_npz_sha256_identical"] = sha(npz_old) == sha(npz_new)
     # Every stage file, leaf by leaf over shared keys (subcircuits and eval_recovery have no hand-picked summary).
     out["all_shared_numbers"] = {}
     for name in ("sparsity", "rotation", "census", "subcircuits", "eval_recovery"):
