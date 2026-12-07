@@ -364,6 +364,25 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
         for key, fw in (("identity_k100_ratio", "Identity"), ("orth_q_seed101_k100_ratio", "Q")):
             if key in fl:
                 out.append(_m(f"Clean{word}Floor{fw}", f"{fl[key]:.4f}"))
+    # H1 on the preregistered primary metric (per-channel NMSE), Top-20 % 1-step, per trajectory (run1_consistency.h1_per_channel).
+    h1 = cons.get("h1_per_channel") or {}
+    for key, w in (("native/all_windows", "All"), ("native/developed_t0_gt_0", "Dev"),
+                   ("native_abs/all_windows", "AbsAll"), ("native_abs/developed_t0_gt_0", "AbsDev")):
+        rec = h1.get(key)
+        if not rec:
+            continue
+        idp, trl = rec["populations"].get("in_distribution", {}), rec["populations"].get("trl", {})
+        out += [_m(f"CleanHOne{w}Pooled", f"{rec['pooled_ratio_of_means']:.3f}"),
+                _m(f"CleanHOne{w}Median", f"{rec['median']['estimate']:.2f}"),
+                _m(f"CleanHOne{w}MedianLo", f"{rec['median']['ci_low']:.2f}"),
+                _m(f"CleanHOne{w}MedianHi", f"{rec['median']['ci_high']:.2f}")]
+        if idp:
+            out += [_m(f"CleanHOne{w}IDMedian", f"{idp['median']:.2f}"), _m(f"CleanHOne{w}IDN", idp["n"]),
+                    _m(f"CleanHOne{w}IDNGtTwo", idp["n_ratio_gt_2"]), _m(f"CleanHOne{w}IDMin", f"{idp['min_ratio']:.2f}")]
+        if trl:
+            out.append(_m(f"CleanHOne{w}TRLMedian", f"{trl['median']:.2f}"))
+    if h1:
+        out.append(_m("CleanHOneNDevTraj", h1["n_trajectories_developed"]))
     rot = cons.get("rotation") or {}
     if rot:
         rel = [abs(v["mean_hungarian_cos"]["rel_diff"]) for v in rot.values() if v["mean_hungarian_cos"]["rel_diff"] is not None]

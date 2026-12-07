@@ -89,6 +89,45 @@ def compare_census(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
     return {k: _pair(old[k]["mean"], new[k]["mean"]) for k in CENSUS_KEYS if k in old and k in new}
 
 
+def h1_per_channel(new: Dict[str, Any], n_boot: int = 10_000) -> Dict[str, Any]:
+    """H1 at Top-20 % (1-step) on the preregistered primary metric (per-channel NMSE), per trajectory.
+
+    Local explanation:
+        The 2026-12-05 run saved only channel-pooled NMSE for sparsified conditions, so the audit's H1 verdict
+        (`audit_reanalysis.sparsity_reanalysis`) used the pooled metric. The clean run stores per-channel NMSE for
+        every condition, so the same five aggregations (`ratio_aggregates`) can be computed on the preregistered
+        metric. A second reading drops the quiescent t0 = 0 windows (per-window values, `window_t0` > 0), where
+        per-channel NMSE divides by a near-zero velocity power (+1e-6 floor) in Rayleigh-Benard.
+    """
+    from .audit_reanalysis import ratio_aggregates  # local import: audit_reanalysis is the single home of H1 aggregation
+
+    h = new.get("step1") or {}
+    k20 = next((r for r in h.get("topk_sweep", []) if abs(r["k_fraction"] - 0.20) < 1e-9), None)
+    if not k20 or not k20.get("raw"):
+        return {}
+    intact = h["intact"]
+    ids = list(intact["trajectory_ids"])
+    wid, dev = np.asarray(intact["window_traj_ids"]), np.asarray(intact["window_t0"]) > 0
+    keep = [t for t in ids if np.any((wid == t) & dev)]  # trajectories with at least one developed window
+
+    def dev_traj(win_vals: List[float]) -> List[float]:
+        """Per-trajectory mean over developed (t0 > 0) windows, in `keep` order (same rule as aggregate_by_trajectory)."""
+        v = np.asarray(win_vals, dtype=np.float64)
+        return [float(v[(wid == t) & dev].mean()) for t in keep]
+
+    out: Dict[str, Any] = {"k_fraction": 0.20, "n_trajectories_all": len(ids), "n_trajectories_developed": len(keep)}
+    for cond in ("native", "native_abs"):
+        raw = k20["raw"].get(cond)
+        if not raw:
+            continue
+        readings = (("all_windows", ids, raw["traj_nmse_per_channel"], intact["traj_nmse_per_channel"]),
+                    ("developed_t0_gt_0", keep, dev_traj(raw["win_nmse_per_channel"]), dev_traj(intact["win_nmse_per_channel"])))
+        for name, tids, num, den in readings:
+            agg = ratio_aggregates(tids, num, den, n_boot)
+            out[f"{cond}/{name}"] = {k: agg[k] for k in ("pooled_ratio_of_means", "median", "per_dataset_median", "populations")}
+    return out
+
+
 def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: logging.Logger) -> Dict[str, Any]:
     """Phase `run1_consistency`: compare results/run1_*_<variant>.json with results/<subdir>/run1_*_<variant>.json."""
     def _load(folder: Path, name: str) -> Optional[Dict[str, Any]]:
@@ -102,6 +141,7 @@ def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: l
     if so and sn:
         out["sparsity"] = compare_sparsity(so, sn)
         out["sparsity_new_metrics"] = new_metrics_summary(sn)
+        out["h1_per_channel"] = h1_per_channel(sn)  # preregistered primary metric, per-trajectory H1 aggregations
         out["old_has_unwritten_key_loss_convention"] = "loss_convention" in so
         out["new_has_unwritten_key_loss_convention"] = "loss_convention" in sn
     ro, rn = _load(old_dir, "rotation"), _load(new_dir, "rotation")

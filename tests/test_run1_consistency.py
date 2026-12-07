@@ -51,3 +51,29 @@ def test_consistency_macros_have_letter_only_names_and_signed_percentages():
     assert all(not any(ch.isdigit() for ch in n) for n in names)
     assert any(m.endswith("{+0.00}") and "CleanOneIntactRel" in m for m in macros)
     assert any(m.endswith("{1.00}") and "CleanOneMaxRelExPCA" in m for m in macros)
+
+
+def test_h1_per_channel_aggregates_per_trajectory_and_drops_quiescent_windows():
+    from gphyt_interp.audit_artifacts import consistency_macros
+    from gphyt_interp.run1_consistency import h1_per_channel
+
+    # Two in-distribution trajectories (RB, SF) and one TRL trajectory; RB has a quiescent t0 = 0 window whose
+    # per-channel NMSE is huge for both intact and ablated runs (near-zero velocity power).
+    ids = ["rayleigh_benard:1", "shear_flow:0", "turbulent_radiative_layer_2D:0"]
+    win_ids = ["rayleigh_benard:1", "rayleigh_benard:1", "shear_flow:0", "turbulent_radiative_layer_2D:0"]
+    win_t0 = [0, 62, 62, 62]
+    intact_w, native_w = [1000.0, 1.0, 1.0, 1.0], [1100.0, 4.0, 3.0, 0.5]
+    mean = lambda w: [sum(v for v, t in zip(w, win_ids) if t == i) / win_ids.count(i) for i in ids]  # noqa: E731
+    new = {"step1": {"intact": {"trajectory_ids": ids, "window_traj_ids": win_ids, "window_t0": win_t0,
+                                "win_nmse_per_channel": intact_w, "traj_nmse_per_channel": mean(intact_w)},
+                     "topk_sweep": [{"k_fraction": 0.2, "raw": {"native": {"win_nmse_per_channel": native_w,
+                                                                           "traj_nmse_per_channel": mean(native_w)}}}]}}
+    out = h1_per_channel(new, n_boot=200)
+    dev = out["native/developed_t0_gt_0"]["populations"]["in_distribution"]
+    assert dev["n"] == 2 and dev["n_ratio_gt_2"] == 2 and abs(dev["min_ratio"] - 3.0) < 1e-12  # RB 4/1, SF 3/1
+    allw = out["native/all_windows"]["populations"]["in_distribution"]
+    assert abs(allw["min_ratio"] - (1104.0 / 1001.0)) < 1e-12  # the quiescent window dominates the RB mean
+    assert out["native/developed_t0_gt_0"]["populations"]["trl"]["median"] == 0.5
+    macros = consistency_macros({"h1_per_channel": out})
+    assert any("CleanHOneDevIDNGtTwo}{2}" in m for m in macros) and any("CleanHOneNDevTraj}{3}" in m for m in macros)
+    assert all(not any(ch.isdigit() for ch in m.split("}")[0]) for m in macros)
