@@ -10,7 +10,7 @@
 | H3c cross-scale | Spearman(log params, cleanliness) > 0 | Weakly supported: ρ = +1 (n = 4, exact one-sided p = 0.0417) for Top-10% tolerance and for mean peak Spearman selectivity (ρ = +1); random directions show the same selectivity trend (ρ = +1, post hoc); not monotone within RB/SF | Confirmed (no p-value) | Correlation across 4 models |
 | H4 SAE vs native | SAEs win if <10% aligned AND ablations hurt more AND higher steering specificity (p_adj < 0.01) | Not met. Gradient-selected: native wins 10/15 (sign p = 0.15); correlation-selected: 7/15 (SAE higher mean); SAEs badly undertrained; H4(ii) not run | Natives win (gradient-selected only) | Steering + ablation |
 | H5 rules/recovery | Median AUROC > 0.70 and median recovery > 0.15, above random rules (p_adj < 0.01) | Not met. Median AUROC > 0.70 on all 40 units (L6/L16/L27: 0.72/0.82/0.90), but these include top-correlated units; on the unbiased rand20 subset 0.67/0.70/0.80 vs random 0.64/0.70/0.75 (MWU p = 0.27–0.55); recovery not interpretable (ablation damage ≈ noise; zero-filled median 0) | Partially falsified (median recovery 0.000) | Prediction + ablation |
-| H6 single-neuron steering | All of C1–C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01 | 0/21 pass (C2 unattainable with M = 30–100); fresh-data replication: confirmed only with the trivial-locality caveat (layer-31 units only) (2/7 literal) | Confirmed (3 pass + 2 'broadcast', amended post hoc) | Steering vs random controls |
+| H6 single-neuron steering | All of C1–C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01 | 0/21 pass (C2 unattainable with M = 30–100); fresh-data replication: confirmed only with the trivial-locality caveat, for layer-31 units only (2/7 literal) | Confirmed (3 pass + 2 'broadcast', amended post hoc) | Steering vs random controls |
 
 ## Verified Steerable Native Neurons (GPhyT-XL, 6 ID / 9 OOD Test Trajectories)
 
@@ -87,5 +87,5 @@
 | L9 N4765 | `temporal_rate` | +0.0009908 | 3.91e-04 (1/5119) | 1.33e-04 | 1.07e-04 | 22.2 | ✓ | ✓ | ✓ | 0.119 | ✓ | fail |
 | L9 N1899 | `temporal_rate` | +0.001268 | 1.95e-04 (0/5119) | 1.33e-04 | 1.07e-04 | 22.6 | ✓ | ✓ | ✓ | 0.122 | ✓ | fail |
 
-Family verdict: **confirmed only with the trivial-locality caveat (layer-31 units only)** (2/7 units replicate under the literal rules, 0 under the strict rules).
+Family verdict: **confirmed only with the trivial-locality caveat, for layer-31 units only** (2/7 units replicate under the literal rules, 0 under the strict rules).
 

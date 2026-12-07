@@ -1,7 +1,7 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 07:00 (local time, as in the logs)
-**Status:** Independent audit (2026-12-06) about **88% done**. The **confirmatory H6 replication is complete** and written up. The **post-hoc Run-4 controls are running on the GPU** (`--phase audit_controls`). Remaining after them: the clean Run-1 re-run, the controls write-up, the final checks, and the GitHub/Hugging Face release.
+**Last Updated:** 2026-12-07 06:50 (local time, as in the logs)
+**Status:** Independent audit (2026-12-06) about **92% done**. The **confirmatory H6 replication** and the **post-hoc Run-4 controls** are complete and written up. The **clean Run-1 re-run is running on the GPU**. Remaining after it: the old-vs-new consistency comparison and its write-up, the final checks, and the GitHub/Hugging Face release.
 
 ---
 
@@ -9,9 +9,18 @@
 
 | Run | What it does | How it differs from earlier runs | Expected finish |
 | :--- | :--- | :--- | :--- |
-| **Post-hoc Run-4 controls** (`--phase audit_controls`, started 2026-12-07 ~07:00) | Impulse test of `L31 N213` on every ID-test RB/SF trajectory at up to 3 developed $t_0$ vs. 20 norm-matched random-neuron impulses, with the RB $\int u_y\,dx$ constraint; random-pair additivity null (30 pairs) with window-bootstrap CIs; recovery fine-tune seeds 43 and 44 | Run 4 used one trajectory per impulse, no impulse or pair null, and one fine-tune seed | ≈ 0.5–1 h |
+| **Clean Run-1 re-run** (`--phase run1_clean --results-subdir run1_clean_rerun`, started 2026-12-07 06:39) | Re-runs Run 1 (sparsity sweep, Cayley rotation, census, subcircuits) from committed code into `results/run1_clean_rerun/`. Stage-level resume: an interrupted run skips the stages it already finished. | The original Run-1 files contain a key no committed code writes. The re-run also saves the preregistered per-channel NMSE, the \|a\| ranking, final-step 10-step NMSE, an identity / Haar K = 100% round-trip floor, and fits PCA on 8,192 tokens (was 2,048). | ≈ 08:00–08:30 |
 
-## Just finished: Run 5, confirmatory H6 replication (2026-12-06 18:01 → 2026-12-07 06:03, three segments)
+## Just finished: post-hoc Run-4 controls (2026-12-07 06:27 → 06:36)
+
+**Not preregistered; labelled post hoc everywhere.** Full tables: [review §15](reviews/independent-audit-2026-12-06.md); paper §4.8 and Figure 9; README "Post-hoc Run-4 Controls".
+- **Impulse retention of `L31 N213` is not neuron-specific.** RB 0.60 (45th percentile of 20 norm-matched random-neuron impulses); SF 1.17 (60th percentile; only 2 trajectories).
+- **The RB wall constraint is not enforced.** The forbidden mean-u_y offset is 0.011 → 0.007 true-u_y RMS over 10 steps, against 0.001 unsteered.
+- **Pair additivity is near 1** (0.945, slightly sub-additive; 0.995). The random-pair null is 60–67× weaker in effect, so it cannot show the pairs are special.
+- **Fine-tune seeds 42/43/44:** 10-step ratio 6.31 ± 0.31 (from 102.14), so the recovery is robust to the seed.
+- **Negative lesson:** a norm-matched null is not an effect-matched null; see `run4_ablations/learnings.md` item 4.
+
+## Earlier: Run 5, confirmatory H6 replication (2026-12-06 18:01 → 2026-12-07 06:03, three segments)
 
 **Pre-specified verdict: confirmed only with the trivial-locality caveat.**
 - **What replicates:** 2/7 headline units under the literal rules (`L31 N213`, `L31 N445`), both in the final layer. 0/7 under the strict rules, as stated in advance.
@@ -32,7 +41,8 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 6. **Paper** retitled and rewritten with calibrated claims, a 19-item deviation log, and new references (Besag & Clifford 1991, Glass 1976, Rajamanoharan et al. 2024, Loshchilov & Hutter 2019). Builds with 0 errors (35 pages).
 7. **README, summary, docs, experiment reports, learnings, site text** corrected (no "H6 confirmed", "100% isolated", "JumpReLU", unsourced 96% lens alignment).
 8. **Review**: [`reviews/independent-audit-2026-12-06.md`](reviews/independent-audit-2026-12-06.md).
-9. **Tests**: 38 passing; `ruff --select F` clean.
+9. **Tests**: all passing; `ruff --select F` clean.
+10. **Post-hoc Run-4 controls** written up (paper §4.8, Figure 9 with effect-size labels, review §15, README generated table).
 
 ## Results so far (literal preregistered verdicts)
 
@@ -43,12 +53,12 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 ## Not done yet / planned (in order)
 
 1. ~~Finish Run 5 and the exploratory 21-candidate re-run.~~ Done.
-2. `--phase audit_controls` (running) (≈ 0.5–1 h GPU): impulse vs. norm-matched random-neuron impulses on more RB/SF trajectories and developed $t_0$, the RB $\int u_y\,dx$ constraint, a random-pair additivity null, fine-tune seeds 43/44.
-3. `--phase run1_clean --results-subdir run1_clean_rerun` (≈ 1–1.5 h GPU): re-run Run 1 from committed code into a separate folder, compare with the original files, and save per-channel NMSE.
-4. Regenerate artifacts; write the controls paragraphs in the paper and review (macros only). The replication paragraphs are done.
-5. Commit in functional units, push, PR + merge; upload results and corrected cards to Hugging Face.
+2. ~~`--phase audit_controls`.~~ Done (06:36) and written up.
+3. `--phase run1_clean --results-subdir run1_clean_rerun` (running since 06:39, ≈ 1.5 h GPU), then `--phase run1_consistency` (CPU, seconds): compare the re-run with the original files and report per-channel NMSE.
+4. Regenerate artifacts; write the provenance and metric paragraphs in the paper and review (macros only).
+5. Final checks (tests, lint, LaTeX, site, stale-claims grep); commit in functional units, push, PR + merge; upload results and corrected cards to Hugging Face.
 
-Total remaining: ≈ 3–4 h, about half of it unattended GPU time.
+Total remaining: ≈ 2–2.5 h, most of it unattended GPU time.
 
 ---
 

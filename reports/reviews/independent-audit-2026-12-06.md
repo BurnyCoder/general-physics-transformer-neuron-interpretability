@@ -221,7 +221,54 @@ Interpretation (causal intervention evidence, existence claim over 7 selected un
 
 ## 15. Post-hoc Run-4 controls (addendum §3)
 
-*To be filled from `results/audit_controls_XL.json`.*
+Source: [`results/audit_controls_XL.json`](../../results/audit_controls_XL.json) (`--phase audit_controls`, control seed fixed in `audit_controls.py`), and [`results/run4_recovery_finetune_S.json`](../../results/run4_recovery_finetune_S.json), [`_seed43`](../../results/run4_recovery_finetune_S_seed43.json), [`_seed44`](../../results/run4_recovery_finetune_S_seed44.json). All three controls were added after the original results were known. They are labelled post hoc in the paper (Section 4.8, Figure 9) and in the README.
+
+**Impulse persistence (`L31 N213 → vel_y`, step-1 impulse of 2σ).**
+
+| | RB | SF |
+|---|---|---|
+| Windows / trajectories | 12 / 4 | 6 / 2 |
+| Target sign-aligned retention (step-10 / step-1 shift) | 0.599 (95% trajectory-bootstrap CI 0.568–0.630) | 1.170 (2 clusters: CI not meaningful) |
+| 20 residual-norm-matched random-neuron impulses: median (5–95%) | 0.662 (−1.90 to 3.63) | 1.075 (−0.61 to 2.98) |
+| Target percentile among controls | 45th | 60th |
+| Target step-1 mean \|shift\| / median control's | 46× | 44× |
+
+- **Verdict: the retention is not a property of this neuron.** It sits in the middle of the random-impulse distribution in both datasets.
+- **The null is weak.** The controls are matched in residual-stream norm, not in effect. They move `vel_y` about 45× less, so their retention ratios divide two numbers close to zero. That explains their wide spread; the comparison can show "not distinctive" but could not have shown "distinctive".
+- **The RB wall constraint is not enforced.** With impermeable walls and incompressible flow, $\int u_y\,dx = 0$ at every height, so the true domain-mean $u_y$ is 0. The impulse's normalised mean-$u_y$ offset is 0.0111 true-$u_y$ RMS at step 1 and 0.0070 at step 10 (median over RB windows), against 0.0012 for the unsteered rollout at step 10. The model lets the forbidden offset decay by about a third in 10 steps but leaves it about 6× above the unsteered level. The original "obeys boundary-condition momentum physics" claim is therefore refuted, not merely untested.
+- **SF:** 2 trajectories only. Exact unforced periodic dynamics conserve the streamwise mean (100% retention). The target overshoots it (117%), and so does the control median (108%).
+
+**Pair additivity (30 random same-layer pairs per original pair, 12 ID-test windows, window-bootstrap CIs).**
+
+| Pair | Ratio (95% CI) | Null median ratio (5–95%) | Target interaction percentile in null | Target \|Δa\|+\|Δb\| / null median | Target absolute interaction / null median |
+|---|---|---|---|---|---|
+| L9 N4765 + N1899 (`temporal_rate`) | 0.945 (0.879–0.997) | 0.249 (−1.23 to 1.73) | 3rd | 67× | 4.33× |
+| L26 N886 − N3787 (`vorticity`) | 0.995 (0.974–1.013) | 0.635 (0.22 to 1.51) | 0th | 60× | 0.71× |
+
+- **Verdict: the pairs are close to additive, but the null cannot show they are special.** The random pairs' single-unit shifts are 60–67× smaller, so their normalised ratios are noise-dominated and a low interaction percentile is expected for that reason alone.
+- In absolute units, the clock pair's interaction is 4.3× the null median and the vorticity pair's 0.7×.
+- The clock pair's ratio CI excludes 1, so it is slightly sub-additive (about 5%).
+- Additive steering writes $\alpha\sigma W_{\text{down}}[:, n]$ into the residual stream, so near-additivity is the default expectation for any pair whose downstream map is near-linear at this scale.
+- An effect-matched null (random pairs rescaled to the target's step-1 shift) would be the informative control. It was not run, and is listed in §17.
+
+**Fine-tune seeds (`GPhyT-S`, Top-10% mean-ablation, 120 AdamW steps, lr 5e-5).**
+
+| Seed | Post-FT 1-step ratio | Post-FT 10-step ratio | Post-FT dense 1-step ratio |
+|---|---|---|---|
+| 42 | 4.134 | 6.574 | 2.363 |
+| 43 | 4.029 | 5.966 | 2.054 |
+| 44 | 4.175 | 6.389 | 2.351 |
+| Mean ± SD | 4.112 ± 0.075 | 6.310 ± 0.311 | — |
+
+- **Pre-FT ratios** (22.389 and 102.137) are identical across seeds: the evaluation is deterministic, and the seed changes only the fine-tuning.
+- **Verdict:** the about 16× rollout recovery is robust to the fine-tuning seed. It remains one scale, one learning rate, one step budget, and fixed evaluation windows.
+
+**Effect on the paper.**
+- The impulse paragraph now states that retention is typical of random impulses and that the RB constraint is violated.
+- The pair paragraph states the effect-size mismatch.
+- The fine-tune paragraph reports the 3-seed mean ± SD.
+- All numbers are `Ctrl*` / `FTSeeds*` macros generated from the files above.
+- Figure 9 prints each null's effect-size mismatch in its axis labels.
 
 ## 16. Changes made by this audit (commits on branch `audit/independent-2026-12-06`)
 
@@ -253,3 +300,5 @@ Interpretation (causal intervention evidence, existence claim over 7 selected un
 4. Test the "distributed readout vs. sparse actuation" idea directly: compare screened native neurons with screened non-native directions (PCA components, SAE decoder directions) under the same selection, on fresh data.
 5. Replace the H3a census test with a held-out, per-neuron test.
 6. Re-run the shear-flow evaluations on The Well's corrected v2.0 split, and check the v1.0 test trajectories against the v1.0 training split to measure the actual overlap.
+7. Re-run the impulse and pair-additivity controls with effect-matched nulls (random units rescaled to the target's step-1 shift) so that their ratios are not noise-dominated, and on more shear-flow trajectories (only 2 here).
+8. Run the planned H6 "screen-pool" null (random neurons drawn from the top-1% screen for the same observable), which was preregistered as exploratory but not run.

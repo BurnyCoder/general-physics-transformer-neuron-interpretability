@@ -28,8 +28,8 @@ Test Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, 2026](https:/
 ## Remaining Work (in order)
 
 1. ~~Finish the confirmatory H6 replication (`--phase run5_h6_replicate`) and the exploratory re-run of all 21 candidates.~~ Done 2026-12-07 06:03: 2/7 literal (layer 31 only), 0/7 strict.
-2. Post-hoc Run-4 controls (`--phase audit_controls`); running.
-3. Clean Run-1 re-run from committed code (`--phase run1_clean`).
-4. Regenerate artifacts; write the replication/controls results into the paper, review, README (generated blocks) and experiment reports.
+2. ~~Post-hoc Run-4 controls (`--phase audit_controls`).~~ Done 2026-12-07 06:36: impulse retention not neuron-specific, RB wall constraint not enforced, pair nulls effect-mismatched, fine-tune robust over 3 seeds.
+3. Clean Run-1 re-run from committed code (`--phase run1_clean --results-subdir run1_clean_rerun`, running since 06:39), then `--phase run1_consistency` (old vs. new files).
+4. Regenerate artifacts; write the clean re-run comparison into the paper, review, README and experiment reports (replication and controls are written up).
 5. Commit, push, PR + merge; upload results and corrected model/dataset cards to Hugging Face.
-6. Future work: properly trained SAEs (≥ 1e7 tokens) and H4(ii); a stronger steering null (selected PCA/SAE directions from the same screen, and the screen-pool null of addendum §2.5, which was not run); a shear-flow re-check on The Well v2.0.
+6. Future work: properly trained SAEs (≥ 1e7 tokens) and H4(ii); a stronger steering null (selected PCA/SAE directions from the same screen, and the screen-pool null of addendum §2.5, which was not run); a shear-flow re-check on The Well v2.0; effect-matched nulls for the impulse and pair-additivity controls.

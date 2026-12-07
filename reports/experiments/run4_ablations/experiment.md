@@ -2,10 +2,10 @@
 
 **Date:** 2026-12-05 (Audited & Refreshed across 4 datasets / $N_{\text{test}}=18$ trajs, matched Add-vs-Clamp splits/controls, dual wall-BC vs. periodic-BC developed-frame impulse tests, and fully reproducible `run4_recovery_finetune`)  
 **Status:** Completed  
-**Raw Results:** [`results/run4_ablations_XL.json`](../../../results/run4_ablations_XL.json), [`results/run4_recovery_finetune_S.json`](../../../results/run4_recovery_finetune_S.json)  
+**Raw Results:** [`results/run4_ablations_XL.json`](../../../results/run4_ablations_XL.json), [`results/run4_recovery_finetune_S.json`](../../../results/run4_recovery_finetune_S.json), post-hoc controls [`results/audit_controls_XL.json`](../../../results/audit_controls_XL.json), [`results/run4_recovery_finetune_S_seed43.json`](../../../results/run4_recovery_finetune_S_seed43.json), [`results/run4_recovery_finetune_S_seed44.json`](../../../results/run4_recovery_finetune_S_seed44.json)  
 **Figure:** [`reports/figures/fig6_ablations_and_recovery.png`](../../figures/fig6_ablations_and_recovery.png)
 
-> **Audit note (2026-12-06).** All Run-4 results are descriptive. The impulse test uses one trajectory per dataset and no control; incompressibility with impermeable walls forces ∫u_y dx = 0 at every height, so 58.2% retention at the RB walls is partial enforcement of a constraint, not "momentum physics". Pair additivity (0.945, 0.995) has no null and the pairs were picked from test rankings. The GELU sign split clamps to 0 and is pooled, so it does not isolate a "sparse positive tail". The fine-tune has one seed. Post-hoc controls (norm-matched random-neuron impulses on more trajectories, the RB constraint, a random-pair null, fine-tune seeds 43/44) are queued as `--phase audit_controls`. See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+> **Audit note (2026-12-06).** All Run-4 results are descriptive. The impulse test uses one trajectory per dataset and no control; incompressibility with impermeable walls forces ∫u_y dx = 0 at every height, so 58.2% retention at the RB walls is partial enforcement of a constraint, not "momentum physics". Pair additivity (0.945, 0.995) has no null and the pairs were picked from test rankings. The GELU sign split clamps to 0 and is pooled, so it does not isolate a "sparse positive tail". The fine-tune has one seed. Post-hoc controls ran on 2026-12-07 (`--phase audit_controls`, fine-tune seeds 43/44); see Section 5 below. See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
 
 ---
 
@@ -38,3 +38,23 @@ Implemented reproducibly inside `src/gphyt_interp/experiments.py::run4_recovery_
 
 ## 3. Layman Summary
 Five controlled stress tests separate true physical mechanisms from artifacts: (1) muting GELU's negative dip costs `1.18×` while muting its positive firing tail explodes error to `90.8×`; (2) locking a steering neuron to a fixed scalar value reproduces directional steering on matched test windows; (3) co-steering matched neuron pairs adds almost linearly (`94.5%–99.5%`); (4) on developed turbulent flows, a single vertical velocity impulse decays to **58.2%** against solid impermeable Rayleigh–Bénard walls (as fluid physics requires!) while persisting at **117.0%** in wall-free periodic shear flow; and (5) 120 quick fine-tuning steps slash `gphyt-S`'s 90%-ablated 10-step rollout error **15.5×** (`102.1× -> 6.6×`), with a `2.36×` dense-mode trade-off.
+
+---
+
+## 5. Post-hoc controls (audit, 2026-12-07; not preregistered)
+
+Run with `uv run python scripts/run_pipeline.py --phase audit_controls --variant XL`, which also runs the two extra fine-tune seeds (43, 44) unless `--skip-exploratory` is given. Logs: `logs/audit_controls_XL_20261207_062749.log`, `logs/run4_recovery_ft_S_20261207_0636*.log`. Figure: [`fig9_audit_controls.png`](../../figures/fig9_audit_controls.png). Full tables are in [review §15](../../reviews/independent-audit-2026-12-06.md); the README's generated "Post-hoc Run-4 Controls" table holds the same values.
+
+- **Impulse persistence (`L31 N213`).**
+  - Data: all developed ID-test windows, 12 RB windows from 4 trajectories and 6 SF windows from 2 trajectories, against 20 residual-norm-matched random-neuron impulses.
+  - Target retention: RB 0.60 (95% trajectory-bootstrap CI 0.57–0.63), at the 45th percentile of the controls; SF 1.17, at the 60th percentile. Two SF clusters are too few for a CI.
+  - **Not neuron-specific.** The controls move `vel_y` about 45× less, so the null can only show "not distinctive".
+- **RB wall constraint.**
+  - The normalised mean-u_y offset is 0.011 true-u_y RMS at step 1 and 0.007 at step 10, against 0.001 for the unsteered rollout.
+  - The forbidden offset is not removed within 10 steps.
+- **Pair additivity.**
+  - Ratios: clock pair 0.945 (CI 0.879–0.997, slightly sub-additive); vorticity pair 0.995 (CI 0.974–1.013).
+  - Null: 30 random same-layer pairs, whose single-unit shifts are 60–67× smaller. The pairs are near-additive, but this null cannot show that they are special.
+- **Fine-tune seeds 42/43/44.**
+  - Post-FT 10-step ratio 6.31 ± 0.31 (mean ± SD); 1-step 4.11 ± 0.08.
+  - Pre-FT values (102.14, 22.39) are identical across seeds: the evaluation is deterministic, and the seed changes only the fine-tuning.

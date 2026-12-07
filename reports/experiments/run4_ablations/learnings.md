@@ -9,3 +9,10 @@
    - Running additive and clamping modes on identical held-out windows (`n=12`) and identical controls (`M=15`) confirmed directional robustness across all 4 knobs (`L31 N213` Add $z=+25.90$ vs. Clamp $z=+24.75$, both $\rho=+1.00$; `L9 N4765` $\rho=+1.00$; `L31 N445` $\rho=+0.964$; `L26 N886` $\rho=-0.893$). Pair composition achieved **`0.945`** additivity on Layer-9 clocks and **`0.995`** on Layer-26 opposing vorticity neurons.
 3. **Reproducible R4.2 Recovery Fine-Tuning (`run4_recovery_finetune`)**:
    - Moving R4.2 out of an ad-hoc scratch script into `src/gphyt_interp/experiments.py` (`--phase run4_ft`) on all 3 Discovery datasets (`RB + SF + Euler`, midpoint 10-step rollouts) confirmed strong Top-10% recovery (**`15.5×` rollout gain: `102.14× -> 6.57×`**; 1-step `22.39× -> 4.13×`) while honestly exposing a **`2.36×` dense-mode trade-off** when fine-tuning exclusively under 90% hard sparsity.
+
+4. **Post-hoc controls (2026-12-07): a norm-matched null is not an effect-matched null.**
+   - *What we did.* We matched the random-neuron impulses (and the random pairs) to the target in residual-stream norm, as the steering code does.
+   - *The problem.* Random neurons with the same write norm move `vel_y` about 45× less, and random pairs move their observable 60–67× less. Ratios such as retention (step-10 / step-1 shift) or additivity (Δ_ab / (Δ_a + Δ_b)) then divide numbers near zero, so the null spreads widely: retention −1.9 to 3.6 across RB controls.
+   - *Consequence.* Such a null can say "the target is typical" (true here for retention: 45th and 60th percentiles) but cannot say "the target is special".
+   - *The fix for next time.* Rescale each control to the target's step-1 effect (an effect-matched null) before comparing normalised ratios.
+   - *Second lesson.* A trajectory-cluster bootstrap with 2 clusters returns a near-zero-width CI (SF: 1.167–1.173). That is an artefact of resampling 2 values, not precision, so we suppress such CIs.

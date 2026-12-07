@@ -561,6 +561,9 @@ Run 4 stress-tested six mechanistic confounders (Table~\ref{tab:ablations}, Figu
     \item Vorticity pair: ratio \CtrlPairVortRatio{} [\CtrlPairVortLo{}, \CtrlPairVortHi{}], null median \CtrlPairVortNullMed{}, \CtrlPairVortPct{}th percentile.
     \end{itemize}
     Since steering is additive in the residual stream, near-unit additivity is also the expectation for random pairs.
+    This null is not matched in effect size. The random pairs' summed single-unit shifts $|\Delta_a|+|\Delta_b|$ are a median \CtrlPairClockEffRatio{}$\times$ (clock) and \CtrlPairVortEffRatio{}$\times$ (vorticity) smaller than the target pairs', so their normalised ratios are dominated by noise, and a low percentile for the target is expected for that reason alone.
+    In absolute units, the clock pair's interaction $|\Delta_a+\Delta_b-\Delta_{ab}|$ is \CtrlPairClockAbsIntRatio{}$\times$ the null median and the vorticity pair's is \CtrlPairVortAbsIntRatio{}$\times$.
+    The control therefore shows that each pair's joint effect is close to the sum of its separate effects. The clock pair is slightly sub-additive: its CI excludes 1. The control does not show that these pairs are more additive than other pairs of similar strength.
     \fi
     \item \textbf{Impulse persistence.} A single $t=1$ impulse into \texttt{L31 N213} was tested in one developed window per dataset ($t_0=195$). In \texttt{rayleigh\_benard}, $\Delta u_y$ goes from \ImpulseStepOne{} ($t=1$) to \ImpulseStepTen{} ($t=10$), i.e.\ \ImpulseConservedPct{}\% retention; a sustained body force reaches \SustainedStepTen{}. In doubly periodic \texttt{shear\_flow} it goes from \ImpulseSFStepOne{} to \ImpulseSFStepTen{} (\ImpulseSFPct{}\%).
     \textit{Audit correction:} the first version said this ``obeys boundary-condition momentum physics''. That reading is not supported:
@@ -573,19 +576,23 @@ Run 4 stress-tested six mechanistic confounders (Table~\ref{tab:ablations}, Figu
     \begin{figure}[t]
         \centering
         \includegraphics[width=\linewidth]{figures/fig9_audit_controls.png}
-        \caption{\textbf{[Audit, post hoc] Run-4 controls.} Impulse retention of \texttt{L31 N213} vs.\ \CtrlImpNControls{} residual-norm-matched random-neuron impulses on all developed ID-test windows, and the Rayleigh--B\'enard mean-$u_y$ constraint check. Generated from \texttt{results/audit\_controls\_XL.json}.}
+        \caption{\textbf{[Audit, post hoc] Run-4 controls.} Left: sign-aligned impulse retention (step-10 shift / step-1 shift) of \texttt{L31 N213} against \CtrlImpNControls{} residual-norm-matched random-neuron impulses on all developed ID-test windows. Right: additivity ratio of the two original pairs against \CtrlPairClockNNull{} random same-layer pairs each. The axis labels give each null's effect-size mismatch: the random units' shifts are far smaller, so their ratios are noisier. Generated from \texttt{results/audit\_controls\_XL.json}.}
         \label{fig:controls}
     \end{figure}
     \emph{Post-hoc control (audit):} the test was repeated on \CtrlImpRBNWin{} RB and \CtrlImpSFNWin{} SF developed ID-test windows, against \CtrlImpNControls{} residual-norm-matched random-neuron impulses (Figure~\ref{fig:controls}).
     \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
     \item Sign-aligned step-10 retention of the target: RB \CtrlImpRBRet{} (95\% cluster-bootstrap CI [\CtrlImpRBRetLo{}, \CtrlImpRBRetHi{}]; control median \CtrlImpRBCtrlMed{}, target at the \CtrlImpRBPct{}th control percentile).
-    \item SF: \CtrlImpSFRet{} [\CtrlImpSFRetLo{}, \CtrlImpSFRetHi{}] (control median \CtrlImpSFCtrlMed{}, \CtrlImpSFPct{}th percentile).
+    \item SF: \CtrlImpSFRet{} (control median \CtrlImpSFCtrlMed{}, \CtrlImpSFPct{}th percentile). The SF windows come from only \CtrlImpSFNTraj{} trajectories, too few for a meaningful trajectory-level bootstrap CI, so none is reported.
     \item In RB, the domain-mean normalised $u_y$ offset is \CtrlRBOffImpOne{} (step 1) and \CtrlRBOffImpTen{} (step 10) true-$u_y$ RMS for the impulse, against \CtrlRBOffBaseTen{} for the unsteered rollout at step 10.
     \end{itemize}
+    \emph{Interpretation.} The target's retention is typical of random-neuron impulses, so it is not a property of this neuron.
+    The comparison is also weak: the controls are matched in residual-stream norm, not in effect. The target's mean step-1 shift is \CtrlImpRBEffRatio{}$\times$ (RB) and \CtrlImpSFEffRatio{}$\times$ (SF) the median control's, so the controls' retention is a ratio of much smaller, noisier numbers.
+    In RB the offset that the wall constraint forbids decays over ten steps but stays well above the unsteered rollout's. The model therefore does not enforce $\int u_y\,dx=0$ within ten steps, and the impulse result is not evidence of learned momentum physics in either dataset.
     \fi
     \item \textbf{Top-10\% recovery fine-tuning (\texttt{GPhyT-S}):} running 120 AdamW~\cite{loshchilov2019adamw} steps ($\mathrm{lr}=5\times 10^{-5}$, \texttt{seed=42}) under Top-10\% mean-ablation on the 3-dataset Discovery split (\texttt{--phase run4\_ft}) reduces held-out Top-10\% 1-step error from \RecFTPreOne{}$\times \to$ \RecFTPostOne{}$\times$ and slashes midpoint 10-step rollout error from \textbf{\RecFTPreTen{}$\times \to$ \RecFTPostTen{}$\times$} (\textbf{\RecFTRollGain{}$\times$}, seed 42), with a dense-mode trade-off (\RecFTDenseRatio{}$\times$ unmasked 1-step NMSE).
     \ifdefined\FTSeedsN
-    Over \FTSeedsN{} seed(s) (\FTSeedsList{}), the post-fine-tune 10-step ratio is \FTSeedsPostTenMean{} $\pm$ \FTSeedsPostTenSd{} (mean $\pm$ SD), down from \FTSeedsPreTenMean{} $\pm$ \FTSeedsPreTenSd{}.
+    \emph{Post-hoc control (audit):} over \FTSeedsN{} fine-tuning seeds (\FTSeedsList{}), the post-fine-tune 10-step ratio is \FTSeedsPostTenMean{} $\pm$ \FTSeedsPostTenSd{} (mean $\pm$ SD) and the 1-step ratio is \FTSeedsPostOneMean{} $\pm$ \FTSeedsPostOneSd{}. Before fine-tuning they are \FTSeedsPreTenMean{} and \FTSeedsPreOneMean{}; these are identical across seeds because the evaluation is deterministic and the seed changes only the fine-tuning.
+    The recovery is thus robust to the fine-tuning seed. It is still one model scale (S), one learning rate and one step budget, evaluated on fixed held-out windows.
     \fi
 \end{enumerate}
 
