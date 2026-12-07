@@ -55,14 +55,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_y",
         "nickname": "Up / Down Elevator Dial",
         "short_tag": "Output Vertical Flow",
-        "category": "Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": True,
         "summary_layman": (
             "Pushes fluid straight UP when turned positive (+) and straight DOWN when turned "
-            "negative (−). Direct weight inspection shows 96% pure vertical-velocity alignment."
+            "negative (−)."
         ),
         "summary_expert": (
-            "Output-block strict-local H6 pass (L31, 96% Direct Field Lens alignment with u_y); "
+            "Output-block amended post-hoc H6 pass (literal preregistration: fail on C2 only) (L31); "
             "1-step 100% patch locality is architecturally expected at L31, while step-3 retains 36.9% in the 4x4 halo."
         ),
     },
@@ -72,14 +72,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_x",
         "nickname": "Deep Left / Right Wind Dial",
         "short_tag": "5-Layers-Deep Horizontal Flow",
-        "category": "Deep Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Deep Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": True,
         "summary_layman": (
             "Sits 5 full layers deep inside the AI brain and still pushes fluid cleanly sideways: "
             "turning it UP pushes flow LEFT (←); turning it DOWN pushes flow RIGHT (→)."
         ),
         "summary_expert": (
-            "Non-trivial deep-interior strict-local H6 pass 5 transformer blocks before output: "
+            "Deep-interior amended post-hoc H6 pass (literal preregistration: fail on C2; C4 passes by a 0.0002 margin) 5 transformer blocks before output: "
             "60.0% 1-step and 28.7% step-3 locality, signed ablation z=+26.5, zero-shot OOD z=-8.95."
         ),
     },
@@ -89,7 +89,7 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vorticity",
         "nickname": "Counter-Clockwise Swirl Dial",
         "short_tag": "5-Layers-Deep Spin (↺)",
-        "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+        "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
         "flagship": True,
         "summary_layman": (
             "Acts like an invisible swirl spoon 5 layers deep: turning it UP biases fluid toward "
@@ -123,11 +123,11 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vorticity",
         "nickname": "Clockwise Swirl Twin Dial",
         "short_tag": "Opposing Spin Twin (↻)",
-        "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+        "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
         "flagship": False,
         "summary_layman": (
             "The mirror-image partner of L26 N3787: turning it UP spins fluid CLOCKWISE (↻), "
-            "and firing both twins together adds cleanly with 99.5% linear additivity."
+            "and firing both twins together gives a pair additivity of 0.995 (descriptive; no null distribution)."
         ),
         "summary_expert": (
             "Opposing Layer-26 vorticity unit (z_rn=-14.62, Gaussian controls SW p=0.39, 51.2% 1-step / "
@@ -140,14 +140,14 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vel_x",
         "nickname": "Output Left / Right Wind Dial",
         "short_tag": "Output Horizontal Flow",
-        "category": "Velocity Actuator (Strict Local H6 Pass)",
+        "category": "Velocity Actuator (Amended Post-Hoc H6 Pass; Literal: Fail)",
         "flagship": False,
         "summary_layman": (
             "An output-layer horizontal push dial orthogonal to L31 N213: turning it UP pushes "
-            "fluid RIGHT (→), and it transfers cleanly even onto unseen astrophysics clouds."
+            "fluid RIGHT (→), and the same push also appears on the held-out astrophysics (TRL) clouds."
         ),
         "summary_expert": (
-            "Output-block strict-local H6 pass acting on u_x (z_rn=+13.75, z_rd=+10.03, step-3 locality "
+            "Output-block amended post-hoc H6 pass (literal preregistration: fail) acting on u_x (z_rn=+13.75, z_rd=+10.03, step-3 locality "
             "15.4%, zero-shot OOD z=+14.58)."
         ),
     },
@@ -478,8 +478,8 @@ DATASET_SCENE_GUIDES: Dict[str, Dict[str, Any]] = {
         ),
     },
     "turbulent_radiative_layer_2D": {
-        "layman_name": "Astrophysical Cooling Cloud (Unseen Physics!)",
-        "expert_name": "Turbulent Radiative Mixing Layer (100% Zero-Shot OOD)",
+        "layman_name": "Astrophysical Cooling Cloud (Physics GPhyT Never Trained On)",
+        "expert_name": "Turbulent Radiative Mixing Layer (OOD: absent from GPhyT training; pilot-screened)",
         "short_label": "Astrophysics Cloud (Zero-Shot OOD)",
         "regime": "ood_physics",
         "x_label": "Streamwise Axis (x)",

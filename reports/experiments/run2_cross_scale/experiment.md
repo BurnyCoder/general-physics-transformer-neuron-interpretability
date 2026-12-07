@@ -6,6 +6,8 @@
 **Raw Results:** [`run2_scale_S.json`](../../../results/run2_scale_S.json), [`run2_scale_M.json`](../../../results/run2_scale_M.json), [`run2_scale_L.json`](../../../results/run2_scale_L.json), [`run2_scale_XL.json`](../../../results/run2_scale_XL.json)  
 **Figure:** [`fig4_cross_scale.png`](../../figures/fig4_cross_scale.png)
 
+> **Audit note (2026-12-06).** H3c had no p-value. With n = 4 scales and ρ = +1, the exact one-sided p is 1/24 = 0.0417. Within datasets the trend is not monotone (RB ρ = +0.4, SF ρ = +0.2), mean peak Spearman selectivity (the preregistered metric) also has ρ = +1 but random orthogonal directions show the same rise and score higher at every scale (post hoc), the non-preregistered Pearson |r| selectivity has ρ = −0.8, and `S` ran in `float32` while the other scales ran in `bfloat16` (the header line below says all four were `bfloat16`). See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+
 ---
 
 ## 1. Objective & Hypothesis (H3c)

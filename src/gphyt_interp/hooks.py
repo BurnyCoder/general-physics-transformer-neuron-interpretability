@@ -28,6 +28,42 @@ def get_mlp_modules(model: nn.Module, layer: int) -> Tuple[nn.LayerNorm, nn.Line
     return blk.norm2, blk.mlp.mlp[0], blk.mlp.mlp[1], blk.mlp.mlp[2]
 
 
+def residual_before_block(model: nn.Module, x: torch.Tensor, layer: int) -> torch.Tensor:
+    """Return the exact token stream entering attention block `layer` (no hooks needed).
+
+    Local explanation:
+        Mirrors `PhysicsTransformer.differentiate` (third_party/General-Physics-Transformer/
+        gphyt/models/transformer/model.py) step by step: optional finite-difference derivative channels,
+        tokenizer, optional absolute positional embedding, then blocks `0..layer-1`.
+    Global context:
+        An intervention at block `layer` cannot change blocks `< layer`, so control sweeps (thousands of
+        steered forward passes) cache this prefix once and run only `forward_from_block`.
+    """
+    h = x
+    if model.use_derivatives:
+        dt, dh, dw = model.derivatives(x)
+        h = torch.cat([x, dt, dh, dw], dim=-1)
+    h = model.tokenizer(h)
+    if model.init_pos_encodings is not None:
+        h = model.init_pos_encodings(h)
+    for blk in model.attention_blocks[:layer]:
+        h = blk(h)
+    return h
+
+
+def forward_from_block(model: nn.Module, x: torch.Tensor, h: torch.Tensor, layer: int) -> torch.Tensor:
+    """Finish a GPhyT forward pass from the cached block-`layer` input `h` (hooks on blocks >= `layer` fire).
+
+    Local explanation:
+        Runs blocks `layer..N-1`, the detokenizer, the residual `+ x` and keeps the last frame, exactly
+        like `PhysicsTransformer.forward` (`(differentiate(x) + x)[:, -1].unsqueeze(1)`).
+    """
+    for blk in model.attention_blocks[layer:]:
+        h = blk(h)
+    out = model.detokenizer(h) + x
+    return out[:, -1:]
+
+
 def random_orthogonal_matrix(dim: int, seed: int, device: torch.device, dtype: torch.dtype = torch.float32) -> torch.Tensor:
     """Sample a Haar-distributed random orthogonal matrix `Q` in `O(dim)` via QR with sign correction.
 
@@ -182,8 +218,13 @@ class GPhyTNeuronHookManager:
         complement: bool = False,
         random_mask: bool = False,
         seed: int = 42,
+        rank_by_magnitude: bool = False,
     ) -> None:
         """Retain (or ablate, if `complement=True`) Top-K post-GELU activations per token.
+
+        `rank_by_magnitude=True` ranks by raw `|a|` as written in `reports/preregistration.md` H1, while
+        still mean-ablating the dropped coordinates; the default ranks by `|a - baseline|` (as implemented
+        for every 2026-12-05 result).
 
         Local explanation:
             Follows Goodfire (`Neurons as an Interpretable Basis`, §2): ranks
@@ -214,7 +255,7 @@ class GPhyTNeuronHookManager:
                 # Sample independent random-K mask per token using deterministic generator.
                 scores = torch.rand(a.shape, generator=gen, dtype=torch.float32).to(a.device)
             else:
-                scores = (a - base).abs() if baseline is not None else a.abs()
+                scores = (a - base).abs() if (baseline is not None and not rank_by_magnitude) else a.abs()
 
             topk_idx = torch.topk(scores, k=k_clamped, dim=-1).indices
             keep_mask = torch.zeros_like(a, dtype=torch.bool)
@@ -254,8 +295,13 @@ class GPhyTNeuronHookManager:
         k: int,
         basis_q: torch.Tensor,
         baseline: Optional[torch.Tensor] = None,
+        force_roundtrip: bool = False,
     ) -> None:
         """Apply Top-K sparsification inside an orthogonal basis `Q` (`Q^T Q = I`), then rotate back.
+
+        `force_roundtrip=True` performs the centre -> rotate -> rotate back -> un-centre arithmetic even at K = d_mlp,
+        where the default returns the activations untouched. The K = 100 % rotation round-trip floor needs it: with
+        the shortcut, that floor is exactly 1 by construction and measures nothing (audit finding, 2026-12-07).
 
         Global context:
             Critical privileged-basis control (Elhage et al., 2023; Tigges et al.,
@@ -268,7 +314,7 @@ class GPhyTNeuronHookManager:
         def _fn(a: torch.Tensor) -> torch.Tensor:
             d_mlp = a.shape[-1]
             k_clamped = max(0, min(int(k), d_mlp))
-            if k_clamped == d_mlp:
+            if k_clamped == d_mlp and not force_roundtrip:
                 return a
             q = basis_q.to(device=a.device, dtype=a.dtype)
             base = (

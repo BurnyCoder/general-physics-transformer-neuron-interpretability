@@ -1,0 +1,42 @@
+{
+  "n_trajectories": {
+    "turbulent_radiative_layer_2D": 9,
+    "rayleigh_benard": 25,
+    "shear_flow": 16,
+    "euler_multi_quadrants_openBC": 10
+  },
+  "n_trajectories_total": 60,
+  "n_duplicate_groups": 0,
+  "duplicate_groups": [],
+  "files": {
+    "turbulent_radiative_layer_2D": [
+      "turbulent_radiative_layer_tcool_0.03.hdf5",
+      "turbulent_radiative_layer_tcool_0.06.hdf5",
+      "turbulent_radiative_layer_tcool_0.10.hdf5",
+      "turbulent_radiative_layer_tcool_0.18.hdf5",
+      "turbulent_radiative_layer_tcool_0.32.hdf5",
+      "turbulent_radiative_layer_tcool_0.56.hdf5",
+      "turbulent_radiative_layer_tcool_1.00.hdf5",
+      "turbulent_radiative_layer_tcool_1.78.hdf5",
+      "turbulent_radiative_layer_tcool_3.16.hdf5"
+    ],
+    "rayleigh_benard": [
+      "rayleigh_benard_Rayleigh_1e10_Prandtl_1.hdf5",
+      "rayleigh_benard_Rayleigh_1e10_Prandtl_10.hdf5",
+      "rayleigh_benard_Rayleigh_1e6_Prandtl_1.hdf5",
+      "rayleigh_benard_Rayleigh_1e8_Prandtl_1.hdf5",
+      "rayleigh_benard_Rayleigh_1e9_Prandtl_1.hdf5"
+    ],
+    "shear_flow": [
+      "shear_flow_Reynolds_1e4_Schmidt_1e-1.hdf5",
+      "shear_flow_Reynolds_1e4_Schmidt_1e0.hdf5",
+      "shear_flow_Reynolds_1e5_Schmidt_1e0.hdf5",
+      "shear_flow_Reynolds_5e4_Schmidt_1e0.hdf5"
+    ],
+    "euler_multi_quadrants_openBC": [
+      "euler_multi_quadrants_openBC_gamma_1.13_C3H8_16_chunk_40.hdf5"
+    ]
+  },
+  "method": "SHA-256 of the raw bytes of the first and last frame of every field, per trajectory",
+  "shear_flow_card_warning": "The Hugging Face shear_flow copy is v1.0; its card says about 80% of validation and test trajectories are exact copies of training trajectories (https://huggingface.co/datasets/polymathic-ai/shear_flow). Test-vs-train overlap is NOT tested here because the training split is not on disk."
+}

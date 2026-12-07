@@ -27,10 +27,43 @@ from gphyt_interp.config import CURATED_WELL_DATASETS, DATASET_FIELDS
 from huggingface_hub import hf_hub_download
 
 
-def download_well_dataset_files(dataset_name: str, data_dir: Path) -> List[Path]:
-    """Download the curated test HDF5 files and `stats.yaml` for one Well dataset."""
+def dataset_file_names(dataset_name: str, file_set: str = "study") -> List[str]:
+    """Return the allow-listed relative HDF5 paths of one Well dataset for a file set.
+
+    Local explanation:
+        `file_set="study"` -> `CURATED_WELL_DATASETS[ds]["files"]` (exact files of the original study);
+        `file_set="replication"` -> `["replication_files"]` (fresh files for the 2026-12-06 H6 replication).
+    Global context:
+        Every loader goes through this allow-list instead of globbing the data folder, so downloading
+        new files can never silently re-partition the trajectory-disjoint splits of earlier results.
+    """
     if dataset_name not in CURATED_WELL_DATASETS:
         raise ValueError(f"Unknown dataset '{dataset_name}'. Options: {list(CURATED_WELL_DATASETS)}")
+    key = {"study": "files", "replication": "replication_files"}.get(file_set)
+    if key is None:
+        raise ValueError(f"Unknown file_set '{file_set}'. Options: study, replication")
+    return [str(r) for r in CURATED_WELL_DATASETS[dataset_name].get(key, [])]
+
+
+def resolve_dataset_files(dataset_name: str, data_dir: Path, file_set: str = "study") -> List[Path]:
+    """Return the sorted local paths of an allow-listed file set, raising if any file is missing.
+
+    Local explanation:
+        Sorting reproduces the order of the old `sorted(test_dir.glob("*.hdf5"))` loader, which fixes the
+        global trajectory ids that `partition_trajectories` permutes. A missing file raises instead of
+        silently changing the split.
+    """
+    paths = sorted(data_dir / dataset_name / rel for rel in dataset_file_names(dataset_name, file_set))
+    missing = [p.name for p in paths if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"{dataset_name} ({file_set}) is missing {missing}; run download_well_dataset_files(..., file_set='{file_set}')"
+        )
+    return paths
+
+
+def download_well_dataset_files(dataset_name: str, data_dir: Path, file_set: str = "study") -> List[Path]:
+    """Download one allow-listed file set of a Well dataset plus its `stats.yaml` (skips files already present)."""
     spec = CURATED_WELL_DATASETS[dataset_name]
     repo_id = str(spec["hf_repo"])
     ds_root = data_dir / dataset_name
@@ -38,17 +71,13 @@ def download_well_dataset_files(dataset_name: str, data_dir: Path) -> List[Path]
 
     # Download stats.yaml first for reference dataset normalization constants.
     stats_rel = str(spec["stats_file"])
-    stats_local = ds_root / stats_rel
-    if not stats_local.exists():
+    if not (ds_root / stats_rel).exists():
         hf_hub_download(repo_id=repo_id, filename=stats_rel, repo_type="dataset", local_dir=str(ds_root))
 
-    local_files: List[Path] = []
-    for rel_path in spec["files"]:
-        target = ds_root / str(rel_path)
-        if not target.exists():
-            hf_hub_download(repo_id=repo_id, filename=str(rel_path), repo_type="dataset", local_dir=str(ds_root))
-        local_files.append(target)
-    return local_files
+    for rel_path in dataset_file_names(dataset_name, file_set):
+        if not (ds_root / rel_path).exists():
+            hf_hub_download(repo_id=repo_id, filename=rel_path, repo_type="dataset", local_dir=str(ds_root))
+    return resolve_dataset_files(dataset_name, data_dir, file_set)
 
 
 def partition_trajectories(

@@ -4,6 +4,9 @@
 **Status:** Completed  
 **Raw Results:** [`results/run0_vram_probe.json`](../../../results/run0_vram_probe.json), [`results/run0_baseline_mse.json`](../../../results/run0_baseline_mse.json)
 
+> **Audit note (2026-12-06).** The loader used every HDF5 file on disk, which added a `rayleigh_benard` Ra = 1e6 file and 9 TRL files to the corpus; each phase now reads an explicit allow-list. The preregistered per-channel NMSE was not saved for later sparsified conditions. TRL was screened in an exploratory pilot, so it is held out but not "strictly isolated". See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+
+
 ## 1. Objective
 1. Apply the pre-specified hardware selection rule ([preregistration.md](../../preregistration.md) Section 1) on our local **NVIDIA GeForce RTX 5070 Laptop GPU (8 GB VRAM)** to lock the largest fitting GPhyT model as our Main Model.
 2. Verify intact baseline 1-step and 10-step rollout accuracy on real held-out test trajectories across all **four preregistered domains** from [The Well](https://huggingface.co/polymathic-ai) (`rayleigh_benard`, `shear_flow`, `euler_multi_quadrants_openBC` `chunk_40`, and 100%-isolated zero-shot OOD `turbulent_radiative_layer_2D`), confirming field mapping, Euler momentum-to-velocity conversion ($\mathbf{u} = \mathbf{m}/\rho$), spatial orientation, and dataset-level `zscore` normalization.

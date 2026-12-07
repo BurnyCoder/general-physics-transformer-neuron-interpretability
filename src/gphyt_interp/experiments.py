@@ -38,7 +38,9 @@ from gphyt_interp.sae_baseline import (
     train_batchtopk_sae,
 )
 from gphyt_interp.sparsity import (
+    estimate_discovery_neuron_baselines,
     evaluate_model_on_windows,
+    rotation_roundtrip_floor,
     run_cayley_rotational_recovery,
     run_sparsity_and_privileged_basis_suite,
 )
@@ -116,6 +118,13 @@ def _estimate_layer_neuron_means(
             sums[l] += flat.sum(dim=0)
         n_tok += cache["post"][unique_layers[0]].numel() // d_mlp
     return {l: (sums[l] / max(n_tok, 1)).numpy().astype(np.float32) for l in unique_layers}
+
+
+def _glass_delta(target: float, controls: Sequence[float]) -> float:
+    """(|target| - mean|controls|) / sd|controls|: the preregistered H6 "Cohen's d" for one target unit."""
+    a = np.abs(np.asarray(controls, dtype=np.float64))
+    sd = float(a.std(ddof=1)) if a.size > 1 else 0.0
+    return float((abs(float(target)) - a.mean()) / sd) if sd > 0 else float("inf")
 
 
 def _select_representative_layers(num_layers: int) -> List[int]:
@@ -396,7 +405,12 @@ def run1_steer_main(
                 rollout_steps=min(15, rollout_test_windows[0].y.shape[0] if rollout_test_windows else 1),
             )
 
-    # Apply Holm-Bonferroni family-wise error control to BOTH C2 AND C5 tests across all candidates.
+    # Holm-Bonferroni adjusted p-values are COMPUTED for C2 (permutation + Student-t) and C5 (patch + ablation)
+    # across all candidates, but the AMENDED (post-hoc, 2026-12-05) criteria below only USE the Holm-adjusted
+    # Student-t (and only when controls pass Shapiro-Wilk); C2 otherwise uses |z| > 1.5 + raw p < 0.05 and C5
+    # uses raw p < 0.05 inside `validate_steered_neuron`. The LITERAL preregistered flags (Holm p_adj < 0.001 +
+    # Glass's Delta > 1.5 for C2, strict > 0.60 for C4, Holm patch p_adj < 0.01 for C5) are stored next to them.
+    # See reports/preregistration-addendum-2026-12-06.md §1.
     adj_n = holm_bonferroni(raw_p_neurons)
     adj_d = holm_bonferroni(raw_p_dirs)
     adj_nt = holm_bonferroni([r["vs_random_neurons"]["p_value_t"] for r in verified_list])
@@ -425,6 +439,14 @@ def run1_steer_main(
             and (pdt < 0.001 if rd.get("controls_normal", False) else rd.get("ratio_to_max_control", 0.0) > 1.0)
         )
         c = row["criteria"]
+        c["c2_literal"] = bool(
+            pn < 0.001 and pd < 0.001
+            and _glass_delta(row["operating_target_shift"], row["random_neuron_shifts"]) > 1.5
+            and _glass_delta(row["operating_target_shift"], row["random_direction_shifts"]) > 1.5
+        )
+        c["c4_literal"] = bool(row["localized_patch_energy_frac"] > 0.60)
+        c["c5_literal"] = bool(row["mean_ablation_signed_shift"] > 0.0 or pp < 0.01)
+        c["passes_literal_prereg"] = bool(c["c1_monotonic"] and c["c2_literal"] and c["c3_spec_and_rollout"] and c["c4_literal"] and c["c5_literal"])
         c["c2_vs_controls"] = bool(c2_rn_ok and c2_rd_ok)
         c["c2_perm_holm_lt_005"] = bool(pn < 0.05 and pd < 0.05)
         c["c2_parametric_t_holm_lt_0001"] = bool(pnt < 0.001 and pdt < 0.001)
@@ -503,6 +525,49 @@ def run1_steer_main(
     return steering_summary
 
 
+def _run1_sparsity_stage(cfg: InterpConfig, variant: str, dtype_name: str, model: nn.Module, disc_wins: Sequence[TrajectoryWindow],
+                         test_wins: Sequence[TrajectoryWindow], rollout_test_windows: Sequence[TrajectoryWindow],
+                         layers: List[int], device: torch.device, dtype: torch.dtype, provenance: Dict[str, Any],
+                         logger: Any) -> Dict[str, Any]:
+    """R1.1: 1-step and 10-step sparsity / privileged-basis sweeps; writes run1_sparsity_<variant>.json, returns 1-step."""
+    logger.info(
+        "R1.1: Running 1-step (%d test wins / %d trajs) & 10-step (%d rollout wins) sparsity sweeps across %d layers...",
+        len(test_wins), len({w.unique_traj_key for w in test_wins}), len(rollout_test_windows), len(layers),
+    )
+    sparsity_1step = run_sparsity_and_privileged_basis_suite(
+        model=model,
+        discovery_windows=disc_wins[:36],
+        test_windows=list(test_wins),
+        layers=layers,
+        device=device,
+        dtype=dtype,
+        k_fractions=(0.01, 0.02, 0.05, 0.08, 0.10, 0.20, 0.50),
+        orth_seeds=(101, 202, 303),
+        rollout_steps=1,
+        include_pca=True,
+        use_mean_baseline=True,
+    )
+    sparsity_10step = run_sparsity_and_privileged_basis_suite(
+        model=model,
+        discovery_windows=disc_wins[:24],
+        test_windows=list(rollout_test_windows)[:18],
+        layers=layers,
+        device=device,
+        dtype=dtype,
+        k_fractions=(0.05, 0.10, 0.20, 0.50),
+        orth_seeds=(101, 202, 303),
+        rollout_steps=10,
+        include_pca=True,
+        use_mean_baseline=True,
+    )
+    _save_json(
+        cfg.results_dir / f"run1_sparsity_{variant}.json",
+        {"variant": variant, "dtype": dtype_name, "split_provenance": provenance, "step1": sparsity_1step, "rollout10": sparsity_10step},
+    )
+    logger.info("R1.1 complete -> saved run1_sparsity_%s.json", variant)
+    return sparsity_1step
+
+
 def run1_clean_main(
     cfg: InterpConfig,
     variant: str,
@@ -535,57 +600,29 @@ def run1_clean_main(
     all_eval_test_wins = test_wins + (list(ood_test_windows) if ood_test_windows else [])
     provenance = _split_provenance(splits, ood_test_windows)
 
+    # Stage-level resume (runs > 30 min must survive an OS restart): a stage whose result file already exists in
+    # cfg.results_dir is loaded instead of recomputed. Each stage is seeded, so resuming gives the same files.
+    def _done(name: str) -> Optional[Dict[str, Any]]:
+        path = cfg.results_dir / f"run1_{name}_{variant}.json"
+        if not path.exists():
+            return None
+        logger.info("Resume: %s exists, skipping that stage", path.name)
+        return json.loads(path.read_text(encoding="utf-8"))
+
     # ---- R1.1: Pillar 1 Functional Sparsity & Privileged-Basis Suite (1-step & 10-step rollout, WITH PCA!) ----
-    logger.info(
-        "R1.1: Running 1-step (%d test wins / %d trajs) & 10-step (%d rollout wins) sparsity sweeps across %d layers...",
-        len(all_eval_test_wins),
-        len({w.unique_traj_key for w in all_eval_test_wins}),
-        len(rollout_test_windows),
-        num_layers,
-    )
-    sparsity_1step = run_sparsity_and_privileged_basis_suite(
-        model=model,
-        discovery_windows=disc_wins[:36],
-        test_windows=all_eval_test_wins,
-        layers=all_layers,
-        device=device,
-        dtype=dtype,
-        k_fractions=(0.01, 0.02, 0.05, 0.08, 0.10, 0.20, 0.50),
-        orth_seeds=(101, 202, 303),
-        rollout_steps=1,
-        include_pca=True,
-        use_mean_baseline=True,
-    )
-    sparsity_10step = run_sparsity_and_privileged_basis_suite(
-        model=model,
-        discovery_windows=disc_wins[:24],
-        test_windows=list(rollout_test_windows)[:18],
-        layers=all_layers,
-        device=device,
-        dtype=dtype,
-        k_fractions=(0.05, 0.10, 0.20, 0.50),
-        orth_seeds=(101, 202, 303),
-        rollout_steps=10,
-        include_pca=True,
-        use_mean_baseline=True,
-    )
-    _save_json(
-        cfg.results_dir / f"run1_sparsity_{variant}.json",
-        {
-            "variant": variant,
-            "dtype": dtype_name,
-            "split_provenance": provenance,
-            "step1": sparsity_1step,
-            "rollout10": sparsity_10step,
-        },
-    )
-    live.emit("R1.1_sparsity", 1, {"variant": variant, "intact_nmse": sparsity_1step["intact"]["nmse_ci"]["mean"]})
-    logger.info("R1.1 complete -> saved run1_sparsity_%s.json", variant)
+    prev = _done("sparsity")
+    if prev is not None:
+        sparsity_1step = prev["step1"]
+    else:
+        sparsity_1step = _run1_sparsity_stage(cfg, variant, dtype_name, model, disc_wins, all_eval_test_wins, rollout_test_windows,
+                                              all_layers, device, dtype, provenance, logger)
+        live.emit("R1.1_sparsity", 1, {"variant": variant, "intact_nmse": sparsity_1step["intact"]["nmse_ci"]["mean"]})
 
     # ---- R1.2: Lie-Algebra Rotational Kurtosis Recovery across early/mid/late layers (n_null=1000) ----
     logger.info("R1.2: Running Lie-algebra rotational recovery (n_null=1000) on representative layers %s...", rep_layers)
-    rot_results: Dict[str, Any] = {}
-    for l in rep_layers:
+    prev = _done("rotation")
+    rot_results: Dict[str, Any] = prev["layers"] if prev is not None else {}
+    for l in ([] if prev is not None else rep_layers):
         acts_l, _ = _collect_layer_activations_and_obs(model, disc_wins[:24], l, device, dtype, max_tokens=4096)
         rot_l = run_cayley_rotational_recovery(
             acts_l, subspace_dim=128, steps=350, lr=0.05, seeds=(0, 1, 2), n_null=1000, device=device
@@ -599,27 +636,35 @@ def run1_clean_main(
             rot_l["n_null"],
             rot_l["p_value_vs_null"],
         )
-    _save_json(
-        cfg.results_dir / f"run1_rotation_{variant}.json",
-        {"variant": variant, "split_provenance": provenance, "layers": rot_results},
-    )
+    if prev is None:
+        _save_json(
+            cfg.results_dir / f"run1_rotation_{variant}.json",
+            {"variant": variant, "split_provenance": provenance, "layers": rot_results},
+        )
 
     # ---- R1.3: Full-Model Neuron Census (Pearson |r|, Spearman |rho|, Tail Purity, Direct Field Lens) ----
     logger.info("R1.3: Running full-model neuron census across all %d layers...", num_layers)
-    census_res = run_neuron_census(
-        model=model,
-        windows=disc_wins[:40],
-        layers=all_layers,
-        device=device,
-        dtype=dtype,
-        patch_size=cfg.patch_size,
-    )
-    census_arrays = census_res.pop("arrays")
-    np.savez_compressed(cfg.results_dir / f"run1_census_{variant}.npz", **census_arrays)
-    _save_json(
-        cfg.results_dir / f"run1_census_{variant}.json",
-        {"variant": variant, "split_provenance": provenance, **census_res},
-    )
+    census_npz = cfg.results_dir / f"run1_census_{variant}.npz"
+    prev = _done("census") if census_npz.exists() else None
+    if prev is not None:
+        census_res = prev
+        with np.load(census_npz) as z:
+            census_arrays = {k: z[k] for k in z.files}
+    else:
+        census_res = run_neuron_census(
+            model=model,
+            windows=disc_wins[:40],
+            layers=all_layers,
+            device=device,
+            dtype=dtype,
+            patch_size=cfg.patch_size,
+        )
+        census_arrays = census_res.pop("arrays")
+        np.savez_compressed(census_npz, **census_arrays)
+        _save_json(
+            cfg.results_dir / f"run1_census_{variant}.json",
+            {"variant": variant, "split_provenance": provenance, **census_res},
+        )
     logger.info(
         "R1.3 complete: Pearson native=%.4f vs rnd=%.4f | Spearman native=%.4f vs rnd=%.4f (p=%.4g)",
         census_res["overall_native_corr_ci"]["mean"],
@@ -635,7 +680,10 @@ def run1_clean_main(
     subcircuit_out: Dict[str, Any] = {}
     recovery_out: Dict[str, Any] = {}
     rng = np.random.default_rng(cfg.seed)
-    for l in rep_layers:
+    prev_sub, prev_rec = _done("subcircuits"), _done("eval_recovery")
+    if prev_sub is not None and prev_rec is not None:  # both files written together at the end of this stage
+        subcircuit_out, recovery_out = prev_sub["layers"], prev_rec["layers"]
+    for l in ([] if prev_sub is not None and prev_rec is not None else rep_layers):
         d_mlp = model.attention_blocks[l].mlp.mlp[0].out_features
         corrs_l = census_arrays[f"L{l}_native_max_abs_corr"]
         top20 = np.argsort(corrs_l)[-20:][::-1].tolist()
@@ -690,6 +738,22 @@ def run1_clean_main(
         cfg.results_dir / f"run1_eval_recovery_{variant}.json",
         {"variant": variant, "split_provenance": provenance, "layers": recovery_out},
     )
+
+    # ---- R1.6: K = 100 % rotation round-trip floor (audit 2026-12-07) ----
+    # The floor stored inside run1_sparsity_<variant>.json by the first clean run is exactly 1 by construction (the
+    # rotated-basis hook returned its input at K = d_mlp). This stage measures it with the same windows and the same
+    # Discovery means as R1.1, in its own file, so a resumed run only has to do this stage.
+    if _done("floor") is None:
+        logger.info("R1.6: Measuring the K = 100%% rotation round-trip floor (identity and Haar Q, all %d layers)...", num_layers)
+        floor_out: Dict[str, Any] = {"variant": variant, "split_provenance": provenance}
+        for horizon, d_wins, t_wins, steps in (("step1", disc_wins[:36], all_eval_test_wins, 1),
+                                               ("rollout10", disc_wins[:24], list(rollout_test_windows)[:18], 10)):
+            stats_h = estimate_discovery_neuron_baselines(model, d_wins, all_layers, device, dtype)  # exact float64 means
+            intact_h = evaluate_model_on_windows(model, t_wins, device, dtype, hook_setup_fn=None, rollout_steps=steps)
+            floor_out[horizon] = rotation_roundtrip_floor(model, t_wins, all_layers, {l: stats_h[l]["mean"] for l in all_layers},
+                                                          intact_h, device, dtype, rollout_steps=steps)
+            logger.info("  %s floor: %s", horizon, floor_out[horizon])
+        _save_json(cfg.results_dir / f"run1_floor_{variant}.json", floor_out)
 
     del model
     gc.collect()
@@ -921,7 +985,7 @@ def run3_sae_and_probe_baselines(
             alpha=0.05,
         )
 
-        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds, calibrated JumpReLU inference).
+        # Multi-seed BatchTopK SAEs (default k=32, 4x expansion, 3 seeds, one calibrated global inference threshold, Bussmann et al. 2024 §3.1).
         seed_audits = []
         for s in seeds:
             ckpt_p = cfg.ckpt_dir / "saes" / f"sae_{variant}_L{l}_exp{expansion}_k32_s{s}_v2.pt"
@@ -1306,8 +1370,6 @@ def run4_recovery_finetune(
         saves the exact reproducible result to `results/run4_recovery_finetune_{variant}.json`.
     """
     from gphyt_interp.observables import compute_physics_losses
-    from gphyt_interp.sparsity import estimate_discovery_neuron_baselines
-
     logger = setup_run_logger(f"run4_recovery_ft_{variant}", cfg.logs_dir)
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -1395,7 +1457,8 @@ def run4_recovery_finetune(
         "post_ft_dense_step1_ratio": float(post_ft_dense_1["nmse_ci"]["mean"] / i1),
         "train_curve": train_curve,
     }
-    _save_json(cfg.results_dir / f"run4_recovery_finetune_{variant}.json", out)
+    # Seed 42 keeps the original filename; extra audit seeds (43, 44) get a suffix so nothing is overwritten.
+    _save_json(cfg.results_dir / f"run4_recovery_finetune_{variant}{'' if seed == 42 else f'_seed{seed}'}.json", out)
     logger.info(
         "Run 4.2 recovery FT (%s) complete: 1-step %.3fx -> %.3fx | 10-step %.3fx -> %.3fx",
         variant,

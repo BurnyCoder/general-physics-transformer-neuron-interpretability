@@ -11,8 +11,10 @@ Global context:
       2. Validation-split candidate shortlisting (zero test cherry-picking).
       3. Full causal validation on Held-Out Test trajectories & zero-shot OOD
          physics:
-           - Monotonic dose-response over alpha in [-5, +5] sigma
-           - Exact norm-matched random-neuron (M=30) & random-direction (M=30) controls
+           - Monotonic dose-response over alpha in {-3, ..., +3} sigma (preregistered grid)
+           - Norm-matched random-neuron & random-direction controls (M=30 default, M=100 for the
+             post-hoc high-power subset; the 2026-12-06 confirmatory replication in `h6_replication.py`
+             enumerates all 5,119 other neurons of the layer and 7,500 random directions)
            - Target-to-collateral specificity ratio & 10-step rollout stability
            - Spatially-localized 2x2 patch steering & downstream propagation
            - Necessity ablation & counterfactual activation patching

@@ -28,6 +28,7 @@ from gphyt_interp.data_loader import (
     TrajectoryWindow,
     WellPhysicsSplitDataset,
     download_well_dataset_files,
+    resolve_dataset_files,
 )
 from gphyt_interp.logging_utils import setup_run_logger
 from gphyt_interp.model_loader import (
@@ -58,15 +59,20 @@ def load_curated_splits(
     normalization: str = "zscore",
     use_existing_only: bool = True,
 ) -> Dict[str, List[TrajectoryWindow]]:
-    """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets."""
+    """Load trajectory-disjoint Discovery, Validation, and Held-Out Test windows across datasets.
+
+    Local explanation:
+        Uses the `file_set="study"` allow-list (exact files of the original study), never a folder glob,
+        so files downloaded later (e.g. the H6 replication files) cannot change these splits.
+    """
     per_ds: Dict[str, Dict[str, List[TrajectoryWindow]]] = {"discovery": {}, "val": {}, "test": {}}
     for ds_name in datasets:
-        test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
-        if use_existing_only and existing_h5:
-            files = existing_h5
-        else:
-            files = download_well_dataset_files(ds_name, cfg.data_dir)
+        try:
+            files = resolve_dataset_files(ds_name, cfg.data_dir, file_set="study")
+        except FileNotFoundError:
+            if use_existing_only:
+                raise
+            files = download_well_dataset_files(ds_name, cfg.data_dir, file_set="study")
         stats_path = cfg.data_dir / ds_name / "stats.yaml"
         for split in ("discovery", "val", "test"):
             ds = WellPhysicsSplitDataset(
@@ -104,12 +110,21 @@ def load_ood_all_windows(
     dt_stride: int = 1,
     max_windows_per_traj: int = 3,
     normalization: str = "zscore",
+    file_set: str = "study",
 ) -> List[TrajectoryWindow]:
-    """Load ALL trajectories of 100% held-out zero-shot OOD datasets (never used in Discovery/Val)."""
+    """Load ALL trajectories (split="all") of the allow-listed files of the given datasets.
+
+    Local explanation:
+        `file_set="study"` serves the zero-shot OOD dataset (TRL, never in Discovery/Validation of this
+        study); `file_set="replication"` serves the fresh RB/SF files of the 2026-12-06 H6 replication.
+        Datasets whose file set is empty are skipped.
+    """
     wins: List[TrajectoryWindow] = []
     for ds_name in ood_datasets:
-        test_dir = cfg.data_dir / ds_name / "data" / "test"
-        existing_h5 = sorted(p for p in test_dir.glob("*.hdf5") if p.is_file() and not p.name.startswith(".") and p.stat().st_size > 20_000_000) if test_dir.exists() else []
+        try:
+            existing_h5 = resolve_dataset_files(ds_name, cfg.data_dir, file_set=file_set)
+        except FileNotFoundError:
+            existing_h5 = []
         if not existing_h5:
             continue
         stats_path = cfg.data_dir / ds_name / "stats.yaml"
@@ -252,6 +267,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "run4_ft",
             "steering_sweeps",
             "steering_lab",
+            "run5_h6_replicate",
+            "audit_reanalysis",
+            "audit_controls",
+            "data_integrity",
+            "run1_consistency",
             "dashboard",
         ],
         required=True,
@@ -261,12 +281,37 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--dtype", type=str, default=None, help="Override precision (bfloat16, float32)")
     parser.add_argument("--norm", type=str, default="zscore", choices=["instance", "zscore"])
     parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
+    parser.add_argument("--max-units", type=int, default=None, help="run5_h6_replicate: only the first N units (timing pilot)")
+    parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run; audit_controls: skip the extra fine-tune seeds")
+    parser.add_argument("--results-subdir", type=str, default=None,
+                        help="Write this phase's results to results/<subdir>/ (audit re-runs keep the original files intact)")
     args = parser.parse_args(argv)
     cfg = InterpConfig()
     cfg.ensure_dirs()
+    # Read the Run-0 probe (locked variant/dtype) from the top-level results folder BEFORE any redirect below.
+    probe_path = cfg.results_dir / "run0_vram_probe.json"
+    if args.results_subdir:
+        cfg.results_dir = cfg.results_dir / args.results_subdir
+        cfg.results_dir.mkdir(parents=True, exist_ok=True)
 
     if args.phase == "run0":
         run0_vram_and_baseline(cfg, datasets=args.datasets)
+        return
+    if args.phase == "data_integrity":
+        # CPU-only duplicate-trajectory check over every allow-listed file (2026-12-07 audit; shear_flow v1.0 card warning).
+        from gphyt_interp.data_integrity import run_data_integrity
+        from gphyt_interp.logging_utils import setup_run_logger
+
+        run_data_integrity(cfg.data_dir, cfg.results_dir, setup_run_logger("data_integrity", cfg.logs_dir))
+        return
+    if args.phase == "run1_consistency":
+        # CPU-only: original run1_*_<variant>.json vs the clean re-run in results/<subdir>/ (addendum section 3).
+        from gphyt_interp.logging_utils import setup_run_logger
+        from gphyt_interp.run1_consistency import run_run1_consistency
+
+        top = cfg.results_dir.parent if args.results_subdir else cfg.results_dir
+        run_run1_consistency(top, args.results_subdir or "run1_clean_rerun", args.variant or "XL",
+                             setup_run_logger("run1_consistency", cfg.logs_dir))
         return
     if args.phase == "dashboard":
         import uvicorn
@@ -277,7 +322,6 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         return
 
     # Load locked Main Model from Run 0 probe unless explicitly overridden.
-    probe_path = cfg.results_dir / "run0_vram_probe.json"
     if probe_path.exists():
         probe_data = json.loads(probe_path.read_text(encoding="utf-8"))
         variant = args.variant or probe_data["locked_main_variant"]
@@ -292,6 +336,27 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     split_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "ood_physics"]
     ood_phys_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] == "ood_physics"]
     ood_all_ds = [d for d in args.datasets if CURATED_WELL_DATASETS[d]["regime"] != "in_distribution"]
+
+    if args.phase == "audit_reanalysis":
+        # Offline literal-preregistration re-analysis of stored results (reports/preregistration-addendum-2026-12-06.md §1).
+        from gphyt_interp.audit_reanalysis import run_audit_reanalysis
+        from gphyt_interp.logging_utils import setup_run_logger
+
+        run_audit_reanalysis(cfg.results_dir, variant=args.variant or "XL", logger=setup_run_logger("audit_reanalysis", cfg.logs_dir))
+        return
+
+    if args.phase == "audit_controls":
+        from gphyt_interp.audit_controls import run_audit_controls_main
+
+        run_audit_controls_main(cfg, variant, dtype_name, args.norm, split_datasets=split_ds, skip_finetune=args.skip_exploratory)
+        return
+
+    if args.phase == "run5_h6_replicate":
+        # Confirmatory H6 replication on fresh trajectories (reports/preregistration-addendum-2026-12-06.md §2).
+        from gphyt_interp.h6_replication import run5_h6_replicate_main
+
+        run5_h6_replicate_main(cfg, variant, dtype_name, args.norm, max_units=args.max_units, skip_exploratory=args.skip_exploratory)
+        return
 
     if args.phase in ("run1_steer", "run1"):
         # Strict zero-shot OOD guarantee: Discovery & Validation come EXCLUSIVELY from In-Distribution

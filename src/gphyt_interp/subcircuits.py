@@ -83,8 +83,11 @@ def decompose_preactivation_exact(
         Upstream residual stream at `(b, t, hp, wp)` is strictly:
         `h_att[L] = tok + sum_{l=0..L} att[l] + sum_{l=0..L-1} (mlp_down_bias[l] + sum_j a[l,j] W_down[l][:, j])`.
         Returning both the exact vector of per-component contributions `c_u` and
-        the reconstruction error `|sum(c_u) + b_total - z_actual|` verifies zero
-        attribution leakage (`< 1e-4` in fp32).
+        the reconstruction error `|sum(c_u) + b_total - z_actual|` checks attribution
+        leakage: `< 1e-4` in fp32 (`tests/test_subcircuits.py`), but on the bf16
+        gphyt-XL activation caches the stored `max_taylor_rec_err` reaches ~0.08
+        (`results/run1_subcircuits_XL.json`, audit 2026-12-06), i.e. the decomposition
+        is approximate at bf16 precision.
     """
     b, t, hp, wp = token_coords
     norm2, _, _, _ = get_mlp_modules(model, layer)

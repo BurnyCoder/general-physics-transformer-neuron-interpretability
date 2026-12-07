@@ -40,6 +40,30 @@
   <main class="container">
     <section id="kpi-grid" class="kpi-grid"></section>
 
+    <section class="panel" id="scoreboard-panel">
+      <h2>Verdict Scoreboard: Literal Preregistration vs. As First Published</h2>
+      <p>
+        Each hypothesis was <a href="https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/reports/preregistration.md" target="_blank" rel="noopener">preregistered</a>.
+        An independent audit (2026-12-06) re-checked every verdict against the rule as written. The "As published" column is what the first version (2026-12-05) claimed, partly under criteria changed after seeing results.
+        Rows are generated from <code>results/audit_reanalysis_XL.json</code>, the same rows as the paper's scoreboard table.
+      </p>
+      <div class="table-wrap">
+        <table id="scoreboard-table">
+          <thead><tr><th>Hypothesis</th><th>Preregistered rule</th><th>Literal verdict (audit)</th><th>As published 2026-12-05</th><th>Evidence</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p style="margin-top:14px">
+        Two audit figures, both generated from the results files. Left: the H1 sparsity ratio depends on how trajectories are aggregated
+        (the pooled ratio is dominated by the out-of-distribution dataset). Right: the confirmatory H6 replication on 18 fresh trajectories,
+        each headline neuron's effect (red line) against all other neurons of its layer (blue) and 7,500 random directions (purple).
+      </p>
+      <div class="media-grid" style="margin-top:8px">
+        <img src="media/fig7_h1_aggregation.png" alt="H1 sparsity ratio under four aggregations, per dataset" />
+        <img src="media/fig8_h6_replication.png" alt="Confirmatory H6 replication: target effect vs complete random-neuron and random-direction nulls" />
+      </div>
+    </section>
+
     <section class="panel" id="interactive-lab-panel">
       <div class="section-hdr-row">
         <div>
@@ -63,9 +87,10 @@
         <span class="jt" data-term="privileged_basis" tabindex="0" role="button">privileged sparse basis</span> compared to
         <span class="jt" data-term="orth_q" tabindex="0" role="button">random rotations</span>,
         <span class="jt" data-term="pca_basis" tabindex="0" role="button">PCA</span>, and
-        <span class="jt" data-term="batchtopk_sae" tabindex="0" role="button">BatchTopK SAEs</span>, and steer single neurons to physically control velocity,
-        <span class="jt" data-term="vorticity" tabindex="0" role="button">vorticity</span>, and simulated clock speed—verifying
-        <span class="jt" data-term="trl_ood" tabindex="0" role="button">zero-shot OOD</span> transfer to unseen astrophysics.
+        <span class="jt" data-term="batchtopk_sae" tabindex="0" role="button">BatchTopK SAEs</span>, and steer single neurons to shift velocity,
+        <span class="jt" data-term="vorticity" tabindex="0" role="button">vorticity</span>, and the simulated clock speed, including on the held-out
+        <span class="jt" data-term="trl_ood" tabindex="0" role="button">out-of-distribution</span> astrophysics dataset (screened in a pilot, so not strictly unseen).
+        Under the literal preregistered criteria none of the 21 tested neurons passes H6 in the original run. On 18 fresh trajectories, all 7 headline neurons again beat random neurons and random directions, but only the 2 final-layer neurons are also local, so H6 is confirmed only with the trivial-locality caveat (see the scoreboard above).
       </p>
       <div class="guide-hero-img">
         <img src="media/fig_steering_guide_layman.png" alt="Visual Guide for Non-Physicists: How Single Native Neurons Steer GPhyT-XL" onerror="this.style.display='none'" />

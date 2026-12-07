@@ -103,3 +103,37 @@ def test_well_hdf5_loader_converts_euler_momentum_to_velocity(tmp_path: Path) ->
     assert np.isclose(float(win.x[..., 3].mean().item()), 3.0, atol=1e-4)
     assert np.isclose(float(win.x[..., 4].mean().item()), -2.0, atol=1e-4)
     assert float(win.x[..., 2].abs().max().item()) == 0.0
+
+
+def test_study_and_replication_file_sets_are_disjoint_and_sorted(tmp_path: Path) -> None:
+    """The fresh H6-replication files must never enter the original study's split catalog.
+
+    A new HDF5 file on disk (e.g. a replication file) must not change the study file list, otherwise
+    `partition_trajectories` would re-partition every earlier Discovery/Validation/Test split.
+    """
+    import pytest
+
+    from gphyt_interp.config import CURATED_WELL_DATASETS
+    from gphyt_interp.data_loader import dataset_file_names, resolve_dataset_files
+
+    for ds in CURATED_WELL_DATASETS:
+        study = set(dataset_file_names(ds, "study"))
+        repl = set(dataset_file_names(ds, "replication"))
+        assert study.isdisjoint(repl), ds
+
+    # Materialize the RB study files plus one extra (replication) file in a fake data dir.
+    ds = "rayleigh_benard"
+    for rel in dataset_file_names(ds, "study") + dataset_file_names(ds, "replication")[:1]:
+        f = tmp_path / ds / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+    got = resolve_dataset_files(ds, tmp_path, "study")
+    # Same order as the old `sorted(test_dir.glob("*.hdf5"))` loader restricted to study files.
+    assert [p.name for p in got] == [
+        "rayleigh_benard_Rayleigh_1e10_Prandtl_1.hdf5",
+        "rayleigh_benard_Rayleigh_1e10_Prandtl_10.hdf5",
+        "rayleigh_benard_Rayleigh_1e6_Prandtl_1.hdf5",
+    ]
+    # A missing replication file raises instead of silently shrinking the set.
+    with pytest.raises(FileNotFoundError):
+        resolve_dataset_files(ds, tmp_path, "replication")

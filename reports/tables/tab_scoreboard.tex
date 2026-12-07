@@ -1,0 +1,13 @@
+\begin{tabular}{@{}p{2.1cm}p{3.4cm}p{4.6cm}p{2.9cm}p{2.0cm}@{}}
+\toprule
+Hypothesis & Preregistered rule & Literal verdict (audit) & As published 2026-12-05 & Evidence \\
+\midrule
+H1 functional sparsity & Top-20\% 1-step NMSE $\le$ 2.0$\times$ intact and native beats Random-20\% & Falsified in-distribution (median 68.4$\times$, 6/6 ID trajs $>$ 2$\times$); holds only on OOD TRL (median 0.87$\times$); aggregation-dependent overall & Confirmed (pooled 0.970$\times$; TRL = 97.5\% of denominator) & Causal ablation (mean-ablation) \\
+H2a privileged basis & Native $<$ 3 Haar Q and $<$ PCA at K $\in$ \{5,10,20\}\% & Supported vs Q and Random-K; not vs PCA (native better on 7/18 trajs at K=20\%) & Supported vs Q; PCA discussed & Causal ablation \\
+H2b rotation recovery & Optimized rotation recovers native basis better than random orthogonal, p $<$ 0.001 & Supported as written (cos 0.252--0.281 vs null 0.240, p = \ensuremath{9.99\times10^{-4}}); deviations: SO(128) not SO(5120), weak null & Falsified (post-hoc '0\% axes $>$ 0.8' rule) & Optimization vs random null \\
+H3c cross-scale & Spearman(log params, cleanliness) $>$ 0 & Weakly supported: $\rho$ = +1 (n = 4, exact one-sided p = 0.0417) for Top-10\% tolerance and for mean peak Spearman selectivity ($\rho$ = +1); random directions show the same selectivity trend ($\rho$ = +1, post hoc); not monotone within RB/SF & Confirmed (no p-value) & Correlation across 4 models \\
+H4 SAE vs native & SAEs win if $<$10\% aligned AND ablations hurt more AND higher steering specificity (p\_adj $<$ 0.01) & Not met. Gradient-selected: native wins 10/15 (sign p = 0.15); correlation-selected: 7/15 (SAE higher mean); SAEs badly undertrained; H4(ii) not run & Natives win (gradient-selected only) & Steering + ablation \\
+H5 rules/recovery & Median AUROC $>$ 0.70 and median recovery $>$ 0.15, above random rules (p\_adj $<$ 0.01) & Not met. Median AUROC $>$ 0.70 on all 40 units (L6/L16/L27: 0.72/0.82/0.90), but these include top-correlated units; on the unbiased rand20 subset 0.67/0.70/0.80 vs random 0.64/0.70/0.75 (MWU p = 0.27--0.55); recovery not interpretable (ablation damage $\approx$ noise; zero-filled median 0) & Partially falsified (median recovery 0.000) & Prediction + ablation \\
+H6 single-neuron steering & All of C1--C5 incl. C2 Holm p\_adj $<$ 0.001 \& Cohen's d $>$ 1.5, C4 $>$ 60\%, C5 p\_adj $<$ 0.01 & 0/21 pass (C2 unattainable with M = 30--100); fresh-data replication: confirmed only with the trivial-locality caveat, for layer-31 units only (2/7 literal) & Confirmed (3 pass + 2 'broadcast', amended post hoc) & Steering vs random controls \\
+\bottomrule
+\end{tabular}

@@ -232,9 +232,14 @@ def evaluate_rules_detection_and_recovery(
             ablation_damage = float(np.mean(abl_mses) - np.mean(base_mses))
             sim_damage = float(np.mean(sim_mses) - np.mean(base_mses))
             # Recovery = (L_ablate - L_sim) / (L_ablate - L_intact), clipped to [-1, 1.5] for stability.
+            # Audit 2026-12-06: the legacy `simulation_recovery` zero-fills units whose ablation damage is
+            # <= 1e-10 (it is NOT a measured recovery of 0). The raw, unclipped ratio (NaN when undefined) and
+            # the damage relative to intact MSE are stored beside it so both readings can be reported.
             has_pos_damage = bool(ablation_damage > 1e-10)
+            intact_mse = float(np.mean(base_mses))
+            raw_recovery = float((ablation_damage - sim_damage) / ablation_damage) if has_pos_damage else float("nan")
             if has_pos_damage:
-                recovery = float(np.clip((ablation_damage - sim_damage) / ablation_damage, -1.0, 1.5))
+                recovery = float(np.clip(raw_recovery, -1.0, 1.5))
             else:
                 recovery = 0.0
 
@@ -247,6 +252,10 @@ def evaluate_rules_detection_and_recovery(
                     "ablation_damage_mse": ablation_damage,
                     "has_positive_ablation_damage": has_pos_damage,
                     "simulation_recovery": recovery,
+                    "simulation_recovery_raw_unclipped": raw_recovery,
+                    "simulation_damage_mse": sim_damage,
+                    "intact_mse": intact_mse,
+                    "ablation_damage_rel_intact": float(ablation_damage / (intact_mse + 1e-12)),
                     "r2_test": float(
                         1.0 - np.sum((y_act - pred_test) ** 2) / (np.sum((y_act - y_act.mean()) ** 2) + 1e-12)
                     ),

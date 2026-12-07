@@ -1,0 +1,13 @@
+\begin{tabular}{@{}llrrrrrcccrcc@{}}
+\toprule
+Unit & Target & $S$ & $p_{\text{neur}}$ & $p_{\text{dir}}$ & $p^{\text{Holm}}_{\text{Wil}}$ & $\Delta_{\text{Glass}}$ & C1 & C2 & C3 & C4 & C5 & Literal \\
+\midrule
+L31 N213 & \texttt{vel\_y} & $+0.0107$ & 0.004 & \ensuremath{1.33\times10^{-4}} & \ensuremath{2.67\times10^{-5}} & 7.4 & \cmark & \cmark & \cmark & 1.00 & \cmark & \textbf{pass} \\
+L31 N445 & \texttt{vel\_x} & $+0.0027$ & 0.002 & \ensuremath{1.33\times10^{-4}} & \ensuremath{2.67\times10^{-5}} & 9.6 & \cmark & \cmark & \cmark & 1.00 & \cmark & \textbf{pass} \\
+L26 N3317 & \texttt{vel\_x} & $-0.0029$ & \ensuremath{1.95\times10^{-4}} & \ensuremath{1.33\times10^{-4}} & \ensuremath{2.67\times10^{-5}} & 13.4 & \cmark & \cmark & \cmark & 0.56 & \cmark & fail \\
+L26 N886 & \texttt{vorticity} & $-0.0001$ & \ensuremath{3.91\times10^{-4}} & \ensuremath{1.33\times10^{-4}} & \ensuremath{2.67\times10^{-5}} & 16.0 & \cmark & \cmark & \cmark & 0.44 & \xmark & fail \\
+L26 N3787 & \texttt{vorticity} & $+0.0001$ & 0.001 & \ensuremath{1.33\times10^{-4}} & \ensuremath{2.67\times10^{-5}} & 11.6 & \cmark & \cmark & \cmark & 0.35 & \xmark & fail \\
+L9 N4765 & \texttt{temporal\_rate} & $+0.0010$ & \ensuremath{3.91\times10^{-4}} & \ensuremath{1.33\times10^{-4}} & \ensuremath{1.07\times10^{-4}} & 22.2 & \cmark & \cmark & \cmark & 0.12 & \cmark & fail \\
+L9 N1899 & \texttt{temporal\_rate} & $+0.0013$ & \ensuremath{1.95\times10^{-4}} & \ensuremath{1.33\times10^{-4}} & \ensuremath{1.07\times10^{-4}} & 22.6 & \cmark & \cmark & \cmark & 0.12 & \cmark & fail \\
+\bottomrule
+\end{tabular}

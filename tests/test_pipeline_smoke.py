@@ -120,3 +120,27 @@ def test_run4_recovery_finetune_smoke(tmp_path: Path, monkeypatch) -> None:
     assert "post_ft_top10_step1_ratio" in out
     assert "post_ft_top10_rollout10_ratio" in out
     assert len(out["train_curve"]) >= 2
+
+
+def test_sparsity_suite_stores_per_channel_raw_arrays_floor_and_abs_ranking() -> None:
+    """Audit additions: raw per-channel arrays for every condition, |a| ranking, complement test, K=100% floor."""
+    from gphyt_interp.sparsity import run_sparsity_and_privileged_basis_suite
+
+    torch.manual_seed(5)
+    model = build_tiny_test_model(hidden_dim=32, mlp_dim=64, num_heads=4, num_layers=2, img_size=(4, 32, 16)).eval()
+    disc = _make_tiny_windows(n_wins=4, n_out=2)
+    test = _make_tiny_windows(n_wins=4, n_out=2)
+    res = run_sparsity_and_privileged_basis_suite(
+        model, disc, test, layers=[0, 1], device=torch.device("cpu"), dtype=torch.float32,
+        k_fractions=(0.25, 0.5), orth_seeds=(101,), rollout_steps=2, include_pca=True, pca_max_tokens=128,
+    )
+    e = res["topk_sweep"][0]
+    for c in ("native", "native_abs", "complement", "random_k", "orth_q", "pca"):
+        assert len(e["raw"][c]["traj_nmse_per_channel"]) == res["intact"]["n_trajectories"]
+        assert len(e["raw"][c]["win_nmse_per_channel_final_step"]) == res["intact"]["n_windows"]
+    assert "p_adj_holm" in e["stat_comp_minus_native"]
+    assert res["n_pca_tokens"] == 32  # all 4 windows x 8 tokens of the tiny model (< pca_max_tokens)
+    # fp32 rotation round trip at K = 100 % reproduces the intact model.
+    assert abs(res["rotation_roundtrip_floor"]["identity_k100_ratio"] - 1.0) < 1e-4
+    assert abs(res["rotation_roundtrip_floor"]["orth_q_seed101_k100_ratio"] - 1.0) < 1e-3
+    assert res["intact"]["window_t0"] == [0, 0, 0, 0]

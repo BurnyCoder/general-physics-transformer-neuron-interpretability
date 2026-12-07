@@ -1,12 +1,14 @@
 # Experiment 1A (First Experiment): Discovering & Causally Validating Steerable Native Physics Neurons in `gphyt-XL`
 
 **Date:** 2026-12-05 (Audited & Refreshed with $M=100$ controls on top 8 knobs, Shapiro–Wilk normality diagnostics, pixelwise RMS specificity, multi-window active-channel C4 + step-3 propagation, and signed Discovery-mean C5 ablation at $m=25$)  
-**Status:** Completed (Confirmatory **H6 Confirmed**)  
+**Status:** Completed (amended post-hoc verdict: H6 "confirmed"; literal preregistered verdict: 0/21 pass)  
 **Main Model:** `gphyt-XL` (`bfloat16`, 795,813,125 params, 32 layers, 5,120 MLP neurons/layer = **163,840 native GELU neurons**)  
 **Splits:** `rayleigh_benard` + `shear_flow` (12 Discovery / 5 Validation / **6 Held-Out ID Test trajectories**, 12 test windows) + **9 strictly isolated Zero-Shot OOD** `turbulent_radiative_layer_2D` trajectories (18 OOD windows) + Controlled Analytical PDE Suite.  
 **Raw Results:** [`results/run1_steering_screen_XL.json`](../../../results/run1_steering_screen_XL.json), [`results/run1_steering_verified_XL.json`](../../../results/run1_steering_verified_XL.json), [`results/run1_synthetic_pde_probes_XL.json`](../../../results/run1_synthetic_pde_probes_XL.json)  
 **Generated Table:** [`reports/tables/generated_tables.md`](../../tables/generated_tables.md)  
 **Figures & Animated Rollouts:** `reports/figures/fig_steering_summary.png` & `reports/figures/steer_L*_N*_*.{png,gif}`
+
+> **Audit note (2026-12-06).** The "H6 Confirmed" verdict below uses **amended, post-hoc** criteria: C2 became |z| > 1.5 plus raw p_perm < 0.05 (preregistered: Holm p_adj < 0.001 and Cohen's d > 1.5), C4 became ≥ (preregistered: >), and C5 used raw p; these changes were made after the first test results (`git diff 81a0356 b6cbae7`). An unlogged "C5 refresh" (m 15 → 25) flipped `L26 N3317` to a pass. The M = 100 subset was exactly the M = 30 winners on the same test set. **Under the literal preregistered criteria, 0/21 candidates pass** (C2's Holm threshold is unattainable with M ≤ 100: minimum 21/101 = 0.208); for `L31 N213`, `L31 N445` and `L26 N3317`, C2 is the only literal failure. The "broadcast" category drops C4 and is not an H6 pass. TRL was screened in an exploratory pilot, so it is not "strictly isolated". The seven headline units are re-tested on fresh trajectories in [Run 5](../run5_h6_replication/experiment.md). See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
 
 ---
 
@@ -23,7 +25,7 @@ Following [preregistration.md](../../preregistration.md) (**H6**), we test wheth
 
 ---
 
-## 2. Headline Confirmatory Verdict: **H6 CONFIRMED**
+## 2. Headline Verdict as First Reported: **H6 CONFIRMED (amended post-hoc criteria; literal: 0/21)**
 
 Across the **21 frozen candidates** (**19 / 21** achieving exact $|\rho| = 1.00$ monotonic dose-response):
 - **3 native neurons pass ALL FIVE strict preregistered H6 criteria (`Y Y Y Y Y`, `PASS_LOCAL`)**: shallow output actuators **`L31 N213`** (`vel_y`, `100.0%`† trivial 1-step / `36.9%` non-trivial step-3) and **`L31 N445`** (`vel_x`, `100.0%`† / `15.4%` step-3), AND deep interior actuator **`L26 N3317`** (`vel_x`, **5 layers before output**, non-trivial **`60.0%`** 1-step locality / `28.7%` step-3, ablation $z=+26.5$, OOD $z=-8.95$!).

@@ -5,7 +5,9 @@ Global context:
     Implements the two primary non-native mechanistic interpretability baselines
     from the literature:
       1. BatchTopK SAE (Bussmann, Leask & Nanda, 2024, arXiv:2412.06410) with
-         calibrated JumpReLU inference threshold theta and exact per-feature FVU,
+         a single calibrated global inference threshold theta (Bussmann et al., 2024, §3.1; this is NOT a
+         per-latent JumpReLU SAE as in Rajamanoharan et al., 2024, arXiv:2407.14435) and total-variance FVU
+         (sum of squared errors / sum of per-feature variances, i.e. relative to a per-feature-mean predictor),
          trained on GPhyT MLP activations across early/mid/late depths with
          resumable checkpoints and live metrics dashboard streaming. Evaluates
          Goodfire's exact SAE near-copy test (`max_n |cos(d_i, e_n)| > 0.8`) and
@@ -54,7 +56,8 @@ class BatchTopKSAE(nn.Module):
         self.b_dec = nn.Parameter(torch.zeros(d_in))
         self.encoder = nn.Linear(d_in, d_sae, bias=True)
         self.decoder = nn.Linear(d_sae, d_in, bias=False)
-        # Calibrated JumpReLU inference threshold theta (Bussmann et al., 2024, §3.1).
+        # Single global inference threshold theta (Bussmann et al., 2024, §3.1); a JumpReLU-style gate with ONE
+        # shared threshold, not the per-latent learned thresholds of JumpReLU SAEs (arXiv:2407.14435).
         self.register_buffer("threshold", torch.tensor(0.0, dtype=torch.float32))
         # Initialize decoder as transpose of encoder and normalize columns to unit L2 norm.
         with torch.no_grad():
@@ -74,7 +77,7 @@ class BatchTopKSAE(nn.Module):
             During training (`use_batch_topk=True`), applies global BatchTopK
             retaining `B * k` largest positive pre-activations. At inference
             (`use_batch_topk=False`), applies Bussmann et al. (2024, §3.1)
-            calibrated JumpReLU thresholding `pre * (pre > theta)` whenever
+            global-threshold gating `pre * (pre > theta)` (one theta for all latents) whenever
             `threshold > 0`, falling back to per-token Top-K only if uncalibrated.
         """
         pre = F.relu(self.encoder(x - self.b_dec))
@@ -207,8 +210,9 @@ def train_batchtopk_sae(
                     va_l0_sum += float((vz > 0).float().sum().item())
                     va_fired |= (vz > 0).any(dim=0)
                 va_mse = va_mse_sum / max(n_va * d_in, 1)
-                # Exact per-feature variance mean so a constant-mean predictor yields FVU = 1.0 exactly
-                # (Gao et al., 2024; Bussmann et al., 2024) without between-neuron mean inflation.
+                # Total-variance FVU: va_mse / mean_i Var(x_i) = SSE / sum_i Var(x_i), so a per-feature-mean
+                # predictor yields FVU = 1.0 exactly (Gao et al., 2024; Bussmann et al., 2024). It is NOT the mean of
+                # per-feature FVUs; high-variance neurons dominate it.
                 va_var_per_feat = float(x_va.var(dim=0, unbiased=False).mean().item()) + 1e-12
                 va_var_pooled = float(x_va.var(unbiased=False).item()) + 1e-12
                 fvu = va_mse / va_var_per_feat
@@ -530,8 +534,12 @@ def evaluate_sae_vs_native_head_to_head(
     nat_corrs_ev, nat_active_ev = _corr_matrix(a_ev, obs_ev)
     sae_corrs_ev, sae_active_ev = _corr_matrix(z_ev, obs_ev)
 
-    # Sparsity-matched native control: sparsify each native neuron to the exact same firing rate as SAE latents!
-    sae_mean_density = float((z_ev > 0).mean())
+    # Sparsity-matched native control: sparsify each native neuron to the mean firing rate of the LIVE SAE latents.
+    # Audit 2026-12-06: the legacy density averaged over all latents including the 93-97% dead ones, which made
+    # the truncated natives 13-31x sparser than the latents they were compared with. Both densities are stored.
+    sae_mean_density_all = float((z_ev > 0).mean())
+    sae_live_mask = (z_ev > 0).any(axis=0)
+    sae_mean_density = float((z_ev[:, sae_live_mask] > 0).mean()) if sae_live_mask.any() else sae_mean_density_all
     q_match = float(np.clip(1.0 - max(sae_mean_density, 1e-3), 0.50, 0.999))
     nat_thresh = np.quantile(a_ev, q_match, axis=0, keepdims=True)
     a_ev_sparse = np.where(a_ev >= nat_thresh, np.maximum(a_ev, 0.0), 0.0)
@@ -670,6 +678,9 @@ def evaluate_sae_vs_native_head_to_head(
         "layer": int(layer),
         "selectivity_split": selectivity_split,
         "sae_active_density": sae_mean_density,
+        "sae_active_density_all_latents_legacy": sae_mean_density_all,
+        "sae_n_live_latents_eval": int(sae_live_mask.sum()),
+        "native_matched_quantile": q_match,
         "native_selectivity_mean": float(nat_peak.mean()),
         "native_selectivity_p90": float(np.quantile(nat_peak, 0.90)),
         "native_sparsity_matched_selectivity_mean": float(nat_sp_peak.mean()),
