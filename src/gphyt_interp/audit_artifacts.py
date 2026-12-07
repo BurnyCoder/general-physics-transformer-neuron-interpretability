@@ -301,6 +301,43 @@ def integrity_macros(res: Dict[str, Any]) -> List[str]:
             _m("AuditDupNSF", res["n_trajectories"].get("shear_flow", 0))]
 
 
+def consistency_macros(cons: Dict[str, Any]) -> List[str]:
+    """Clean Run-1 re-run vs the original files (`results/run1_clean_rerun/consistency_XL.json`, run1_consistency.py)."""
+    out: List[str] = []
+    pct = lambda x: "n/a" if x is None else f"{100 * x:+.2f}"  # noqa: E731 - signed percent change new/old - 1
+    for horizon, word in (("step1", "One"), ("rollout10", "Ten")):
+        rec = cons.get("sparsity", {}).get(horizon)
+        if not rec:
+            continue
+        out += [_m(f"Clean{word}SameTraj", "yes" if rec["same_trajectories"] else "no"),
+                _m(f"Clean{word}IntactRel", pct(rec["intact_nmse"]["rel_diff"])),
+                _m(f"Clean{word}MaxRelExPCA", f"{100 * (rec['max_abs_rel_diff_excluding_pca'] or 0):.2f}")]
+        row20 = next((r for r in rec["rows"] if abs(r["k_fraction"] - 0.20) < 1e-9), None)
+        if row20:
+            out += [_m(f"Clean{word}NatOldTwenty", f"{row20['native_ratio']['old']:.3f}"), _m(f"Clean{word}NatNewTwenty", f"{row20['native_ratio']['new']:.3f}")]
+            if row20["pca_ratio"]["new"] is not None:
+                out += [_m(f"Clean{word}PCAOldTwenty", f"{row20['pca_ratio']['old']:.3f}"), _m(f"Clean{word}PCANewTwenty", f"{row20['pca_ratio']['new']:.3f}")]
+        new = cons.get("sparsity_new_metrics", {}).get(horizon, {})
+        n20 = next((r for r in new.get("rows", []) if abs(r["k_fraction"] - 0.20) < 1e-9), None)
+        if n20:  # preregistered primary metric (per-channel NMSE), pooled ratio-of-means at Top-20 %
+            for cond, cw in (("native", "Nat"), ("native_abs", "NatAbs"), ("orth_q", "Q"), ("pca", "PCA"), ("random_k", "Rand")):
+                if cond in n20["per_channel_ratio"]:
+                    out.append(_m(f"Clean{word}PerCh{cw}Twenty", f"{n20['per_channel_ratio'][cond]:.3f}"))
+        fl = new.get("rotation_roundtrip_floor") or {}
+        for key, fw in (("identity_k100_ratio", "Identity"), ("orth_q_seed101_k100_ratio", "Q")):
+            if key in fl:
+                out.append(_m(f"Clean{word}Floor{fw}", f"{fl[key]:.4f}"))
+    rot = cons.get("rotation") or {}
+    if rot:
+        rel = [abs(v["mean_hungarian_cos"]["rel_diff"]) for v in rot.values() if v["mean_hungarian_cos"]["rel_diff"] is not None]
+        out.append(_m("CleanRotMaxRel", f"{100 * max(rel):.2f}" if rel else "n/a"))
+    cen = cons.get("census") or {}
+    for key, cw in (("overall_native_spearman_ci", "NatSpear"), ("overall_random_spearman_ci", "RandSpear")):
+        if key in cen:
+            out += [_m(f"CleanCensus{cw}Old", f"{cen[key]['old']:.4f}"), _m(f"CleanCensus{cw}New", f"{cen[key]['new']:.4f}")]
+    return out
+
+
 def finetune_seed_macros(runs: List[Dict[str, Any]]) -> List[str]:
     keys = {"PreOne": "pre_ft_top10_step1_ratio", "PostOne": "post_ft_top10_step1_ratio", "PreTen": "pre_ft_top10_rollout10_ratio",
             "PostTen": "post_ft_top10_rollout10_ratio"}

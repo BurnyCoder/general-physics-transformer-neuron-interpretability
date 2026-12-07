@@ -718,6 +718,8 @@ def _generate_latex_macros_and_tables(
         macros.extend(audit_art.sae_bias_macros(sae_probes))
     if bundle.get("data_integrity"):  # --phase data_integrity
         macros.extend(audit_art.integrity_macros(bundle["data_integrity"]))
+    if bundle.get("run1_consistency"):  # --phase run1_consistency (clean Run-1 re-run vs original files)
+        macros.extend(audit_art.consistency_macros(bundle["run1_consistency"]))
     readme_blocks: dict[str, list[str]] = {}
     if bundle.get("audit"):
         paths_sb, md_sb = audit_art.write_scoreboard(bundle["audit"], bundle.get("replication"), tables_dir)
@@ -1520,6 +1522,7 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         "audit_controls": audit_controls,
         "ft_seed_runs": ft_seed_runs,
         "data_integrity": load_json_if_exists(cfg.results_dir / "data_integrity.json"),
+        "run1_consistency": load_json_if_exists(cfg.results_dir / "run1_clean_rerun" / f"consistency_{main_variant}.json"),
     }
 
     if audit:  # literal-vs-published verdict rows for the site's scoreboard panel (same rows as paper Table 7 / README)

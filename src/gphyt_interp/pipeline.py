@@ -271,6 +271,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "audit_reanalysis",
             "audit_controls",
             "data_integrity",
+            "run1_consistency",
             "dashboard",
         ],
         required=True,
@@ -302,6 +303,15 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         from gphyt_interp.logging_utils import setup_run_logger
 
         run_data_integrity(cfg.data_dir, cfg.results_dir, setup_run_logger("data_integrity", cfg.logs_dir))
+        return
+    if args.phase == "run1_consistency":
+        # CPU-only: original run1_*_<variant>.json vs the clean re-run in results/<subdir>/ (addendum section 3).
+        from gphyt_interp.logging_utils import setup_run_logger
+        from gphyt_interp.run1_consistency import run_run1_consistency
+
+        top = cfg.results_dir.parent if args.results_subdir else cfg.results_dir
+        run_run1_consistency(top, args.results_subdir or "run1_clean_rerun", args.variant or "XL",
+                             setup_run_logger("run1_consistency", cfg.logs_dir))
         return
     if args.phase == "dashboard":
         import uvicorn
