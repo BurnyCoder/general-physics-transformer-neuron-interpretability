@@ -30,6 +30,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from gphyt_interp import audit_artifacts as audit_art
+from gphyt_interp.audit_reanalysis import pooled_ratio_ci
 from gphyt_interp.config import InterpConfig
 from gphyt_interp.glossary import (
     export_glossary_json,
@@ -1132,21 +1133,34 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         if sparsity is not None:
             rows = sparsity["step1"]["topk_sweep"]
             xs = [r["k_fraction"] * 100.0 for r in rows]
-            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.0))
-            ax1.plot(xs, [r["native_ratio"] for r in rows], "o-", lw=2.5, label="Native GELU Neurons (Top-K)", color="#0284c7")
-            ax1.plot(xs, [r["orth_q_ratio"] for r in rows], "s--", lw=2.0, label="Random Orthogonal Basis Q", color="#e11d48")
+            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.6))
+            # 95% error bars: paired, dataset-stratified trajectory bootstrap of each pooled ratio-of-means.
+            ids1, den1 = sparsity["step1"]["intact"]["trajectory_ids"], sparsity["step1"]["intact"]["traj_nmse"]
+
+            def _ci_plot(x_vals, cond, fmt, lw, label, color):
+                if not all(f"traj_{cond}_nmse" in r for r in rows):  # older files without per-trajectory arrays
+                    ax1.plot(x_vals, [r[f"{cond}_ratio"] for r in rows], fmt, lw=lw, label=label, color=color)
+                    return
+                cis = [pooled_ratio_ci(ids1, r[f"traj_{cond}_nmse"], den1) for r in rows]
+                y = np.array([r[f"{cond}_ratio"] for r in rows])
+                err = np.array([[max(yv - c["ci_low"], 0.0), max(c["ci_high"] - yv, 0.0)] for yv, c in zip(y, cis)]).T
+                ax1.errorbar(x_vals, y, yerr=err, fmt=fmt, lw=lw, capsize=3, label=label, color=color)
+
+            _ci_plot(xs, "native", "o-", 2.5, "Native GELU Neurons (Top-K)", "#0284c7")
+            _ci_plot(xs, "orth_q", "s--", 2.0, "Random Orthogonal Basis Q", "#e11d48")
             if rows[0].get("pca_ratio") is not None:
-                ax1.plot(xs, [r["pca_ratio"] for r in rows], "^--", lw=2.0, label="PCA Basis", color="#7c3aed")
-            ax1.plot(xs, [r["random_k_ratio"] for r in rows], "x:", lw=2.0, label="Random-K Neurons", color="#64748b")
+                _ci_plot(xs, "pca", "^--", 2.0, "PCA Basis", "#7c3aed")
+            _ci_plot(xs, "random_k", "x:", 2.0, "Random-K Neurons", "#64748b")
             # Complement ablates the Top-K and RETAINS the other (100-K)%, so it is plotted at x = 100 - K.
-            ax1.plot([100.0 - x for x in xs], [r["complement_ratio"] for r in rows], "d:", lw=1.8, label="Complement (retain bottom 100−K%)", color="#f59e0b")
+            _ci_plot([100.0 - x for x in xs], "complement", "d:", 1.8, "Complement (retain bottom 100−K%)", "#f59e0b")
             ax1.axhline(1.0, ls=":", color="#0f172a", alpha=0.6)
             ax1.set_yscale("log")
             ax1.set_xlabel("Retained Active Units per Layer (%)")
             ax1.set_ylabel("Held-Out 1-Step NMSE / Intact NMSE (log)")
-            ax1.set_title(f"GPhyT-{main_variant}: Top-K Sparsity (pooled ratio-of-means; see fig7 for per-trajectory)")
+            ax1.set_title(f"GPhyT-{main_variant}: Top-K Sparsity, pooled ratio-of-means\n"
+                          "(bars: 95% trajectory-bootstrap CI; per-trajectory medians in fig7)", fontsize=10)
             ax1.grid(True, alpha=0.3)
-            ax1.legend(fontsize=8)
+            ax1.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=3)
 
             bands = sparsity["step1"].get("percentile_bands", [])
             if bands:

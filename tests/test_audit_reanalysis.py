@@ -64,3 +64,17 @@ def test_h3c_random_direction_control_flags_non_native_trend() -> None:
     sx = h3c_reanalysis(runs)["spearman_exact"]
     assert sx["native_mean_abs_spearman"]["rho"] == 1.0 and sx["random_mean_abs_spearman"]["rho"] == 1.0
     assert abs(sx["neg_native_ratio_top10"]["p_exact"] - 1 / 24) < 1e-12
+
+
+def test_pooled_ratio_ci_brackets_the_ratio_of_means_and_resamples_pairs() -> None:
+    """Fig. 1 error bars: paired, dataset-stratified trajectory bootstrap of mean(sparse) / mean(intact)."""
+    from gphyt_interp.audit_reanalysis import pooled_ratio_ci
+
+    ids = ["rayleigh_benard:0", "rayleigh_benard:1", "turbulent_radiative_layer_2D:0", "turbulent_radiative_layer_2D:1"]
+    num, den = [2.0, 4.0, 90.0, 110.0], [1.0, 1.0, 100.0, 100.0]
+    ci = pooled_ratio_ci(ids, num, den, n_boot=500)
+    assert abs(ci["estimate"] - 206.0 / 202.0) < 1e-12
+    assert ci["ci_low"] <= ci["estimate"] <= ci["ci_high"]
+    # Identical per-trajectory ratios -> zero-width CI only if numerator and denominator are resampled together.
+    flat = pooled_ratio_ci(ids, [2.0, 4.0, 6.0, 8.0], [1.0, 2.0, 3.0, 4.0], n_boot=200)
+    assert abs(flat["ci_low"] - 2.0) < 1e-12 and abs(flat["ci_high"] - 2.0) < 1e-12

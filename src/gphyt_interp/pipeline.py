@@ -244,6 +244,7 @@ def run0_vram_and_baseline(
 def main(argv: Optional[Sequence[str]] = None) -> None:
     """CLI entry point for modular execution of preregistered phases."""
     from gphyt_interp.experiments import (
+        frozen_shortlist_from_verified,
         run1_clean_main,
         run1_main_interpretability,
         run1_steer_main,
@@ -285,6 +286,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run; audit_controls: skip the extra fine-tune seeds")
     parser.add_argument("--results-subdir", type=str, default=None,
                         help="Write this phase's results to results/<subdir>/ (audit re-runs keep the original files intact)")
+    parser.add_argument("--frozen-from", type=str, default=None,
+                        help="run1_steer: re-verify the frozen shortlist (and its M=100 high-power subset) stored in this "
+                             "run1_steering_verified_*.json instead of re-screening; combine with --results-subdir")
     args = parser.parse_args(argv)
     cfg = InterpConfig()
     cfg.ensure_dirs()
@@ -366,6 +370,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         roll_splits = load_curated_splits(cfg, datasets=id_ds or args.datasets, n_steps_output=15, max_windows_per_traj=1, normalization=args.norm)
         ood_test_wins = load_ood_all_windows(cfg, ood_all_ds, n_steps_output=10, max_windows_per_traj=2, normalization=args.norm) if ood_all_ds else []
         if args.phase == "run1_steer":
+            # Optional exact re-verification of the published frozen shortlist (audit 2026-12-06 plan, Step 2).
+            frozen, hp, n_hp = frozen_shortlist_from_verified(Path(args.frozen_from)) if args.frozen_from else (None, None, 100)
             run1_steer_main(
                 cfg=cfg,
                 variant=variant,
@@ -373,6 +379,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 splits=splits,
                 rollout_test_windows=roll_splits["test"],
                 ood_test_windows=ood_test_wins,
+                frozen_shortlist=frozen,
+                high_power_neurons=hp,
+                high_power_controls=n_hp,
             )
         else:
             run1_main_interpretability(

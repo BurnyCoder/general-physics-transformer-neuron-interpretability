@@ -15,7 +15,7 @@ The original H6 verification (Experiment 1A) selected its seven headline neurons
 | Component | Setting | Why |
 | :--- | :--- | :--- |
 | Model | `GPhyT-XL`, `bfloat16`, frozen | Same model as the original study |
-| Data | 18 test-split trajectories: `rayleigh_benard` Ra = 1e8 (5) and 1e9 (5), `shear_flow` Re = 5e4 (4) and 1e5 (4) | Inside GPhyT's training distribution, never loaded by any earlier phase (enforced by `REPLICATION_FILES` / `STUDY_FILES` in `config.py`) |
+| Data | 18 test-split trajectories: `rayleigh_benard` Ra = 1e8 (5) and 1e9 (5), `shear_flow` Re = 5e4 (4) and 1e5 (4) | Inside GPhyT's training distribution, never loaded by any earlier phase (enforced by the `files` / `replication_files` lists of `CURATED_WELL_DATASETS` in `config.py`) |
 | Windows | One per trajectory at $t_0 = 98$ (midpoint), $n_{\text{in}} = 4$, stride 1, `stats.yaml` z-score | Avoids the quiescent $t_0 = 0$ start that the original runs included |
 | Frozen inputs | Neuron mean and $\sigma$, control Discovery means, operating point $\alpha = +2\sigma$ | Nothing is fitted on the fresh data |
 | Units | `L31 N213 → vel_y`, `L31 N445 → vel_x`, `L26 N3317 → vel_x`, `L26 N886 → vorticity`, `L26 N3787 → vorticity`, `L9 N4765 → temporal_rate`, `L9 N1899 → temporal_rate` | The seven neurons headlined on 2026-12-05 |
