@@ -1,5 +1,7 @@
 # Experiment 1A Learnings: What Worked, What Failed, and Independent Audit Corrections
 
+> **Audit note (2026-12-06/07).** Read items 1, 3 and 4 with these corrections; the original text is kept. (1) "Zero test peeking" holds for the 21-candidate shortlist, but the M = 100 subset was exactly the M = 30 winners on the same test set, and C2/C4/C5 were loosened after the first test results (`git diff 81a0356 b6cbae7`). (3) The C5 change from m = 15 to m = 25 was made after seeing results and was not logged; it flipped `L26 N3317` to a pass, whose counterfactual patch goes the wrong way. "Strict local H6" here is the **amended** verdict: under the literal preregistered criteria 0/21 pass, and C2 (Holm p_adj < 0.001) cannot be reached with M ≤ 100. (4) Locality of 60.0% meets the preregistered > 0.60 bound only at the fourth decimal (0.6002); `L26 N886/N3787` (51.2%, 36.1%) fail C4, so this item does not show multi-layer confinement for them. The seven headline units are re-tested on fresh data in [Run 5](../run5_h6_replication/experiment.md). See [`../../reviews/independent-audit-2026-12-06.md`](../../reviews/independent-audit-2026-12-06.md).
+
 1. **Fast Validation Shortlisting & Atomic Checkpointing**:
    - Splitting out `quick_val_score_candidate` (~1s/candidate) and atomic per-neuron checkpointing in `run1_steering_verified_XL.json` kept all 21 frozen Validation candidates reproducible with zero test peeking.
 2. **Shapiro–Wilk Normality Testing Exposed Heavy-Tailed Velocity Nulls (Audit Breakthrough)**:

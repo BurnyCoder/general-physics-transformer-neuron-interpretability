@@ -1,5 +1,7 @@
 # Experiment 1B Learnings: Engineering Breakthroughs & Independent Audit Discoveries
 
+> **Audit note (2026-12-06/07).** Item 5's "falsifying axis recovery (H2b)" applies a post-hoc "0% of axes > 0.8" rule. The preregistered H2b rule (optimized rotation beats random orthogonal, p < 0.001) **passes** (cos 0.253–0.281 vs. null 0.2402, p = 1/1001), against a weak null (random matrices, not the optimizer on rotated data) and in SO(128), not SO(5120). Item 3's pooled ratios are a ratio of means dominated by TRL (97.5% of the denominator); per trajectory, H1 is falsified in-distribution (all 6 RB/SF trajectories > 2×). Item 4's "0.000 median recovery" was a zero-fill artifact (recovery was set to 0 whenever ablation damage was ≤ 1e-10); restricted to units with positive damage, the median is 0.53–0.61 at L16/L27 and hits the 1.5 clip at L6. H5 is still falsified as written. See [`../../reviews/independent-audit-2026-12-06.md`](../../reviews/independent-audit-2026-12-06.md).
+
 1. **Host RAM & PCIe Bottlenecks Eliminated (`15.2 GB -> 1.8 GB` RAM; `10% -> 100%` GPU)**:
    - Staging PCA first, freeing `sample_matrix` per layer, and pinning one `bfloat16` orthogonal basis seed at a time on `cuda:0` accelerated 32-layer $d_{\text{mlp}}=5120$ orthogonal sweeps >400×. Multiplying the 5 KB linearized-LN vector on the weight GPU device accelerated `R1.4` subcircuits ~1000×.
 2. **Audit Correction #1 — Pre-Audit `0.386×` Rollout Denoising Was a `t0=0` Startup Artifact**:

@@ -1,5 +1,7 @@
 # Run 3 Learnings: Sparsity Confounding in Selectivity, Dead-Latent Manifold Rank, and Matched Gradient Steering
 
+> **Audit note (2026-12-06/07).** The SAEs use BatchTopK training with **one global inference threshold** (Bussmann et al., 2024, §3.1), not JumpReLU (per-latent thresholds; Rajamanoharan et al., 2024). The 93–96% dead latents more plausibly reflect undertraining (32,768 tokens, orders of magnitude below standard SAE token budgets) than a "low-rank fluid manifold"; item 2's conclusion is not supported. Item 3 overstates the steering result: gradient-selected natives win 10/15 (sign test p = 0.151), and the correlation-selected comparison goes the other way (7/15). The "sparsity-matched" natives were matched to the all-latent density, so they were 14–35× sparser than the live latents. **H4 is inconclusive.** See [`../../reviews/independent-audit-2026-12-06.md`](../../reviews/independent-audit-2026-12-06.md).
+
 1. **Major Audit Discovery — Dense-vs-Sparse Confounder Reversed the Selectivity Conclusion**:
    - Pre-audit Run 3 compared dense native activations (`L0 = 5120`) on Discovery tokens against ultra-sparse SAE latents (`L0 = 32`) and claimed a `2.5×–2.8×` native selectivity advantage.
    - Adding a **sparsity-matched Top-$k$ native control (`L0 = 32`) evaluated strictly on Held-Out Test** flipped the result completely: BatchTopK SAEs (`L0 ≈ 37–39`) beat sparsity-matched native neurons at every depth (`L6: 0.2149 vs 0.1548`, `L16: 0.2494 vs 0.1287`, `L27: 0.2724 vs 0.1870`).
