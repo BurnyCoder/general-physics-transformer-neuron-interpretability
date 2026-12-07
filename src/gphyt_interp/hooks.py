@@ -295,8 +295,13 @@ class GPhyTNeuronHookManager:
         k: int,
         basis_q: torch.Tensor,
         baseline: Optional[torch.Tensor] = None,
+        force_roundtrip: bool = False,
     ) -> None:
         """Apply Top-K sparsification inside an orthogonal basis `Q` (`Q^T Q = I`), then rotate back.
+
+        `force_roundtrip=True` performs the centre -> rotate -> rotate back -> un-centre arithmetic even at K = d_mlp,
+        where the default returns the activations untouched. The K = 100 % rotation round-trip floor needs it: with
+        the shortcut, that floor is exactly 1 by construction and measures nothing (audit finding, 2026-12-07).
 
         Global context:
             Critical privileged-basis control (Elhage et al., 2023; Tigges et al.,
@@ -309,7 +314,7 @@ class GPhyTNeuronHookManager:
         def _fn(a: torch.Tensor) -> torch.Tensor:
             d_mlp = a.shape[-1]
             k_clamped = max(0, min(int(k), d_mlp))
-            if k_clamped == d_mlp:
+            if k_clamped == d_mlp and not force_roundtrip:
                 return a
             q = basis_q.to(device=a.device, dtype=a.dtype)
             base = (

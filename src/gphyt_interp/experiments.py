@@ -38,7 +38,9 @@ from gphyt_interp.sae_baseline import (
     train_batchtopk_sae,
 )
 from gphyt_interp.sparsity import (
+    estimate_discovery_neuron_baselines,
     evaluate_model_on_windows,
+    rotation_roundtrip_floor,
     run_cayley_rotational_recovery,
     run_sparsity_and_privileged_basis_suite,
 )
@@ -737,6 +739,22 @@ def run1_clean_main(
         {"variant": variant, "split_provenance": provenance, "layers": recovery_out},
     )
 
+    # ---- R1.6: K = 100 % rotation round-trip floor (audit 2026-12-07) ----
+    # The floor stored inside run1_sparsity_<variant>.json by the first clean run is exactly 1 by construction (the
+    # rotated-basis hook returned its input at K = d_mlp). This stage measures it with the same windows and the same
+    # Discovery means as R1.1, in its own file, so a resumed run only has to do this stage.
+    if _done("floor") is None:
+        logger.info("R1.6: Measuring the K = 100%% rotation round-trip floor (identity and Haar Q, all %d layers)...", num_layers)
+        floor_out: Dict[str, Any] = {"variant": variant, "split_provenance": provenance}
+        for horizon, d_wins, t_wins, steps in (("step1", disc_wins[:36], all_eval_test_wins, 1),
+                                               ("rollout10", disc_wins[:24], list(rollout_test_windows)[:18], 10)):
+            stats_h = estimate_discovery_neuron_baselines(model, d_wins, all_layers, device, dtype)  # exact float64 means
+            intact_h = evaluate_model_on_windows(model, t_wins, device, dtype, hook_setup_fn=None, rollout_steps=steps)
+            floor_out[horizon] = rotation_roundtrip_floor(model, t_wins, all_layers, {l: stats_h[l]["mean"] for l in all_layers},
+                                                          intact_h, device, dtype, rollout_steps=steps)
+            logger.info("  %s floor: %s", horizon, floor_out[horizon])
+        _save_json(cfg.results_dir / f"run1_floor_{variant}.json", floor_out)
+
     del model
     gc.collect()
     if torch.cuda.is_available():
@@ -1352,8 +1370,6 @@ def run4_recovery_finetune(
         saves the exact reproducible result to `results/run4_recovery_finetune_{variant}.json`.
     """
     from gphyt_interp.observables import compute_physics_losses
-    from gphyt_interp.sparsity import estimate_discovery_neuron_baselines
-
     logger = setup_run_logger(f"run4_recovery_ft_{variant}", cfg.logs_dir)
     torch.manual_seed(seed)
     np.random.seed(seed)

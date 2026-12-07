@@ -360,7 +360,7 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
             for cond, cw in (("native", "Nat"), ("native_abs", "NatAbs"), ("orth_q", "Q"), ("pca", "PCA"), ("random_k", "Rand")):
                 if cond in n20["per_channel_ratio"]:
                     out.append(_m(f"Clean{word}PerCh{cw}Twenty", f"{n20['per_channel_ratio'][cond]:.3f}"))
-        fl = new.get("rotation_roundtrip_floor") or {}
+        fl = (cons.get("rotation_roundtrip_floor") or {}).get(horizon) or {}  # measured floor (run1_floor file)
         for key, fw in (("identity_k100_ratio", "Identity"), ("orth_q_seed101_k100_ratio", "Q")):
             if key in fl:
                 out.append(_m(f"Clean{word}Floor{fw}", f"{fl[key]:.4f}"))

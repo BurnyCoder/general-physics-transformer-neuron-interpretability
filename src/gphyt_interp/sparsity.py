@@ -460,25 +460,9 @@ def run_sparsity_and_privileged_basis_suite(
             }
         )
 
-    # Rotation round-trip floor (audit 2026-12-06): K = 100 % in the identity basis and in one Haar Q basis
-    # must reproduce the intact model; any gap is bf16 matmul error that inflates every rotated-basis ratio.
-    floor: Dict[str, float] = {}
-    for name, q_fn in (("identity", lambda l: torch.eye(d_mlp, device=device, dtype=dtype)),
-                       ("orth_q_seed101", lambda l: random_orthogonal_matrix(d_mlp, seed=101 + 31 * l, device=device, dtype=dtype))):
-        q_full = {l: q_fn(l) for l in layers}
-
-        def _floor_setup(hm: GPhyTNeuronHookManager, _qs=q_full):
-            for l in layers:
-                base = disc_stats[l]["mean"] if use_mean_baseline else None
-                hm.intervene_rotated_topk(l, d_mlp, basis_q=_qs[l], baseline=base)
-
-        res_f = evaluate_model_on_windows(model, test_windows, device, dtype, _floor_setup, rollout_steps=rollout_steps)
-        floor[f"{name}_k100_ratio"] = float(res_f["nmse_ci"]["mean"] / intact_mean)
-        floor[f"{name}_k100_ratio_per_channel"] = float(np.mean(res_f["traj_nmse_per_channel"]) / max(np.mean(intact["traj_nmse_per_channel"]), 1e-12))
-        del q_full
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+    # Rotation round-trip floor (audit 2026-12-06; fixed 2026-12-07 to really rotate, see rotation_roundtrip_floor).
+    floor = rotation_roundtrip_floor(model, test_windows, layers, {l: disc_stats[l]["mean"] for l in layers} if use_mean_baseline else None,
+                                     intact, device, dtype, rollout_steps)
 
     return {
         "d_mlp": d_mlp,
@@ -491,6 +475,50 @@ def run_sparsity_and_privileged_basis_suite(
         "percentile_bands": band_results,
         "rotation_roundtrip_floor": floor,
     }
+
+
+def rotation_roundtrip_floor(
+    model: nn.Module,
+    test_windows: Sequence[TrajectoryWindow],
+    layers: Sequence[int],
+    baselines: Optional[Dict[int, torch.Tensor]],
+    intact: Dict[str, Any],
+    device: torch.device,
+    dtype: torch.dtype,
+    rollout_steps: int = 1,
+) -> Dict[str, float]:
+    """NMSE ratio of a K = 100 % rotated-basis round trip (identity and one Haar Q) in every layer vs the intact model.
+
+    Global context:
+        Every rotated-basis condition (Orth-Q, PCA) computes `baseline + ((a - baseline) Q)_topK Q^T` in the model's
+        dtype (bf16 for GPhyT-XL). At K = 100 % this is the identity map up to rounding, so the ratio measures how much
+        of a rotated-basis NMSE ratio is arithmetic error rather than sparsification. `force_roundtrip=True` is
+        required: without it the hook returns its input at K = d_mlp and the floor is 1 by construction.
+    Local explanation:
+        Identity basis: isolates the centring / un-centring rounding. Haar Q (seed 101 + 31 l, as Orth-Q seed 1):
+        adds the two d_mlp x d_mlp matmuls.
+    """
+    d_mlp = model.attention_blocks[layers[0]].mlp.mlp[0].out_features
+    intact_mean = float(intact["nmse_ci"]["mean"])
+    intact_ch = max(float(np.mean(intact["traj_nmse_per_channel"])), 1e-12)
+    floor: Dict[str, float] = {}
+    for name, q_fn in (("identity", lambda l: torch.eye(d_mlp, device=device, dtype=dtype)),
+                       ("orth_q_seed101", lambda l: random_orthogonal_matrix(d_mlp, seed=101 + 31 * l, device=device, dtype=dtype))):
+        q_full = {l: q_fn(l) for l in layers}
+
+        def _floor_setup(hm: GPhyTNeuronHookManager, _qs=q_full):
+            for l in layers:
+                hm.intervene_rotated_topk(l, d_mlp, basis_q=_qs[l], baseline=None if baselines is None else baselines[l], force_roundtrip=True)
+
+        res_f = evaluate_model_on_windows(model, test_windows, device, dtype, _floor_setup, rollout_steps=rollout_steps)
+        floor[f"{name}_k100_ratio"] = float(res_f["nmse_ci"]["mean"] / intact_mean)
+        floor[f"{name}_k100_ratio_per_channel"] = float(np.mean(res_f["traj_nmse_per_channel"]) / intact_ch)
+        floor[f"{name}_k100_max_traj_rel_diff"] = float(np.max(np.abs(np.asarray(res_f["traj_nmse"]) / np.maximum(intact["traj_nmse"], 1e-12) - 1.0)))
+        del q_full
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    return floor
 
 
 def run_cayley_rotational_recovery(

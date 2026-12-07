@@ -10,8 +10,9 @@ Global context:
 
 Expected, by-design differences (not provenance breaks):
     * PCA ratios: the clean code fits PCA on >= 8,192 Discovery tokens instead of 2,048 (full rank 5,120).
-    * New keys that only the clean run has: per-channel NMSE, the |a| ranking, final-step NMSE, the K = 100 %
-      identity / Haar round-trip floor (see `sparsity.run_sparsity_sweep`).
+    * New keys that only the clean run has: per-channel NMSE, the |a| ranking, final-step NMSE. The K = 100 %
+      identity / Haar round-trip floor is measured in its own file (`run1_floor_<variant>.json`, R1.6), because
+      the copy inside run1_sparsity_<variant>.json was 1 by construction (the hook skipped K = d_mlp).
 """
 
 from __future__ import annotations
@@ -74,7 +75,9 @@ def new_metrics_summary(new: Dict[str, Any]) -> Dict[str, Any]:
             per_ch = {c: float(np.mean(raw[c]["traj_nmse_per_channel"]) / intact_ch)
                       for c in ("native", "native_abs", "orth_q", "random_k", "complement", "pca") if raw.get(c)}
             rows.append({"k_fraction": r["k_fraction"], "per_channel_ratio": per_ch, "native_abs_ratio": r.get("native_abs_ratio")})
-        out[horizon] = {"rows": rows, "rotation_roundtrip_floor": h.get("rotation_roundtrip_floor"), "n_pca_tokens": h.get("n_pca_tokens")}
+        # The floor stored in this file by the first clean run is 1 by construction (the hook skipped K = d_mlp);
+        # the measured floor comes from run1_floor_<variant>.json (see run_run1_consistency).
+        out[horizon] = {"rows": rows, "n_pca_tokens": h.get("n_pca_tokens")}
     return out
 
 
@@ -144,6 +147,9 @@ def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: l
         out["h1_per_channel"] = h1_per_channel(sn)  # preregistered primary metric, per-trajectory H1 aggregations
         out["old_has_unwritten_key_loss_convention"] = "loss_convention" in so
         out["new_has_unwritten_key_loss_convention"] = "loss_convention" in sn
+    floor = _load(new_dir, "floor")  # R1.6, K = 100 % rotation round trip measured with force_roundtrip (2026-12-07)
+    if floor:
+        out["rotation_roundtrip_floor"] = {h: floor[h] for h in ("step1", "rollout10") if h in floor}
     ro, rn = _load(old_dir, "rotation"), _load(new_dir, "rotation")
     if ro and rn:
         out["rotation"] = compare_rotation(ro, rn)
