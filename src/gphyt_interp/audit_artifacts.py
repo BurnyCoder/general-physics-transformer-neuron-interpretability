@@ -54,7 +54,7 @@ def _pt(p: float) -> str:
 
 # Wording of the three verdicts pre-specified in preregistration-addendum-2026-12-06.md section 2.3.
 VERDICT_LABEL = {"confirmed": "confirmed", "falsified": "falsified",
-                 "confirmed_trivial_locality_only": "confirmed only with the trivial-locality caveat (layer-31 units only)"}
+                 "confirmed_trivial_locality_only": "confirmed only with the trivial-locality caveat, for layer-31 units only"}
 
 
 def verdict_label(rep: Dict[str, Any]) -> str:
@@ -234,6 +234,33 @@ def sae_health_lines(macros: Sequence[str]) -> List[str]:
     ]
 
 
+def controls_lines(macros: Sequence[str]) -> List[str]:
+    """README table of the post-hoc Run-4 controls (addendum section 3), reusing the exact values of the paper's macros."""
+    v = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{(.*)\}", "\n".join(macros)))  # macro name -> value
+    if "CtrlImpRBRet" not in v or "CtrlPairClockRatio" not in v:
+        return ["*Post-hoc controls not run yet (`--phase audit_controls` writes `results/audit_controls_XL.json`).*"]
+    rows = [
+        "| Control (post hoc) | Target | Null | Effect-size match | Reading |",
+        "| :--- | :--- | :--- | :--- | :--- |",
+        f"| Impulse retention, RB ({v['CtrlImpRBNWin']} windows / {v['CtrlImpRBNTraj']} trajs) | {v['CtrlImpRBRet']} "
+        f"(95% CI {v['CtrlImpRBRetLo']}–{v['CtrlImpRBRetHi']}) | {v['CtrlImpNControls']} norm-matched random neurons: median "
+        f"{v['CtrlImpRBCtrlMed']}; target at {v['CtrlImpRBPct']}th pct | target step-1 shift {v['CtrlImpRBEffRatio']}× larger | not neuron-specific |",
+        f"| Impulse retention, SF ({v['CtrlImpSFNWin']} windows / {v['CtrlImpSFNTraj']} trajs) | {v['CtrlImpSFRet']} (too few trajs for a CI) "
+        f"| median {v['CtrlImpSFCtrlMed']}; target at {v['CtrlImpSFPct']}th pct | {v['CtrlImpSFEffRatio']}× larger | not neuron-specific |",
+        f"| RB mean-u_y offset (true value 0) | step 1: {v['CtrlRBOffImpOne']}, step 10: {v['CtrlRBOffImpTen']} | unsteered step 10: "
+        f"{v['CtrlRBOffBaseTen']} | — | wall constraint not enforced within 10 steps |",
+        f"| Pair additivity, L9 clock pair | {v['CtrlPairClockRatio']} (95% CI {v['CtrlPairClockLo']}–{v['CtrlPairClockHi']}) | "
+        f"{v['CtrlPairClockNNull']} random same-layer pairs: median {v['CtrlPairClockNullMed']} | target \\|Δa\\|+\\|Δb\\| "
+        f"{v['CtrlPairClockEffRatio']}× larger | near-additive, slightly sub-additive; null cannot show it is special |",
+        f"| Pair additivity, L26 vorticity pair | {v['CtrlPairVortRatio']} (95% CI {v['CtrlPairVortLo']}–{v['CtrlPairVortHi']}) | "
+        f"median {v['CtrlPairVortNullMed']} | {v['CtrlPairVortEffRatio']}× larger | additive; null cannot show it is special |",
+    ]
+    if "FTSeedsN" in v:
+        rows.append(f"| Top-10% recovery fine-tune (`GPhyT-S`), seeds {v['FTSeedsList']} | 10-step ratio {v['FTSeedsPostTenMean']} ± "
+                    f"{v['FTSeedsPostTenSd']} (mean ± SD) | before fine-tuning: {v['FTSeedsPreTenMean']} | — | robust to the fine-tuning seed |")
+    return rows
+
+
 def replication_macros(rep: Dict[str, Any]) -> List[str]:
     conf = rep["confirmatory"]
     fam = conf["family"]
@@ -281,7 +308,10 @@ def controls_macros(ctrl: Dict[str, Any]) -> List[str]:
         t = rec["target_retention"]
         out += [_m(f"CtrlImp{lbl}Ret", f"{t['estimate']:.2f}"), _m(f"CtrlImp{lbl}RetLo", f"{t['ci95_lo']:.2f}"),
                 _m(f"CtrlImp{lbl}RetHi", f"{t['ci95_hi']:.2f}"), _m(f"CtrlImp{lbl}CtrlMed", f"{rec['control_retention_median']:.2f}"),
-                _m(f"CtrlImp{lbl}Pct", f"{100 * rec['target_retention_percentile_in_controls']:.0f}"), _m(f"CtrlImp{lbl}NWin", rec["n_windows"])]
+                _m(f"CtrlImp{lbl}Pct", f"{100 * rec['target_retention_percentile_in_controls']:.0f}"), _m(f"CtrlImp{lbl}NWin", rec["n_windows"]),
+                _m(f"CtrlImp{lbl}NTraj", rec["n_trajectories"]),
+                # Effect-size mismatch: how much larger the target's step-1 shift is than the median random impulse's.
+                _m(f"CtrlImp{lbl}EffRatio", f"{rec['target_step1_shift_mean_abs'] / max(rec['control_step1_shift_mean_abs_median'], 1e-30):.0f}")]
         if "rb_mean_uy_offset_over_true_rms" in rec:
             o = rec["rb_mean_uy_offset_over_true_rms"]
             out += [_m("CtrlRBOffBaseTen", f"{o['base_step10']:.3f}"), _m("CtrlRBOffImpOne", f"{o['impulse_step1']:.3f}"),
@@ -292,6 +322,13 @@ def controls_macros(ctrl: Dict[str, Any]) -> List[str]:
         out += [_m(f"CtrlPair{w}Ratio", f"{p['ratio']:.3f}"), _m(f"CtrlPair{w}Lo", f"{p['ratio_ci95'][0]:.3f}"),
                 _m(f"CtrlPair{w}Hi", f"{p['ratio_ci95'][1]:.3f}"), _m(f"CtrlPair{w}NullMed", f"{p['null_ratio_median']:.3f}"),
                 _m(f"CtrlPair{w}Pct", f"{100 * p['target_interaction_percentile_in_null']:.0f}"), _m(f"CtrlPair{w}NNull", len(p["null"]))]
+        # Effect-size mismatch of the random-pair null: |a|+|b| of the target pair over the null median, and the
+        # ABSOLUTE (unnormalized) interaction |mean(ab - a - b)| of the target vs the null median.
+        size = lambda r: abs(r["shift_a"]) + abs(r["shift_b"])  # noqa: E731
+        null_size = float(np.median([size(n) for n in p["null"]]))
+        null_abs = float(np.median([n["interaction"] * size(n) for n in p["null"]]))
+        out += [_m(f"CtrlPair{w}EffRatio", f"{size(p) / max(null_size, 1e-30):.0f}"),
+                _m(f"CtrlPair{w}AbsIntRatio", f"{p['interaction'] * size(p) / max(null_abs, 1e-30):.2f}")]
     return out
 
 
@@ -575,7 +612,8 @@ def render_replication_figure(rep: Dict[str, Any], rep_dir: Path, out_path: Path
 
 def render_controls_figure(ctrl: Dict[str, Any], out_path: Path) -> None:
     """Impulse retention vs norm-matched random-neuron impulses (per dataset) and pair additivity vs random pairs."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 4.8))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.2))
+    imp_labels = {"rayleigh_benard": "RB (walls: true mean u_y ≡ 0)", "shear_flow": "SF (periodic)"}
     for i, ds in enumerate(("rayleigh_benard", "shear_flow")):
         rec = ctrl["impulse"]["by_dataset"].get(ds)
         if not rec:
@@ -586,24 +624,35 @@ def render_controls_figure(ctrl: Dict[str, Any], out_path: Path) -> None:
         t = rec["target_retention"]
         ax1.errorbar(i + 0.25, t["estimate"], yerr=[[t["estimate"] - t["ci95_lo"]], [t["ci95_hi"] - t["estimate"]]], fmt="D", color="#dc2626", capsize=4,
                      label="target unit (95% trajectory-bootstrap CI)" if i == 0 else None)
+        # The controls are matched in residual norm, not in effect: say how much larger the target's step-1 shift is,
+        # and flag a trajectory-bootstrap CI that rests on too few clusters to mean anything.
+        ratio = rec["target_step1_shift_mean_abs"] / max(rec["control_step1_shift_mean_abs_median"], 1e-30)
+        imp_labels[ds] += f"\ntarget step-1 shift = {ratio:.0f}× median control's"
+        if t.get("n_clusters", 99) < 3:
+            imp_labels[ds] += f"\nonly {t['n_clusters']} trajectories: CI not meaningful"
     ax1.axhline(0.0, ls=":", color="#0f172a")
     ax1.axhline(1.0, ls=":", color="#0f172a", alpha=0.5)
     ax1.set_xticks([0, 1])
-    ax1.set_xticklabels(["RB (walls: true mean u_y ≡ 0)", "SF (periodic)"])
+    ax1.set_xticklabels([imp_labels["rayleigh_benard"], imp_labels["shear_flow"]], fontsize=8.5)
     ax1.set_ylabel("Sign-aligned retention (step-10 shift / step-1 shift)")
     u = ctrl["impulse"]
     ax1.set_title(f"[Post hoc] Impulse persistence, L{u['layer']} N{u['neuron']} ({u['observable']})", fontweight="bold")
     ax1.legend(fontsize=7.6)
     ax1.grid(True, axis="y", alpha=0.25)
+    pair_labels = []
     for i, p in enumerate(ctrl["pair_additivity"]):
         null = np.asarray([n["ratio"] for n in p["null"]])
         ax2.scatter(np.full(len(null), i) + np.random.default_rng(10 + i).uniform(-0.12, 0.12, len(null)), null, s=22, color="#94a3b8",
                     label="random same-layer pair" if i == 0 else None)
         ax2.errorbar(i + 0.25, p["ratio"], yerr=[[p["ratio"] - p["ratio_ci95"][0]], [p["ratio_ci95"][1] - p["ratio"]]], fmt="D", color="#dc2626", capsize=4,
                      label="original pair (95% window-bootstrap CI)" if i == 0 else None)
+        size = lambda r: abs(r["shift_a"]) + abs(r["shift_b"])  # noqa: E731
+        eff = size(p) / max(float(np.median([size(n) for n in p["null"]])), 1e-30)
+        pair_labels.append(f"L{p['layer']} N{p['neuron_a']}+N{p['neuron_b']} ({p['observable']})"
+                           f"\ntarget |Δa|+|Δb| = {eff:.0f}× median random pair's")
     ax2.axhline(1.0, ls="--", color="#0f172a", lw=1.0, label="perfect additivity")
     ax2.set_xticks(range(len(ctrl["pair_additivity"])))
-    ax2.set_xticklabels([f"L{p['layer']} N{p['neuron_a']}+N{p['neuron_b']}\n({p['observable']})" for p in ctrl["pair_additivity"]])
+    ax2.set_xticklabels(pair_labels, fontsize=8.5)
     ax2.set_ylabel("Additivity ratio  mean(Δ_ab) / (mean Δ_a + mean Δ_b)")
     ax2.set_title("[Post hoc] Pair additivity vs random pairs", fontweight="bold")
     ax2.legend(fontsize=7.6)

@@ -5,7 +5,7 @@ Global context:
     or prints wrong numbers (for example a bare '2.67e-05' inside $...$ renders as '2.67e - 05').
 """
 
-from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, inject_generated_blocks, sae_health_lines, sci_macro_value
+from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, controls_lines, inject_generated_blocks, sae_health_lines, sci_macro_value
 from gphyt_interp.glossary import _tex_safe, get_glossary_entries
 
 
@@ -54,3 +54,19 @@ def test_sae_health_lines_reuse_macro_values_and_degrade_gracefully() -> None:
     text = "\n".join(sae_health_lines(macros))
     assert "v1–v2%" in text and "v9/v10" in text and "inconclusive" in text  # dead-latent range, gradient wins
     assert sae_health_lines(macros[:3])[0].startswith("*SAE audit numbers unavailable")
+
+
+def test_controls_lines_form_a_table_from_macro_values_and_degrade_gracefully() -> None:
+    """The README post-hoc controls table must reuse the paper's Ctrl*/FTSeeds* macro values verbatim."""
+    names = [f"CtrlImp{d}{k}" for d in ("RB", "SF") for k in ("Ret", "RetLo", "RetHi", "CtrlMed", "Pct", "NWin", "NTraj", "EffRatio")]
+    names += ["CtrlImpNControls", "CtrlRBOffImpOne", "CtrlRBOffImpTen", "CtrlRBOffBaseTen"]
+    names += [f"CtrlPair{w}{k}" for w in ("Clock", "Vort") for k in ("Ratio", "Lo", "Hi", "NullMed", "NNull", "EffRatio")]
+    macros = [_m(n, f"x{i}") for i, n in enumerate(names)]
+    rows = controls_lines(macros)
+    assert rows[0].startswith("| Control") and all(r.count("|") >= 6 for r in rows)  # header + one row per control
+    assert any("x0 (95% CI x1–x2)" in r for r in rows)  # RB retention with its CI, copied from the macros
+    assert not any("seeds" in r for r in rows)  # no fine-tune row without FTSeeds macros
+    with_ft = controls_lines(macros + [_m("FTSeedsN", 3), _m("FTSeedsList", "42, 43"), _m("FTSeedsPostTenMean", "6.3"),
+                                       _m("FTSeedsPostTenSd", "0.3"), _m("FTSeedsPreTenMean", "102.1")])
+    assert "6.3 ± 0.3" in with_ft[-1]
+    assert controls_lines(macros[:3])[0].startswith("*Post-hoc controls not run yet")
