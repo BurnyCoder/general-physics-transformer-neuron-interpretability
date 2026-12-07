@@ -159,7 +159,7 @@ GLOSSARY_ENTRIES: List[Dict[str, Any]] = [
         "short": "Wall BC / Periodic BC",
         "category": "Physics Quantities",
         "layman": "The rules at the edges of the tank: 'Wall BC' has solid floor/ceiling walls that block and damp flow hitting them, whereas 'Periodic BC' wraps around like Pac-Man so fluid exiting one edge re-enters the opposite edge without losing momentum.",
-        "expert": "Domain-edge PDE constraints—impermeable no-penetration/no-slip walls in Rayleigh–Bénard (dissipating vertical impulse to 58.2% over 10 steps) vs. doubly-periodic torus boundaries in Shear Flow (conserving/persisting impulse at 117.0%).",
+        "expert": "Domain-edge PDE constraints: impermeable no-penetration walls at top and bottom in Rayleigh–Bénard, where incompressibility forces ∫u_y dx = 0 at every height (so exact physics allows no net vertical-velocity offset), vs. a doubly periodic torus in Shear Flow, where the unforced equations conserve the domain mean of each velocity component exactly. In one uncontrolled window each, GPhyT-XL kept 58.2% of an L31 N213 impulse in RB (exact: 0%) and 117.0% in SF (exact: 100%; there the canonical vel_y channel is the streamwise velocity).",
         "citation": "Ohana et al. (2024), arXiv:2412.00568",
         "url": "https://arxiv.org/abs/2412.00568",
     },
@@ -297,7 +297,7 @@ GLOSSARY_ENTRIES: List[Dict[str, Any]] = [
         "short": "Patch Locality",
         "category": "Steering & Controls",
         "layman": "Instead of steering the whole tank, we nudge the neuron ONLY inside a small 2×2 patch right in the center of the tank and measure what percentage of the fluid change stays right inside that local neighborhood (the 4×4 halo) rather than leaking everywhere.",
-        "expert": "Fraction of active-channel squared output difference ‖y_loc − y_base‖² contained within the 4×4 patch halo (12.5% area baseline -> spatial enrichment = locality / 0.125). Note: 100% 1-step locality at L31 is architecturally guaranteed by patchwise detokenization (marked †), whereas L26 (5 blocks deep) and step-3 retention prove non-trivial locality.",
+        "expert": "Fraction of active-channel squared output difference ‖y_loc − y_base‖² contained within the 4×4 patch halo (12.5% area baseline -> spatial enrichment = locality / 0.125). Note: 100% 1-step locality at L31 is architecturally guaranteed by patchwise detokenization (marked †), whereas the L26 values (5 blocks deep) and step-3 retention are the informative locality measurements; the preregistered C4 pass is locality > 0.60, which L26 N886/N3787 do not meet.",
         "citation": "steering.py (validate_steered_neuron)",
         "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/steering.py",
     },
@@ -491,7 +491,7 @@ GLOSSARY_ENTRIES: List[Dict[str, Any]] = [
         "short": "Subcircuits / Modes",
         "category": "Model & Interpretability",
         "layman": "A map of which earlier layers feed into a given neuron, grouped into distinct operating 'modes' (clusters) using a graph-clustering algorithm called Leiden—checking if a neuron wears multiple hats or has clean dedicated readers.",
-        "expert": "Exact direct residual-stream Taylor attribution through linearized pre-MLP LayerNorm (P = I − (1/d)11^T, verified <1e-5 in float32), followed by cosine k-NN Leiden community detection and unbiased `rand20` reader-Gini / tail-narrowing tests.",
+        "expert": "Exact direct residual-stream Taylor attribution through linearized pre-MLP LayerNorm (P = I − (1/d)11^T; the stored reconstruction error |Σ c_u + b − z| reaches 0.078, so the decomposition is approximate in the bfloat16 runs), followed by cosine k-NN Leiden community detection and unbiased `rand20` reader-Gini / tail-narrowing tests.",
         "citation": "Traag et al. (2019), arXiv:1810.08473",
         "url": "https://arxiv.org/abs/1810.08473",
     },
@@ -709,6 +709,7 @@ def _tex_safe(text: str) -> str:
         ("Ω", "$\\Omega$"),
         ("∂", "$\\partial$"),
         ("∇", "$\\nabla$"),
+        ("∫", "$\\int$"),  # U+222B is not set up in pdflatex's utf8 inputenc
         ("‖", "$\\|$"),  # \| is a math-mode command; in text mode pdflatex raises "Missing $ inserted"
         ("x̂", "$\\hat{x}$"),  # x + U+0302 combining circumflex (pdflatex has no glyph for the combining mark)
         ("⁻⁵", "$^{-5}$"),  # superscript minus/five (U+207B, U+2075) are not set up in pdflatex's utf8 inputenc

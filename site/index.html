@@ -40,6 +40,21 @@
   <main class="container">
     <section id="kpi-grid" class="kpi-grid"></section>
 
+    <section class="panel" id="scoreboard-panel">
+      <h2>Verdict Scoreboard: Literal Preregistration vs. As First Published</h2>
+      <p>
+        Each hypothesis was <a href="https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/reports/preregistration.md" target="_blank" rel="noopener">preregistered</a>.
+        An independent audit (2026-12-06) re-checked every verdict against the rule as written. The "As published" column is what the first version (2026-12-05) claimed, partly under criteria changed after seeing results.
+        Rows are generated from <code>results/audit_reanalysis_XL.json</code>, the same rows as the paper's scoreboard table.
+      </p>
+      <div class="table-wrap">
+        <table id="scoreboard-table">
+          <thead><tr><th>Hypothesis</th><th>Preregistered rule</th><th>Literal verdict (audit)</th><th>As published 2026-12-05</th><th>Evidence</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel" id="interactive-lab-panel">
       <div class="section-hdr-row">
         <div>
@@ -63,9 +78,10 @@
         <span class="jt" data-term="privileged_basis" tabindex="0" role="button">privileged sparse basis</span> compared to
         <span class="jt" data-term="orth_q" tabindex="0" role="button">random rotations</span>,
         <span class="jt" data-term="pca_basis" tabindex="0" role="button">PCA</span>, and
-        <span class="jt" data-term="batchtopk_sae" tabindex="0" role="button">BatchTopK SAEs</span>, and steer single neurons to physically control velocity,
-        <span class="jt" data-term="vorticity" tabindex="0" role="button">vorticity</span>, and simulated clock speed—verifying
-        <span class="jt" data-term="trl_ood" tabindex="0" role="button">zero-shot OOD</span> transfer to unseen astrophysics.
+        <span class="jt" data-term="batchtopk_sae" tabindex="0" role="button">BatchTopK SAEs</span>, and steer single neurons to shift velocity,
+        <span class="jt" data-term="vorticity" tabindex="0" role="button">vorticity</span>, and the simulated clock speed, including on the held-out
+        <span class="jt" data-term="trl_ood" tabindex="0" role="button">out-of-distribution</span> astrophysics dataset (screened in a pilot, so not strictly unseen).
+        Under the literal preregistered criteria none of the 21 tested neurons passes H6; a replication on fresh trajectories is running (see the scoreboard above).
       </p>
       <div class="guide-hero-img">
         <img src="media/fig_steering_guide_layman.png" alt="Visual Guide for Non-Physicists: How Single Native Neurons Steer GPhyT-XL" onerror="this.style.display='none'" />

@@ -144,7 +144,7 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "flagship": False,
         "summary_layman": (
             "An output-layer horizontal push dial orthogonal to L31 N213: turning it UP pushes "
-            "fluid RIGHT (→), and it transfers cleanly even onto unseen astrophysics clouds."
+            "fluid RIGHT (→), and the same push also appears on the held-out astrophysics (TRL) clouds."
         ),
         "summary_expert": (
             "Output-block amended post-hoc H6 pass (literal preregistration: fail) acting on u_x (z_rn=+13.75, z_rd=+10.03, step-3 locality "

@@ -47860,5 +47860,98 @@
         }
       ]
     }
+  ],
+  "data_integrity": {
+    "n_trajectories": {
+      "turbulent_radiative_layer_2D": 9,
+      "rayleigh_benard": 25,
+      "shear_flow": 16,
+      "euler_multi_quadrants_openBC": 10
+    },
+    "n_trajectories_total": 60,
+    "n_duplicate_groups": 0,
+    "duplicate_groups": [],
+    "files": {
+      "turbulent_radiative_layer_2D": [
+        "turbulent_radiative_layer_tcool_0.03.hdf5",
+        "turbulent_radiative_layer_tcool_0.06.hdf5",
+        "turbulent_radiative_layer_tcool_0.10.hdf5",
+        "turbulent_radiative_layer_tcool_0.18.hdf5",
+        "turbulent_radiative_layer_tcool_0.32.hdf5",
+        "turbulent_radiative_layer_tcool_0.56.hdf5",
+        "turbulent_radiative_layer_tcool_1.00.hdf5",
+        "turbulent_radiative_layer_tcool_1.78.hdf5",
+        "turbulent_radiative_layer_tcool_3.16.hdf5"
+      ],
+      "rayleigh_benard": [
+        "rayleigh_benard_Rayleigh_1e10_Prandtl_1.hdf5",
+        "rayleigh_benard_Rayleigh_1e10_Prandtl_10.hdf5",
+        "rayleigh_benard_Rayleigh_1e6_Prandtl_1.hdf5",
+        "rayleigh_benard_Rayleigh_1e8_Prandtl_1.hdf5",
+        "rayleigh_benard_Rayleigh_1e9_Prandtl_1.hdf5"
+      ],
+      "shear_flow": [
+        "shear_flow_Reynolds_1e4_Schmidt_1e-1.hdf5",
+        "shear_flow_Reynolds_1e4_Schmidt_1e0.hdf5",
+        "shear_flow_Reynolds_1e5_Schmidt_1e0.hdf5",
+        "shear_flow_Reynolds_5e4_Schmidt_1e0.hdf5"
+      ],
+      "euler_multi_quadrants_openBC": [
+        "euler_multi_quadrants_openBC_gamma_1.13_C3H8_16_chunk_40.hdf5"
+      ]
+    },
+    "method": "SHA-256 of the raw bytes of the first and last frame of every field, per trajectory",
+    "shear_flow_card_warning": "The Hugging Face shear_flow copy is v1.0; its card says about 80% of validation and test trajectories are exact copies of training trajectories (https://huggingface.co/datasets/polymathic-ai/shear_flow). Test-vs-train overlap is NOT tested here because the training split is not on disk."
+  },
+  "scoreboard_rows": [
+    {
+      "hypothesis": "H1 functional sparsity",
+      "rule": "Top-20% 1-step NMSE \u2264 2.0\u00d7 intact and native beats Random-20%",
+      "literal": "Falsified in-distribution (median 68.4\u00d7, 6/6 ID trajs > 2\u00d7); holds only on OOD TRL (median 0.87\u00d7); aggregation-dependent overall",
+      "published": "Confirmed (pooled 0.970\u00d7; TRL = 97.5% of denominator)",
+      "evidence": "Causal ablation (mean-ablation)"
+    },
+    {
+      "hypothesis": "H2a privileged basis",
+      "rule": "Native < 3 Haar Q and < PCA at K \u2208 {5,10,20}%",
+      "literal": "Supported vs Q and Random-K; not vs PCA (native better on 7/18 trajs at K=20%)",
+      "published": "Supported vs Q; PCA discussed",
+      "evidence": "Causal ablation"
+    },
+    {
+      "hypothesis": "H2b rotation recovery",
+      "rule": "Optimized rotation recovers native basis better than random orthogonal, p < 0.001",
+      "literal": "Supported as written (cos 0.252\u20130.281 vs null 0.240, p = 9.99e-04); deviations: SO(128) not SO(5120), weak null",
+      "published": "Falsified (post-hoc '0% axes > 0.8' rule)",
+      "evidence": "Optimization vs random null"
+    },
+    {
+      "hypothesis": "H3c cross-scale",
+      "rule": "Spearman(log params, cleanliness) > 0",
+      "literal": "Weakly supported: \u03c1 = +1 (n = 4, exact one-sided p = 0.0417) for Top-10% tolerance and for mean peak Spearman selectivity (\u03c1 = +1); random directions show the same selectivity trend (\u03c1 = +1, post hoc); not monotone within RB/SF",
+      "published": "Confirmed (no p-value)",
+      "evidence": "Correlation across 4 models"
+    },
+    {
+      "hypothesis": "H4 SAE vs native",
+      "rule": "SAEs win if <10% aligned AND ablations hurt more AND higher steering specificity (p_adj < 0.01)",
+      "literal": "Not met. Gradient-selected: native wins 10/15 (sign p = 0.15); correlation-selected: 7/15 (SAE higher mean); SAEs badly undertrained; H4(ii) not run",
+      "published": "Natives win (gradient-selected only)",
+      "evidence": "Steering + ablation"
+    },
+    {
+      "hypothesis": "H5 rules/recovery",
+      "rule": "Median AUROC > 0.70 and median recovery > 0.15, above random rules (p_adj < 0.01)",
+      "literal": "Not met. Median AUROC > 0.70 on all 40 units (L6/L16/L27: 0.72/0.82/0.90), but these include top-correlated units; on the unbiased rand20 subset 0.67/0.70/0.80 vs random 0.64/0.70/0.75 (MWU p = 0.27\u20130.55); recovery not interpretable (ablation damage \u2248 noise; zero-filled median 0)",
+      "published": "Partially falsified (median recovery 0.000)",
+      "evidence": "Prediction + ablation"
+    },
+    {
+      "hypothesis": "H6 single-neuron steering",
+      "rule": "All of C1\u2013C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01",
+      "literal": "0/21 pass (C2 unattainable with M = 30\u2013100); replication pending",
+      "published": "Confirmed (3 pass + 2 'broadcast', amended post hoc)",
+      "evidence": "Steering vs random controls"
+    }
   ]
 }

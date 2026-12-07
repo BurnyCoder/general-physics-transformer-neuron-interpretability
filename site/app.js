@@ -4,7 +4,7 @@ import { InteractiveSteeringLab } from "./steering_lab.js";
 const EXPLAINERS = {
   layman: {
     title: "Plain-English Guide: How to Read Steered Physics Neurons",
-    html: `Think of ${jt("gphyt", "GPhyT")} as a giant digital wind tunnel made of 32 stacked layers of ${jt("mlp_neuron", "neurons")}. Earlier AI research argued you had to build an extra translator (${jt("batchtopk_sae", "a Sparse Autoencoder")}) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics: we found a crisp split—passively reading smooth fields is distributed across teams of neurons (${jt("pca_basis", "PCA")} and ${jt("lasso_probe", "Lasso probes")} beat single units), yet actively <b>steering</b> the simulation works through individual built-in neurons acting like physical control dials for ${jt("vel_y", "up/down flow")}, ${jt("vel_x", "sideways wind")}, ${jt("vorticity", "swirl")}, and ${jt("temporal_rate", "simulation clock speed")}—even on ${jt("trl_ood", "unseen astrophysics")}.`
+    html: `Think of ${jt("gphyt", "GPhyT")} as a giant digital wind tunnel made of 32 stacked layers of ${jt("mlp_neuron", "neurons")}. Earlier AI research argued you had to build an extra translator (${jt("batchtopk_sae", "a Sparse Autoencoder")}) to make sense of hidden neurons. Here we test Goodfire's 'Already Clean' idea directly on fluid physics. Reading smooth fields is spread across teams of neurons (${jt("pca_basis", "PCA")} and ${jt("lasso_probe", "Lasso probes")} beat single units). Single built-in neurons can push ${jt("vel_y", "up/down flow")}, ${jt("vel_x", "sideways wind")}, ${jt("vorticity", "swirl")} and ${jt("temporal_rate", "simulation clock speed")}, also on the held-out ${jt("trl_ood", "astrophysics data")}. But under the rules we wrote down in advance, <b>none of the 21 tested neurons passes</b> all five checks, and an independent audit found that the first write-up loosened those rules after seeing results. A re-test on fresh simulations is running; see the scoreboard below.`
   },
   expert: {
     title: "Technical Methodology Summary",
@@ -68,13 +68,24 @@ async function init() {
   const nShort = data.steering ? data.steering.n_shortlisted : "—";
   const top10 = data.sparsity ? data.sparsity.step1.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6) : null;
 
+  // Audit 2026-12-06: show the literal preregistered H6 count first; the amended counts used post-hoc criteria.
+  const nLiteral = data.audit && data.audit.h6 ? data.audit.h6.n_literal_pass : "—";
   const kpis = [
     [`Locked Main Model`, `${jt("gphyt", `GPhyT-${v}`)} (${jt("bfloat16", data.probe.locked_main_dtype)})`],
     [`Parameters / Peak VRAM`, `${((p.num_params || 0) / 1e6).toFixed(1)}M · ${p.peak_overall_gb || p.grad_gb || "—"} GB`],
-    [`Verified ${jt("h6_criteria", "H6 Dials")} (Local + Deep)`, `${nPass} + ${nBcast} / ${nShort}`],
+    [`${jt("h6_criteria", "H6")} Passes: Literal · Amended (post hoc)`, `${nLiteral} / ${nShort} · ${nPass} + ${nBcast} bcast`],
     [`${jt("topk_sparsity", "Top-10%")} Native vs ${jt("orth_q", "Orth-Q")} ${jt("nmse_vrmse", "NMSE")}`, top10 ? `${top10.native_ratio.toFixed(2)}x vs ${top10.orth_q_ratio.toFixed(2)}x` : "Pending Exp 1B"]
   ];
   kpiGrid.innerHTML = kpis.map(([l, val]) => `<div class="kpi"><div class="label">${l}</div><div class="val">${val}</div></div>`).join("");
+
+  // Verdict scoreboard (generated rows; text is escaped because it comes from a data file).
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const sbBody = document.querySelector("#scoreboard-table tbody");
+  if (sbBody) {
+    sbBody.innerHTML = (data.scoreboard_rows || []).map(r =>
+      `<tr><td><b>${esc(r.hypothesis)}</b></td><td>${esc(r.rule)}</td><td>${esc(r.literal)}</td><td>${esc(r.published)}</td><td>${esc(r.evidence)}</td></tr>`
+    ).join("") || `<tr><td colspan="5">Scoreboard unavailable (run <code>--phase audit_reanalysis</code>, then <code>scripts/generate_artifacts.py</code>).</td></tr>`;
+  }
 
   // Mount the Interactive Physics Neuron Steering Lab!
   const labRoot = document.getElementById("interactive-steering-lab");
@@ -166,7 +177,7 @@ async function init() {
   if (data.scale_runs && data.scale_runs.S && data.scale_runs.XL) {
     const s10 = data.scale_runs.S.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
     const xl10 = data.scale_runs.XL.sparsity.topk_sweep.find(r => Math.abs(r.k_fraction - 0.10) < 1e-6).native_ratio;
-    p2Cards.push([`Scale Law S→XL (${jt("topk_sparsity", "Top-10%")})`, `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x`]);
+    p2Cards.push([`Scale Trend S→XL, n = 4 (${jt("topk_sparsity", "Top-10%")})`, `${s10.toFixed(2)}x → ${xl10.toFixed(2)}x`]);
   }
   if (data.sae_probes && data.sae_probes.sae && data.sae_probes.sae.L27) {
     const sr = data.sae_probes.sae.L27.seed_runs[0];
