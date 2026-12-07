@@ -60,6 +60,19 @@ def stratified_bootstrap_ci(values: np.ndarray, strata: Sequence[str], fn, n_boo
     return {"estimate": float(fn(v)), "ci_low": float(np.quantile(boots, 0.025)), "ci_high": float(np.quantile(boots, 0.975)), "n": int(len(v))}
 
 
+def pooled_ratio_ci(traj_ids: Sequence[str], num: Sequence[float], den: Sequence[float], n_boot: int = 2_000) -> Dict[str, float]:
+    """Dataset-stratified bootstrap CI of the pooled ratio-of-means mean(num) / mean(den).
+
+    Local explanation:
+        Rows `[num_i, den_i]` are resampled together (paired), so each resample keeps a trajectory's sparse and
+        intact NMSE side by side; the statistic is the same pooled ratio the original figures plot.
+    Global context:
+        Gives Figure 1 error bars for the pooled ratios; the per-trajectory medians with CIs are in Figure 7.
+    """
+    pairs = np.column_stack([np.asarray(num, dtype=np.float64), np.asarray(den, dtype=np.float64)])
+    return stratified_bootstrap_ci(pairs, [_ds(t) for t in traj_ids], lambda v: v[:, 0].mean() / v[:, 1].mean(), n_boot)
+
+
 def ratio_aggregates(traj_ids: Sequence[str], num: Sequence[float], den: Sequence[float], n_boot: int = 10_000) -> Dict[str, Any]:
     """Five aggregations of per-trajectory NMSE ratios: pooled ratio-of-means, median, geomean, per dataset, populations."""
     ids = list(traj_ids)
