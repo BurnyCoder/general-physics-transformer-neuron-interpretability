@@ -5,7 +5,7 @@ Global context:
     or prints wrong numbers (for example a bare '2.67e-05' inside $...$ renders as '2.67e - 05').
 """
 
-from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, inject_generated_blocks, sae_health_lines
+from gphyt_interp.audit_artifacts import _m, _p, _pt, _sci_tex, inject_generated_blocks, sae_health_lines, sci_macro_value
 from gphyt_interp.glossary import _tex_safe, get_glossary_entries
 
 
@@ -27,6 +27,13 @@ def test_latex_p_values_use_times_ten_notation():
     assert _pt(2.67e-05) == r"\ensuremath{2.67\times10^{-5}}"
     assert _pt(0.0417) == _p(0.0417) == "0.042"
     assert _sci_tex("p = 9.99e-04") == r"p = \ensuremath{9.99\times10^{-4}}"
+
+
+def test_whole_value_e_notation_macros_are_rewritten():
+    # Older generators write raw 'a.bce-0n' values; the macro writer converts only values that are entirely e-notation.
+    assert sci_macro_value(_m("SparsityHolmP", "2.67e-05")) == _m("SparsityHolmP", _pt(2.67e-05))
+    assert sci_macro_value(_m("X", "0.004")) == _m("X", "0.004")
+    assert sci_macro_value(_m("Y", "p = 2.67e-05")) == _m("Y", "p = 2.67e-05")  # mixed text is left to _sci_tex callers
 
 
 def test_glossary_latex_has_no_unsupported_characters():

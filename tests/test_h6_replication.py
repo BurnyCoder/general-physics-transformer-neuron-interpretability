@@ -165,12 +165,18 @@ def test_replication_artifacts_render_from_synthetic_payload(tmp_path: Path) -> 
     units = h6.apply_family_holm(units)
     rep = {"provenance": {"n_windows": 18, "n_trajectories": 18}, "constants": {"n_directions": 200, "n_c5_controls": 1000},
            "confirmatory": {"units": units, "family": h6.family_verdict(units)},
-           "exploratory_amended": [{"passes_all_h6": True}, {"passes_h6_broadcast": True}, {}]}
+           # Same shape as the amended validator's records: flags nested under "criteria" (steering.py writes them there).
+           "exploratory_amended": [{"layer": 31, "neuron": 213, "criteria": {"passes_all_h6": True, "passes_h6_broadcast": True}},
+                                   {"layer": 26, "neuron": 886, "criteria": {"passes_all_h6": False, "passes_h6_broadcast": True}},
+                                   {"layer": 9, "neuron": 1899, "criteria": {"passes_all_h6": False, "passes_h6_broadcast": False}}],
+           "wall_clock_hours": 1.0}
     paths, md = aa.write_replication_table(rep, tmp_path)
     tex = Path(paths[0]).read_text(encoding="utf-8")
     assert tex.count(r"\\" + "\n") >= 8 and "e-0" not in tex  # header + 7 rows; p-values LaTeX-formatted
     assert sum(line.startswith("| L") for line in md) == 7
     macros = "\n".join(aa.replication_macros(rep))
     assert r"\newcommand{\RepAmendedPass}{1}" in macros and r"\newcommand{\RepAmendedBcast}{1}" in macros
+    assert r"\newcommand{\RepAmendedPassUnits}{L31 N213}" in macros and r"\newcommand{\RepAmendedBcastUnits}{L26 N886}" in macros
+    assert not any(ch.isdigit() for line in macros.splitlines() for ch in line.split("}")[0])  # LaTeX names: letters only
     aa.render_replication_figure(rep, rep_dir, tmp_path / "fig8.png")
     assert (tmp_path / "fig8.png").stat().st_size > 10_000

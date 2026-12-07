@@ -742,6 +742,9 @@ def _generate_latex_macros_and_tables(
 
     macro_p = tables_dir / "generated_macros.tex"
     md_p = tables_dir / "generated_tables.md"
+    # A bare '2.67e-05' typeset in math mode prints as '2.67e - 05'; every whole-value macro in e-notation becomes
+    # '\ensuremath{2.67\times10^{-5}}', which is valid in both text and math mode.
+    macros = [audit_art.sci_macro_value(m) for m in macros]
     macro_p.write_text("\n".join(macros) + "\n", encoding="utf-8")
     md_p.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     written_paths.extend([str(macro_p), str(md_p)])
@@ -856,7 +859,7 @@ def _render_twitter_overview(
     if replication:
         rep_holds = replication["confirmatory"]["family"]["n_replicating_literal"] > 0
         fam = replication["confirmatory"]["family"]
-        rep_line = f"Fresh-data replication: {fam['verdict'].replace('_', ' ')} ({fam['n_replicating_literal']}/{len(replication['confirmatory']['units'])})"
+        rep_line = f"Fresh-data replication: {fam['n_replicating_literal']}/{len(replication['confirmatory']['units'])} replicate, " + ("layer 31 only (trivial locality)" if fam["verdict"] == "confirmed_trivial_locality_only" else fam["verdict"])
     h1_pops = audit_art._k_row(audit, 0.20)["native"]["populations"] if audit else None
     h1_line = (f"Median per-traj Top-20%: ID {h1_pops['in_distribution']['median']:.0f}× (>2×: falsified) | TRL {h1_pops['trl']['median']:.2f}×"
                if h1_pops else f"Top-20% pooled {nat20_1:.3f}×")

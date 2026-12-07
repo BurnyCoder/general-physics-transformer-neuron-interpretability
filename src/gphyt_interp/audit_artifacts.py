@@ -41,9 +41,31 @@ def _sci_tex(s: str) -> str:
     return re.sub(r"(\d\.\d+)e-0*(\d+)", lambda m: rf"\ensuremath{{{m.group(1)}\times10^{{-{m.group(2)}}}}}", s)
 
 
+def sci_macro_value(macro: str) -> str:
+    r"""Rewrite '\newcommand{\X}{1.6e-06}' (value entirely in e-notation) as '\newcommand{\X}{\ensuremath{1.6\times10^{-6}}}'."""
+    m = re.fullmatch(r"(\\newcommand\{\\\w+\})\{(\d\.\d+e-\d+)\}", macro)
+    return f"{m.group(1)}{{{_sci_tex(m.group(2))}}}" if m else macro
+
+
 def _pt(p: float) -> str:
     r"""Format a p-value for LaTeX: 2.67e-05 -> \ensuremath{2.67\times10^{-5}} (a bare '2.67e-05' in math mode prints 'e - 05')."""
     return _sci_tex(_p(p))
+
+
+# Wording of the three verdicts pre-specified in preregistration-addendum-2026-12-06.md section 2.3.
+VERDICT_LABEL = {"confirmed": "confirmed", "falsified": "falsified",
+                 "confirmed_trivial_locality_only": "confirmed only with the trivial-locality caveat (layer-31 units only)"}
+
+
+def verdict_label(rep: Dict[str, Any]) -> str:
+    """Human-readable family verdict of the confirmatory replication (addendum section 2.3 wording)."""
+    v = rep["confirmatory"]["family"]["verdict"]
+    return VERDICT_LABEL.get(v, v.replace("_", " "))
+
+
+def _crit(r: Dict[str, Any], key: str) -> bool:
+    """Amended-validator flag of one exploratory record (flags live under r['criteria'])."""
+    return bool(r.get("criteria", r).get(key))
 
 
 def _k_row(audit: Dict[str, Any], k: float, horizon: str = "step1") -> Dict[str, Any]:
@@ -215,22 +237,38 @@ def sae_health_lines(macros: Sequence[str]) -> List[str]:
 def replication_macros(rep: Dict[str, Any]) -> List[str]:
     conf = rep["confirmatory"]
     fam = conf["family"]
-    out = [_m("RepVerdict", fam["verdict"].replace("_", " ")), _m("RepNLiteral", fam["n_replicating_literal"]),
+    out = [_m("RepVerdict", verdict_label(rep)), _m("RepNLiteral", fam["n_replicating_literal"]),
            _m("RepNStrict", fam["n_replicating_strict"]), _m("RepNUnits", len(conf["units"])),
            _m("RepNWindows", rep["provenance"]["n_windows"]), _m("RepNTraj", rep["provenance"]["n_trajectories"]),
            _m("RepNDirections", rep["constants"]["n_directions"]), _m("RepNCFive", rep["constants"]["n_c5_controls"])]
     amended = rep.get("exploratory_amended") or []
     if amended:  # Exploratory: the 2026-12-05 (amended) validator re-run on the same fresh windows, M = 100.
-        out += [_m("RepAmendedN", len(amended)), _m("RepAmendedPass", sum(bool(r.get("passes_all_h6")) for r in amended)),
-                _m("RepAmendedBcast", sum(bool(r.get("passes_h6_broadcast")) and not r.get("passes_all_h6") for r in amended))]
+        out += [_m("RepAmendedN", len(amended)), _m("RepAmendedPass", sum(_crit(r, "passes_all_h6") for r in amended)),
+                _m("RepAmendedBcast", sum(_crit(r, "passes_h6_broadcast") and not _crit(r, "passes_all_h6") for r in amended)),
+                _m("RepAmendedPassUnits", ", ".join(f"L{r['layer']} N{r['neuron']}" for r in amended if _crit(r, "passes_all_h6")) or "none"),
+                _m("RepAmendedBcastUnits", ", ".join(f"L{r['layer']} N{r['neuron']}" for r in amended
+                                                     if _crit(r, "passes_h6_broadcast") and not _crit(r, "passes_all_h6")) or "none")]
+    # Arms that hit the Besag-Clifford futility stop (their Wilcoxon / Glass statistics use the controls drawn so far).
+    stopped = [f"{u['unit']} ({arm})" for u in conf["units"] for arm in ("neurons", "directions") if u[arm]["stopped_early"]]
+    out.append(_m("RepStoppedArms", ", ".join(stopped) or "none"))
+    out.append(_m("RepWallHours", f"{rep.get('wall_clock_hours', float('nan')):.1f}"))  # final (resumed) process only
+    # Family-wide C2 ranges (random-neuron arm) and the number of units passing each criterion.
+    glass = [u["neurons"]["glass_delta"] for u in conf["units"]]
+    out += [_m("RepGlassNeurMin", f"{min(glass):.1f}"), _m("RepGlassNeurMax", f"{max(glass):.1f}"),
+            _m("RepPAdjWilNeurMax", _pt(max(u["p_adj_neur_wil"] for u in conf["units"])))]
+    for c, word in (("c1", "COne"), ("c2", "CTwo"), ("c3", "CThree"), ("c4", "CFour"), ("c5", "CFive")):
+        out.append(_m(f"RepNPass{word}", sum(bool(u[c]["pass"]) for u in conf["units"])))
     for u in conf["units"]:
         w = UNIT_WORD.get((u["layer"], u["neuron"]))
         if not w:
             continue
         out += [_m(f"Rep{w}PNeur", _pt(u["neurons"]["p"])), _m(f"Rep{w}PDir", _pt(u["directions"]["p"])),
-                _m(f"Rep{w}ExcNeur", u["neurons"]["exceedances"]), _m(f"Rep{w}NNeur", u["neurons"]["n"]),
+                _m(f"Rep{w}ExcNeur", u["neurons"]["exceedances"]), _m(f"Rep{w}NNeur", f"{u['neurons']['n']:,}"),
                 _m(f"Rep{w}GlassNeur", f"{u['neurons']['glass_delta']:.1f}"), _m(f"Rep{w}PAdjWil", _pt(u["p_adj_neur_wil"])),
-                _m(f"Rep{w}Loc", f"{u['c4']['locality_mean']:.3f}"), _m(f"Rep{w}Lit", "pass" if u["replicates_literal"] else "fail")]
+                _m(f"Rep{w}Loc", f"{u['c4']['locality_mean']:.3f}"), _m(f"Rep{w}Lit", "pass" if u["replicates_literal"] else "fail"),
+                _m(f"Rep{w}PAdjAbl", _pt(u["p_adj_abl"])), _m(f"Rep{w}PAdjPatch", _pt(u["p_adj_patch"])),
+                _m(f"Rep{w}AblDir", "yes" if u["c5_ablation"]["directional"] else "no"), _m(f"Rep{w}CFive", "pass" if u["c5"]["pass"] else "fail"),
+                _m(f"Rep{w}WilPos", u["neurons"]["wilcoxon_q95"]["n_positive"])]
     return out
 
 
@@ -290,7 +328,7 @@ def scoreboard_rows(audit: Dict[str, Any], replication: Optional[Dict[str, Any]]
     rep_txt = "replication pending"
     if replication:
         fam = replication["confirmatory"]["family"]
-        rep_txt = f"fresh-data replication: {fam['verdict'].replace('_', ' ')} ({fam['n_replicating_literal']}/{len(replication['confirmatory']['units'])} literal)"
+        rep_txt = f"fresh-data replication: {verdict_label(replication)} ({fam['n_replicating_literal']}/{len(replication['confirmatory']['units'])} literal)"
     return [
         ("H1 functional sparsity", "Top-20% 1-step NMSE ≤ 2.0× intact and native beats Random-20%",
          f"Falsified in-distribution (median {pops['in_distribution']['median']:.1f}×, {pops['in_distribution']['n']}/{pops['in_distribution']['n']} ID trajs > 2×); "
@@ -382,7 +420,8 @@ def write_replication_table(rep: Dict[str, Any], tables_dir: Path) -> Tuple[List
         rows_tex.append(f"{u['unit']} & \\texttt{{{u['target_observable'].replace('_', chr(92) + '_')}}} & ${u['S_target']:+.4f}$ & {_pt(u['neurons']['p'])} & "
                         f"{_pt(u['directions']['p'])} & {_pt(u['p_adj_neur_wil'])} & {u['neurons']['glass_delta']:.1f} & {ck[u['c1']['pass']]} & {ck[u['c2']['pass']]} & "
                         f"{ck[u['c3']['pass']]} & {u['c4']['locality_mean']:.2f} & {ck[u['c5']['pass']]} & {'\\textbf{pass}' if u['replicates_literal'] else 'fail'} \\\\")
-    md.append(f"\nFamily verdict: **{rep['confirmatory']['family']['verdict']}**.\n")
+    fam = rep['confirmatory']['family']
+    md.append(f"\nFamily verdict: **{verdict_label(rep)}** ({fam['n_replicating_literal']}/{len(rep['confirmatory']['units'])} units replicate under the literal rules, {fam['n_replicating_strict']} under the strict rules).\n")
     p = tables_dir / "tab_replication.tex"
     p.write_text("\\begin{tabular}{@{}llrrrrrcccrcc@{}}\n\\toprule\nUnit & Target & $S$ & $p_{\\text{neur}}$ & $p_{\\text{dir}}$ & $p^{\\text{Holm}}_{\\text{Wil}}$ & "
                  "$\\Delta_{\\text{Glass}}$ & C1 & C2 & C3 & C4 & C5 & Literal \\\\\n\\midrule\n" + "\n".join(rows_tex) + "\n\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
@@ -447,7 +486,7 @@ def render_h1_aggregation_figure(audit: Dict[str, Any], out_path: Path) -> None:
 def render_replication_figure(rep: Dict[str, Any], rep_dir: Path, out_path: Path) -> None:
     """Per unit: |S| of the target vs the full random-neuron and random-direction control distributions."""
     units = rep["confirmatory"]["units"]
-    fig, axes = plt.subplots(2, 4, figsize=(17.0, 7.6))
+    fig, axes = plt.subplots(2, 4, figsize=(17.0, 8.2))
     for ax, u in zip(axes.flat, units):
         udir = rep_dir / f"L{u['layer']}_N{u['neuron']}"
         banks = {}
@@ -467,15 +506,29 @@ def render_replication_figure(rep: Dict[str, Any], rep_dir: Path, out_path: Path
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_ylabel("count", fontsize=8)
-        ax.set_title(f"{u['unit']} → {u['target_observable']}: {'PASS' if u['replicates_literal'] else 'fail'} (literal)", fontsize=9.5, fontweight="bold",
+        # Name the failed criteria (C4 with its locality value) so a "fail" panel is not read as a C2 failure.
+        failed = [f"C4 = {u['c4']['locality_mean']:.2f} ≤ 0.60" if c == "c4" else c.upper()
+                  for c in ("c1", "c2", "c3", "c4", "c5") if not u[c]["pass"]]
+        verdict = ("PASS (literal; C4 trivial in final layer)" if u["c4"]["architecturally_trivial"] else "PASS (literal)") \
+            if u["replicates_literal"] else f"fail: {', '.join(failed)}"
+        ax.set_title(f"{u['unit']} → {u['target_observable']}\n{verdict}", fontsize=9.5, fontweight="bold",
                      color="#15803d" if u["replicates_literal"] else "#b91c1c")
         ax.set_xlabel("|mean shift over fresh trajectories| (log); C2 statistic only", fontsize=8)
         ax.legend(fontsize=6.6)
         ax.grid(True, alpha=0.2)
     for ax in list(axes.flat)[len(units):]:
         ax.axis("off")
+    if len(units) < axes.size:  # Spare panel: the pre-specified decision rule (addendum section 2.3).
+        list(axes.flat)[len(units)].text(
+            0.02, 0.95, "How to read this figure\n\n"
+            "• Red line: the target neuron's |mean shift| of its\n  observable at +2σ, over the fresh trajectories.\n"
+            "• Histograms: the same statistic for every other neuron\n  of the layer (blue) and for random directions (purple).\n"
+            "• C2 asks whether the red line sits in the far tail.\n\n"
+            "Literal pass = C1 ∧ C2 ∧ C3 ∧ C4 ∧ C5\n(dose-response, controls, specificity + rollout,\n locality > 0.60, necessity / patching).\n\n"
+            "Layer-31 locality is architecturally trivial: the\nfinal block writes straight to the detokenizer,\nwith no later attention to spread the edit.",
+            transform=list(axes.flat)[len(units)].transAxes, va="top", ha="left", fontsize=8.6, family="monospace")
     fam = rep["confirmatory"]["family"]
-    fig.suptitle(f"CONFIRMATORY H6 replication on {rep['provenance']['n_trajectories']} fresh trajectories: family verdict = {fam['verdict']} "
+    fig.suptitle(f"CONFIRMATORY H6 replication on {rep['provenance']['n_trajectories']} fresh trajectories: {verdict_label(rep)} "
                  f"({fam['n_replicating_literal']}/{len(units)} literal; verdict uses C1-C5, histograms show C2 only)", fontsize=12, fontweight="bold")
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
