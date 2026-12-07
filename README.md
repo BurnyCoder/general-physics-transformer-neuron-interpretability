@@ -274,7 +274,7 @@ flowchart LR
 | **R5.1** | `run5_h6_replicate` | XL bf16 | **18 fresh trajectories** (RB Ra 1e8/1e9, SF Re 5e4/1e5) | 7 headline units, all five criteria, literal thresholds | All 5,119 layer neurons + 7,500 directions; 1,000 C5 controls | Done 2026-12-07: 2/7 literal (both layer 31, trivial locality), 0/7 strict |
 | R5.2 | same phase | XL bf16 | Same fresh data | 21 candidates, amended validator (exploratory) | 100 neurons + 100 directions | Done: 2/21 amended passes + 3 "broadcast" |
 | R6.1 | `audit_controls` | XL; S | ID test, 3 developed $t_0$ | Impulse + RB $\int u_y\,dx$ check, pair additivity, fine-tune seeds 43/44 (post hoc) | 20 random-neuron impulses, 30 random pairs | Done 2026-12-07; descriptive (see controls table) |
-| R7.1 | `run1_clean` | XL bf16 | `STUDY_FILES` | R1B from committed code + per-channel NMSE, $\lvert a\rvert$ ranking, round-trip floor | As R1B | Done 2026-12-07: reproduces the stored files exactly; R1.6 floor added |
+| R7.1 | `run1_clean` | XL bf16 | Original study files (`file_set="study"`) | R1B from committed code + per-channel NMSE, $\lvert a\rvert$ ranking, round-trip floor | As R1B | Done 2026-12-07: reproduces the stored files exactly; R1.6 floor added |
 
 ---
 
@@ -317,11 +317,13 @@ uv run python scripts/run_pipeline.py --phase run3 --variant XL
 uv run python scripts/run_pipeline.py --phase run4 --variant XL
 uv run python scripts/run_pipeline.py --phase run4_ft --variant S
 
-# 8. (Optional) Audit phases: offline re-analysis, post-hoc controls, confirmatory H6 replication (~8-10 h, resumable)
+# 8. (Optional) Audit phases: offline re-analysis, post-hoc controls, confirmatory H6 replication (5.7 h of GPU time here, resumable)
 uv run python scripts/run_pipeline.py --phase audit_reanalysis
 uv run python scripts/run_pipeline.py --phase audit_controls
 uv run python scripts/run_pipeline.py --phase run5_h6_replicate
 uv run python scripts/run_pipeline.py --phase run1_clean --variant XL --results-subdir run1_clean_rerun  # keeps the original run1_*_XL.json intact
+uv run python scripts/run_pipeline.py --phase run1_consistency --results-subdir run1_clean_rerun  # leaf-by-leaf comparison with the stored files
+uv run python scripts/run_pipeline.py --phase run1_steer --variant XL --frozen-from results/run1_steering_verified_XL.json --results-subdir run1a_reverify  # re-verify the published 21-candidate shortlist (not re-run here)
 uv run python scripts/run_pipeline.py --phase data_integrity  # CPU only: duplicate-trajectory check
 
 # 9. (Optional) Rebuild the LaTeX paper

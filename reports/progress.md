@@ -1,6 +1,6 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 07:45 (local time, as in the logs)
+**Last Updated:** 2026-12-07 08:55 (local time, as in the logs)
 **Status:** Independent audit (2026-12-06) **complete**. All GPU runs are finished and written up; merged into `main` via [PR #15](https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/pull/15) (2026-12-07 07:41); GitHub Pages redeployed; results, paper, review and dataset card uploaded ([HF dataset commit 5ce63ca](https://huggingface.co/datasets/BurnyCoder/gphyt-xl-neuron-atlas/commit/5ce63ca5f96efcaa23a864737fb51b5bd67ceaca)). Follow-up research, not part of this audit, is listed in [review §18](reviews/independent-audit-2026-12-06.md).
 
 ---
@@ -42,7 +42,7 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 ## Done in the audit (2026-12-06 → 07)
 
 1. **Preregistration addendum** committed before any new GPU run and before the replication data were downloaded ([`preregistration-addendum-2026-12-06.md`](preregistration-addendum-2026-12-06.md)).
-2. **Per-phase data allow-lists** (`STUDY_FILES`, `REPLICATION_FILES`) so new downloads cannot change the original splits.
+2. **Per-phase data allow-lists** (the `files` / `replication_files` lists of `CURATED_WELL_DATASETS` in `config.py`) so new downloads cannot change the original splits.
 3. **Offline literal re-analysis** of every hypothesis (`--phase audit_reanalysis` → `results/audit_reanalysis_XL.json`).
 4. **Code fixes**: raw (unclipped) recovery and damage stored; SAE relabelled BatchTopK (global threshold) with total-variance FVU and live-latent density matching; literal and amended H6 flags; per-channel NMSE, |a| ranking and identity-rotation control added to the `run1_clean` code path; Windows-safe checkpointing.
 5. **Artifacts**: audit macros, literal-vs-amended scoreboard (paper Table 7 and a generated README block), Figure 7 (H1 aggregation), replication table and Figure 8 wired to appear when the replication JSON exists, LaTeX-safe p-values and glossary.
@@ -53,6 +53,7 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 10. **Post-hoc Run-4 controls** written up (paper §4.8, Figure 9 with effect-size labels, review §15, README generated table).
 11. **Clean Run-1 re-run** written up (paper §4.4, review §16, README generated block); the bug in the audit's own floor control is fixed and documented.
 12. **Final checks (07:30–07:37):** stale "running"/"queued" statuses fixed in the README run matrix, the HF dataset card and the site intro; a rounding error in the developed-window CI (2.52 → 2.51, from `consistency_XL.json`) fixed in the review and summary; Table 4's caption now flags the zero-filled recovery column.
+13. **Plan completeness check (2026-12-07 08:00–08:55):** every plan item was checked against the code and results. Three gaps were closed: (a) `--frozen-from` now feeds the stored Run-1A shortlist (21 candidates, M = 100 on the top 8) back into `run1_steer`, unit-tested but not re-run on the GPU; (b) Figure 1 gained 95% paired trajectory-bootstrap error bars; (c) the docs named allow-lists (`STUDY_FILES` / `REPLICATION_FILES`) that do not exist in the code; they now name the real `files` / `replication_files` lists of `CURATED_WELL_DATASETS`. Re-running `--phase audit_reanalysis` reproduced its stored JSON with 0 differences; 54 tests pass.
 
 ## Results so far (literal preregistered verdicts)
 

@@ -1,6 +1,6 @@
 # Run 0 Learnings: Hardware Fit, Data Orientation, Euler Velocity Conversion, and Statistical Power Audits
 
-> **Audit note (2026-12-06/07).** Item 5's "100% isolation" of TRL is not accurate: TRL was screened in an exploratory pilot (`results/pilot_xl_steering.json`), so it is held out of Discovery/Validation but was seen before the study. The loader also globbed every HDF5 file on disk, which brought in an RB Ra = 1e6 file and 9 TRL files that the preregistration did not list; each phase now reads an explicit allow-list (`STUDY_FILES`, `REPLICATION_FILES`). The H1 test trajectories also include the quiescent t0 = 0 window. See [`../../reviews/independent-audit-2026-12-06.md`](../../reviews/independent-audit-2026-12-06.md).
+> **Audit note (2026-12-06/07).** Item 5's "100% isolation" of TRL is not accurate: TRL was screened in an exploratory pilot (`results/pilot_xl_steering.json`), so it is held out of Discovery/Validation but was seen before the study. The loader also globbed every HDF5 file on disk, which brought in an RB Ra = 1e6 file and 9 TRL files that the preregistration did not list; each phase now reads an explicit allow-list (the `files` / `replication_files` lists of `CURATED_WELL_DATASETS` in `config.py`). The H1 test trajectories also include the quiescent t0 = 0 window. See [`../../reviews/independent-audit-2026-12-06.md`](../../reviews/independent-audit-2026-12-06.md).
 
 ## Key Technical Discoveries & Fixes
 1. **Why `gphyt-XL` fits on 8 GB VRAM with massive headroom (2.334 GB peak)**:
