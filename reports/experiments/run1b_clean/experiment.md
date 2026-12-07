@@ -4,10 +4,19 @@
 **Status:** Completed  
 **Main Model:** `gphyt-XL` (`bfloat16`, 795,813,125 params, 32 layers, 5,120 MLP neurons/layer = 163,840 neurons)  
 **Corpus & Zero-Leakage Splits:** All **42 real trajectories** across all 4 preregistered Well datasets: Discovery `17` trajs (`8 RB + 4 SF + 5 Euler`), Validation `7` trajs (`3 RB + 2 SF + 2 Euler`), Held-Out Test `18` trajs (`4 RB + 2 SF + 3 Euler` + **9 strictly isolated zero-shot OOD `turbulent_radiative_layer_2D`**; `0` TRL trajectories ever enter Discovery or Validation).  
-**Raw Results:** [`run1_sparsity_XL.json`](../../../results/run1_sparsity_XL.json), [`run1_rotation_XL.json`](../../../results/run1_rotation_XL.json), [`run1_census_XL.json`](../../../results/run1_census_XL.json), [`run1_subcircuits_XL.json`](../../../results/run1_subcircuits_XL.json), [`run1_eval_recovery_XL.json`](../../../results/run1_eval_recovery_XL.json)  
+**Raw Results:** clean re-run in [`results/run1_clean_rerun/`](../../../results/run1_clean_rerun/); original [`run1_sparsity_XL.json`](../../../results/run1_sparsity_XL.json), [`run1_rotation_XL.json`](../../../results/run1_rotation_XL.json), [`run1_census_XL.json`](../../../results/run1_census_XL.json), [`run1_subcircuits_XL.json`](../../../results/run1_subcircuits_XL.json), [`run1_eval_recovery_XL.json`](../../../results/run1_eval_recovery_XL.json)  
 **Figures:** [`fig1_sparsity_privileged_basis.png`](../../figures/fig1_sparsity_privileged_basis.png), [`fig2_census_depth.png`](../../figures/fig2_census_depth.png), [`fig3_subcircuits_recovery.png`](../../figures/fig3_subcircuits_recovery.png)
 
 > **Audit note (2026-12-06).** **H1 is falsified in-distribution** under the preregistered 2.0× bound: the pooled ratio (0.970× at Top-20%) is dominated by TRL (97.5% of the denominator); the median per-trajectory ratio on the 6 ID trajectories is 68.4×, all 6 above 2.0×. **H2a holds vs. random rotations and Random-K but not vs. PCA** (native better on 7/18). **H2b passes the preregistered p-value rule** (cos 0.2525–0.2810 vs. null 0.2402, p = 1/1001); the "0% axes > 0.8" falsification below is a post-hoc rule. The "median recovery 0.000" is a zero-fill artifact. The census runs on Discovery windows and its test is a paired Wilcoxon over 32 layer means. The statement below that PCA < Native holds "in every single dataset" is corrected in place: it fails on TRL at Top-20% (native 0.89× vs. PCA 0.93×). See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+
+> **Clean re-run (2026-12-07; descriptive).** `--phase run1_clean --results-subdir run1_clean_rerun` re-ran this experiment from committed code ([`results/run1_clean_rerun/`](../../../results/run1_clean_rerun/)). `--phase run1_consistency` compared it with the files above.
+> - **Reproduction.** Every number reproduces exactly (relative difference 0 over 8,121 shared numbers; census arrays byte-identical). The only exceptions are PCA and the weak-band thresholds, which now use 8,192 instead of 2,048 Discovery tokens, by design. The stray `loss_convention` key changed nothing.
+> - **H1 on the preregistered per-channel NMSE** (Top-20%, developed windows): ID median 76.5×, 6/6 ID trajectories above 2.0×, pooled 2.69×. H1 stays falsified in-distribution.
+> - **Other metric fixes.** The preregistered |a| ranking is worse (Top-20% pooled 1.914× vs 0.970×). Full-rank PCA beats native on 18/18 trajectories at K ≤ 10% and 12/18 at K = 20%. The final-step 10-step Top-10% ratio is 22.2×.
+> - **Rotation round-trip floor** (after fixing a short-circuit that made it 1 by construction): ≈ 1.000 pooled, up to 11.6% on one 10-step trajectory.
+>
+> Details: [review §16](../../reviews/independent-audit-2026-12-06.md); README "Clean Re-run of Run 1".
+
 
 ---
 

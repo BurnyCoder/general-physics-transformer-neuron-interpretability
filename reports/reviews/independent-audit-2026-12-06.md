@@ -76,9 +76,9 @@ The data are 42 trajectories from four datasets of [The Well](https://arxiv.org/
 | M6 | **The correlation-selected SAE-vs-native steering comparison was omitted.** Natives win only 7/15 there (mean spec 0.25 vs. 0.52). The reported gradient-selected comparison is 10/15 (sign p=0.151; Wilcoxon p=0.018; neither preregistered). | Both reported |
 | M7 | **Unspecified data.** The loader globbed every file on disk. That pulled in an RB Ra=1e6 file, which supplies 2 of the 4 RB test trajectories and the two highest RB ratios, and 9 TRL files. | Per-phase allow-list `STUDY_FILES` / `REPLICATION_FILES` in `config.py` |
 | M8 | **The "100% isolated OOD" claim is false.** TRL was screened in the exploratory pilot (commit `ff9f653`, `reports/progress.md` at that commit), which motivated the shortlisting rule. Euler was preregistered as zero-shot OOD but used in Discovery. | Corrected in paper/README |
-| M9 | **Provenance gap.** Result JSONs contain `loss_convention`, which no committed code writes, and `run1_sparsity_XL.json` predates commit `0e8ba65`. | `--phase run1_clean` re-run planned (addendum §3); limitation stated until then |
+| M9 | **Provenance gap.** Result JSONs contain `loss_convention`, which no committed code writes, and `run1_sparsity_XL.json` predates commit `0e8ba65`. | **Closed 2026-12-07:** the clean re-run reproduces every stored Run-1 number exactly (§16) |
 | M10 | **"Boundary-condition physics" over-interpretation.** In incompressible flow, periodic in x between impermeable walls, ∫u_y dx = 0 at every height (§8). A retained horizontally uniform u_y offset violates the constraint, and the test had n=1 window per dataset with no control. In shear flow the canonical `vel_y` channel is the streamwise velocity (transpose + component swap in the loader), and the unforced periodic equations conserve its domain mean exactly, so exact physics predicts 100% retention; the reported 117.0% overshoots it. | Post-hoc impulse control (`--phase audit_controls`) |
-| M11 | **H1 metric deviations.** (a) Per-channel NMSE (the preregistered primary metric) was not saved for sparsified conditions. (b) Ranking used \|a−ā\|, not \|a\|. (c) The quiescent t0=0 window was included. (d) The 10-step NMSE pools all frames. (e) PCA used 2,048 tokens (rank ≤ 2,048). (f) There is no identity-rotation control. | Listed as deviations; fixed in `run1_clean` code path |
+| M11 | **H1 metric deviations.** (a) Per-channel NMSE (the preregistered primary metric) was not saved for sparsified conditions. (b) Ranking used \|a−ā\|, not \|a\|. (c) The quiescent t0=0 window was included. (d) The 10-step NMSE pools all frames. (e) PCA used 2,048 tokens (rank ≤ 2,048). (f) There is no identity-rotation control. | Fixed and run (§16): H1 stays falsified on per-channel NMSE (developed windows: ID median 76.5×, 6/6 above 2.0×); \|a\| ranking is worse; final-step 10-step ratio 22.2×; full-rank PCA beats native more often; the round-trip floor is ≈ 1 pooled |
 | M12 | **Shear-flow "held-out" data probably overlap GPhyT's training data** (found 2026-12-07). Every shear-flow file, replication files included, is from the Hugging Face copy of The Well's `shear_flow`, which is v1.0. Its [card](https://huggingface.co/datasets/polymathic-ai/shear_flow) says about 80% of validation and test trajectories are exact copies of training trajectories (same parameters, same initial condition). GPhyT's `train.yml` lists `shear_flow`. Intact SF error (MSE 1.9e-5) may therefore be optimistic, and the SF sparsity ratios (83× at Top-20%), which divide by it, inflated. The SF persistence ratio (0.203×, vs. RB 0.051×) shows no obvious memorisation, but this is not a test. Not per-trajectory verified (training split not downloaded). The RB, TRL and Euler cards carry no such warning. | Limitation in paper, README, summary; `--phase data_integrity` shows 0 duplicate trajectories among the 60 we use, so our internal splits and the replication's selection-independence are unaffected; v2.0 re-check listed as future work |
 
 ### Minor
@@ -155,7 +155,7 @@ No evidence was found of fabricated numbers. Every audited number traces to a re
 - **TRL pilot screening (M8).** It shaped the shortlisting rule but no unit selection on the reported runs. **Moderate.**
 - **H6 selection on test data (C4).** **Severe** for the old verdicts; addressed by the fresh-data replication.
 - **Replication isolation.** The four replication files were downloaded only after the addendum was pushed. Loader allow-lists keep them out of every original phase, and they are routed only into `run5_h6_replicate`.
-- **Provenance gap (M9).** Open until `run1_clean` is re-run.
+- **Provenance gap (M9).** Closed: the clean re-run from committed code reproduces every stored Run-1 number exactly (§16).
 - **Test-vs-train overlap in shear flow (M12).** External to this project: The Well's v1.0 split error means GPhyT probably trained on most of our SF test trajectories. **Moderate** for SF intact errors and SF sparsity ratios; no effect on the trajectory-disjointness of our own splits (0 duplicate groups among 60 trajectories, `results/data_integrity.json`).
 
 ## 10. Statistics and power
@@ -270,7 +270,43 @@ Source: [`results/audit_controls_XL.json`](../../results/audit_controls_XL.json)
 - All numbers are `Ctrl*` / `FTSeeds*` macros generated from the files above.
 - Figure 9 prints each null's effect-size mismatch in its axis labels.
 
-## 16. Changes made by this audit (commits on branch `audit/independent-2026-12-06`)
+## 16. Clean Run-1 re-run from committed code (addendum §3; descriptive)
+
+Source: [`results/run1_clean_rerun/`](../../results/run1_clean_rerun/) (`--phase run1_clean --results-subdir run1_clean_rerun`, 2026-12-07 06:39–07:16, plus the R1.6 floor stage 07:19–07:21) and [`consistency_XL.json`](../../results/run1_clean_rerun/consistency_XL.json) (`--phase run1_consistency`). No threshold was set in advance, so the comparison is descriptive.
+
+**Provenance (M9): closed.** Over every numeric leaf that both versions contain:
+
+| File | Numbers compared | Max relative difference | Notes |
+|---|---|---|---|
+| `run1_sparsity_XL.json` | 2,170 | 0 outside PCA and weak bands | PCA and weak-band thresholds use the Discovery token sample (2,048 → 8,192 tokens), by design. Weak bands: ≤ 0.6% at 1 step, ≤ 24.4% at 10 steps. PCA Top-20% 1-step: 0.960 → 0.953. |
+| `run1_rotation_XL.json` | 111 | 0 | |
+| `run1_census_XL.json` | 899 | 0 | The `.npz` arrays are byte-identical (SHA-256). |
+| `run1_subcircuits_XL.json` | 2,907 | 0 | |
+| `run1_eval_recovery_XL.json` | 2,034 | 0 | 960 new raw (unclipped) entries only in the clean file. |
+
+The only key that the original files have and the clean ones lack is `loss_convention`. That key therefore changed no number, and the published Run-1 numbers are reproducible from committed code.
+
+**H1 on the preregistered primary metric (M11a): the falsification holds.** Top-20%, 1-step, per-channel NMSE, per-trajectory ratios (`run1_consistency.h1_per_channel`, same aggregation code as `audit_reanalysis`):
+
+| Reading | Pooled | Median (95% CI) | ID median | ID > 2.0× | TRL median |
+|---|---|---|---|---|---|
+| All windows | 176.4× | 1.70× (1.68–3.48) | 239.8× | 6/6 | 0.89× |
+| Developed windows (t0 > 0) | 2.69× | 2.42× (2.39–2.51) | 76.5× | 6/6 (min 4.0×) | 0.92× |
+| \|a\| ranking, developed windows | 25.9× | 4.79× (4.71–8.26) | 705× | 6/6 | 1.66× |
+
+- With all windows, the quiescent RB t0 = 0 windows dominate. Per-channel NMSE divides by a near-zero velocity power (+1e-6), so the pooled per-channel ratio is meaningless there. The developed-window reading is the informative one.
+- **M11b, preregistered \|a\| ranking:** it makes sparsification much worse. Field-NMSE Top-20% is 1.914× against 0.970× for \|a − ā\|. Native-vs-Orth-Q under a matched \|·\| ranking was not run.
+- **M11d, final-step 10-step NMSE:** Top-10% native gives 22.2×, against 11.1× averaged over all frames. Orth-Q gives 83.0× and PCA 1.32×, so "bounded 10-step error" is not supported.
+- **M11e, full-rank PCA:** native beats PCA on 0/18 trajectories at K ≤ 10% and 6/18 at K = 20%, against 7/18 with the rank-2,048 PCA. H2a-vs-PCA fails more clearly.
+
+**M11f, rotation round-trip floor: a bug in the audit's own control, found and fixed.**
+- *The bug.* The first clean run stored a K = 100% floor of exactly 1.0, because `intervene_rotated_topk` returns its input unchanged at K = d_mlp. That floor measured nothing. The existing unit test `test_random_orthogonal_matrix_is_exact_and_full_k_rotated_is_identity` passed for the same vacuous reason.
+- *The fix.* `force_roundtrip=True` runs the arithmetic at K = d_mlp. A new test (`test_full_k_rotated_round_trip_only_runs_when_forced`, non-orthogonal "basis" 2I) shows the forced path really runs. The floor is now measured in a separate resumable stage (R1.6, `run1_floor_XL.json`).
+- *Result.* Pooled ratios are 1.0004 (identity) and 1.0000 (Haar Q) at 1 step, and 1.0012 and 1.0001 at 10 steps. The largest single-trajectory deviation is 1.9% at 1 step (Haar Q). At 10 steps it is 3.8% (identity) and 11.6% (Haar Q), because rollouts amplify rounding.
+- *Verdict.* bf16 round-off does not explain native's advantage over random rotations at K ≤ 20%, but it is not negligible for single 10-step trajectories at K = 50%.
+- *Lesson.* A control that returns the expected value exactly should be checked for a short-circuit before it is trusted.
+
+## 17. Changes made by this audit (commits on branch `audit/independent-2026-12-06`)
 
 - Preregistration addendum, pushed before any new run or download.
 - Per-phase loader allow-list.
@@ -291,10 +327,14 @@ Source: [`results/audit_controls_XL.json`](../../results/audit_controls_XL.json)
   - A synthetic end-to-end test of the replication table, macros and figure (written before any replication result was read). Figure 8 now uses log axes.
   - Deterministic gzip output for the site.
   - Shear-flow data provenance (M12): limitation added everywhere, plus `--phase data_integrity` (duplicate-trajectory fingerprints, with a unit test). The shear-flow impulse reading was corrected: canonical `vel_y` is the streamwise velocity there, and exact physics predicts 100%.
+  - Post-hoc Run-4 controls written up (§15): paper §4.8 interpretation, a corrected Figure 9 caption, effect-size notes in the figure's tick labels, and a README controls table generated from the paper's macros.
+  - Clean Run-1 re-run (§16): `--phase run1_clean --results-subdir run1_clean_rerun` plus `--phase run1_consistency`. The consistency phase compares every shared number leaf by leaf, hashes the census `.npz`, and computes H1 on the preregistered per-channel NMSE (all windows and developed windows), the |a| ranking, final-step 10-step ratios and native-vs-full-rank-PCA wins. Paper §4.4 paragraph, README "Clean Re-run of Run 1" block and macros are generated from `consistency_XL.json`.
+  - Bug in the audit's own floor control fixed (`force_roundtrip`, new test, resumable stage R1.6 writing `run1_floor_XL.json`).
+  - Table 4 caption now states that the "Recov. Med" column is zero-filled and that the rotation p-values sit at the permutation minimum 1/(n_null + 1).
 
-## 17. Remaining limitations and requested follow-ups
+## 18. Remaining limitations and requested follow-ups
 
-1. Re-run `--phase run1_clean` from committed code to close the provenance gap and obtain the preregistered per-channel NMSE and the \|a\| ranking.
+1. ~~Re-run `--phase run1_clean`~~ done (§16). Still open: a native-vs-rotated comparison with both bases ranked by \|·\| (the preregistered ranking), and clean re-runs of Runs 1A, 2, 3 and 4.
 2. Train properly sized SAEs (≥10⁷ tokens) and run H4(ii).
 3. Re-run Run 3 with live-latent density matching.
 4. Test the "distributed readout vs. sparse actuation" idea directly: compare screened native neurons with screened non-native directions (PCA components, SAE decoder directions) under the same selection, on fresh data.

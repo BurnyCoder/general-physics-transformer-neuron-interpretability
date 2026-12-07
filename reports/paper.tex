@@ -65,7 +65,7 @@ Data \& Trained SAEs: \url{https://huggingface.co/collections/BurnyCoder/gphyt-n
 
 \begin{abstract}
 \noindent Two recent Goodfire essays argue that the native MLP neurons of large language and vision models are already a largely interpretable, functionally sparse basis~\cite{cammarata2026clean,tigges2026neurons}, whereas an interpretability study of a continuum-dynamics foundation model reports distributed, ``murky'' representations~\cite{rosenfeld2026murky}. We ask which picture describes a dense-GELU physics foundation model, the General Physics Transformer (GPhyT)~\cite{wiesner2025gphyt}, mainly its largest variant GPhyT-\MainVariant{} (\MainParamsM{}M parameters, 32 layers, 163,840 MLP neurons), with the smaller \texttt{S}/\texttt{M}/\texttt{L} checkpoints used for a scale trend. Six hypotheses (H1--H6) were preregistered and tested on trajectory-disjoint held-out simulations from four datasets of The Well~\cite{ohana2024well}. An independent audit (December 6, 2026) then re-evaluated every verdict against the literal preregistered rule. It found that several published verdicts rested on choices made after the results were seen. It also ran a confirmatory replication of the seven headline steering neurons on \ifdefined\RepNTraj\RepNTraj{}\else 18\fi{} fresh trajectories that no earlier run had loaded. This revision reports both readings. In order of the hypotheses:
-(\textbf{H1}, functional sparsity) Keeping the Top-20\% native activations per token and mean-ablating the rest gives a pooled ratio-of-means NMSE ratio of \AuditHOnePooled{}$\times$, the number originally reported. However, the out-of-distribution (OOD) dataset \texttt{turbulent\_radiative\_layer\_2D} supplies \AuditHOneTRLDenomPct{}\% of the pooled denominator. On the \AuditHOneNID{} in-distribution (ID) test trajectories the median per-trajectory ratio is \AuditHOneMedianID{}$\times$, and all \AuditHOneIDAboveTwo{} exceed the preregistered $2.0\times$ bound. H1 is therefore falsified in-distribution and holds only on the OOD dataset.
+(\textbf{H1}, functional sparsity) Keeping the Top-20\% native activations per token and mean-ablating the rest gives a pooled ratio-of-means NMSE ratio of \AuditHOnePooled{}$\times$, the number originally reported. However, the out-of-distribution (OOD) dataset \texttt{turbulent\_radiative\_layer\_2D} supplies \AuditHOneTRLDenomPct{}\% of the pooled denominator. On the \AuditHOneNID{} in-distribution (ID) test trajectories the median per-trajectory ratio is \AuditHOneMedianID{}$\times$, and all \AuditHOneIDAboveTwo{} exceed the preregistered $2.0\times$ bound. H1 is therefore falsified in-distribution and holds only on the OOD dataset.\ifdefined\CleanHOneDevIDMedian{} A clean re-run from committed code reproduces these numbers exactly, and on the preregistered per-channel metric (developed windows) the ID median is \CleanHOneDevIDMedian{}$\times$, with \CleanHOneDevIDNGtTwo{}/\CleanHOneDevIDN{} trajectories above the bound.\fi
 (\textbf{H2a}) Native neurons beat Haar-random rotations and random neuron subsets at every $K$ (Holm $p_{\text{adj}}=\AuditNatVsRandPAdj{}$), but not the PCA basis: native is better on only \AuditNatVsPCABetter{}/\AuditHOneNTraj{} trajectories at $K=20\%$.
 (\textbf{H2b}) The preregistered rotation-recovery test passes as written (Hungarian cosine \AuditHTwoLTwentySevenCos{}--\AuditHTwoLSixCos{} vs.\ a random-orthogonal null of \AuditHTwoNull{}, $p=\AuditHTwoP{}$), although the absolute recovery is small and the test used $SO(\AuditHTwoDim{})$ rather than the preregistered $SO(5120)$.
 (\textbf{H3}) Native neurons are not more physically selective than random directions (H3a), nor are their subcircuits more concise (H3b). Over the four model scales, the Top-10\% sparsity ratio falls with size ($\rho=+1$, exact one-sided $p=\AuditHThreeCP{}$, $n=4$), but not monotonically within Rayleigh--B\'enard or shear flow (H3c).
@@ -414,11 +414,44 @@ Table~\ref{tab:sparsity} and Figure~\ref{fig:sparsity} evaluate \textbf{H1} and 
     \end{itemize}
     The preregistered H2a (native strictly better than $Q$ \emph{and} PCA) is therefore not met against PCA. \textit{Audit caveats:}
     \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
-    \item The PCA basis was fitted on 2,048 tokens, so its rank is at most 2,048 of 5,120.
-    \item The rotated bases are applied in \texttt{bfloat16} without an identity-rotation control for round-off.
+    \item The PCA basis was fitted on 2,048 tokens, so its rank is at most 2,048 of 5,120\ifdefined\CleanOneIntactRel{} (the clean re-run below refits it at full rank)\fi.
+    \item The rotated bases are applied in \texttt{bfloat16}\ifdefined\CleanOneFloorQ{}; the round-trip floor is measured in the clean re-run below\else{} without an identity-rotation control for round-off\fi.
     \item A low-rank activation manifold is consistent with these results, but this experiment does not demonstrate it.
     \end{itemize}
 \end{itemize}
+
+\ifdefined\CleanOneIntactRel
+\paragraph{Clean re-run from committed code (audit, addendum Section~3; post hoc, descriptive).}
+Run 1 was re-run from the committed code into a separate folder (\texttt{--phase run1\_clean --results-subdir run1\_clean\_rerun}). It used the same seeds and windows and the metric fixes of Section~\ref{sec:audit}, and was compared with the stored files by \texttt{--phase run1\_consistency}. No threshold was set in advance, so the comparison is descriptive.
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+    \item \textbf{Provenance: the stored numbers reproduce exactly.} Same trajectory sets as the stored run: \CleanOneSameTraj{}.
+    \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item The intact NMSE changes by \CleanOneIntactRel{}\%, and every non-PCA pooled ratio by at most \CleanOneMaxRelExPCA{}\% (1-step) and \CleanTenMaxRelExPCA{}\% (10-step).
+    \item The Hungarian cosines of H2b change by at most \CleanRotMaxRel{}\%.
+    \item The census Spearman selectivity is \CleanCensusNatSpearOld{} before and \CleanCensusNatSpearNew{} after (random directions: \CleanCensusRandSpearOld{} and \CleanCensusRandSpearNew{}).
+    \item The census activation-statistics arrays (\texttt{.npz}) are \CleanCensusNpzIdentical{} (SHA-256).
+    \item Compared leaf by leaf over every shared number, the rotation, census, subcircuit and rule-recovery files differ by at most \CleanRotFileMaxRel{}\%, \CleanCensusFileMaxRel{}\%, \CleanSubFileMaxRel{}\% and \CleanRecFileMaxRel{}\% respectively (\CleanSubFileNCompared{} and \CleanRecFileNCompared{} numbers in the last two).
+    \end{itemize}
+    The \texttt{loss\_convention} key that no committed code writes therefore changed no reported number. Two things change by design, because both are estimated from the Discovery token sample, which grew from 2,048 to 8,192 tokens:
+    \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item PCA is now fitted at full rank; its Top-20\% 1-step ratio moves from \CleanOnePCAOldTwenty{}$\times$ to \CleanOnePCANewTwenty{}$\times$.
+    \item The weak-band quantile thresholds move, so the weak-band ratios change by at most \CleanOneBandMaxRel{}\% at 1 step and \CleanTenBandMaxRel{}\% at 10 steps.
+    \end{itemize}
+    No other number in the sparsity file changes.
+    \item \textbf{H2a against a full-rank PCA.} Native Top-$K$ beats the refitted PCA basis on \CleanOneNatBeatsPCATen{} trajectories at $K=10\%$ and \CleanOneNatBeatsPCATwenty{} at $K=20\%$ (1-step field NMSE). The PCA counter-evidence is therefore stronger, not weaker, with a properly fitted basis.
+    \item \textbf{H1 on the preregistered primary metric (per-channel NMSE).} The original run did not save this metric for sparsified conditions.
+    \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \emph{All windows:} the Top-20\% 1-step pooled ratio is \CleanHOneAllPooled{}$\times$, and the in-distribution median is \CleanHOneAllIDMedian{}$\times$, with \CleanHOneAllIDNGtTwo{}/\CleanHOneAllIDN{} ID trajectories above $2.0\times$. The median over all trajectories is \CleanHOneAllMedian{}$\times$ [\CleanHOneAllMedianLo{}, \CleanHOneAllMedianHi{}], below the bound, because half of the trajectories are TRL. The quiescent Rayleigh--B\'enard $t_0=0$ windows dominate these values, because per-channel NMSE divides by a near-zero velocity power ($+10^{-6}$ floor).
+    \item \emph{Developed windows only ($t_0>0$; all \CleanHOneNDevTraj{} trajectories keep at least one):} the pooled ratio is \CleanHOneDevPooled{}$\times$ and the median \CleanHOneDevMedian{}$\times$ (95\% CI [\CleanHOneDevMedianLo{}, \CleanHOneDevMedianHi{}]). The ID median is \CleanHOneDevIDMedian{}$\times$, with \CleanHOneDevIDNGtTwo{}/\CleanHOneDevIDN{} ID trajectories above $2.0\times$ (smallest \CleanHOneDevIDMin{}$\times$). The TRL median is \CleanHOneDevTRLMedian{}$\times$.
+    \end{itemize}
+    On the preregistered metric, H1 is falsified in-distribution under every aggregation we computed. With developed windows, even the pooled ratio exceeds the $2.0\times$ bound.
+    \item \textbf{Preregistered $|a|$ ranking.} Ranking neurons by $|a|$, as preregistered, instead of $|a-\bar a|$ makes Top-$K$ sparsification worse. The Top-20\% 1-step pooled field ratio is \CleanOneNatAbsFieldTwenty{}$\times$ instead of \CleanOneNatNewTwenty{}$\times$, and the developed-window per-channel ID median is \CleanHOneAbsDevIDMedian{}$\times$. The H2a comparison ranks by distance from the Discovery mean in every basis; a comparison of native and rotated bases that both rank by $|a|$ was not run.
+    \item \textbf{10-step reference metric (final step only).} At Top-10\%, the ratio at the final rollout step is \CleanTenFinalNatTen{}$\times$ for native, against \RollTenNatTen{}$\times$ averaged over all ten frames. Orth-$Q$ gives \CleanTenFinalQTen{}$\times$ and PCA \CleanTenFinalPCATen{}$\times$. The first version's ``bounded 10-step error'' is not supported.
+    \ifdefined\CleanOneFloorQ
+    \item \textbf{Rotation round-trip floor.} A $K=100\%$ round trip through the rotated-basis hook in all 32 layers gives an NMSE ratio of \CleanOneFloorIdentity{} (identity basis) and \CleanOneFloorQ{} (Haar $Q$) at 1 step, and \CleanTenFloorIdentity{} and \CleanTenFloorQ{} at 10 steps. This is the share of a rotated-basis ratio that comes from \texttt{bfloat16} arithmetic rather than sparsification. Pooled over trajectories it is within rounding of 1. Single trajectories move by up to \CleanOneFloorQMaxTraj{}\% at 1 step, while rollouts amplify the rounding: one 10-step trajectory moves by \CleanTenFloorQMaxTraj{}\% (Haar $Q$). The floor is small next to the Orth-$Q$ ratios at $K\le 20\%$ in Table~\ref{tab:sparsity}, so round-off does not explain native's advantage over random rotations; at $K=50\%$ it is not negligible for individual 10-step trajectories. The first clean run's floor was exactly 1 by construction, because the hook skipped $K=d_{\text{mlp}}$; the audit fixed this (\texttt{force\_roundtrip}) and measured the floor in a separate stage.
+    \fi
+\end{itemize}
+\fi
 
 %-------------------------------------------------------------------------------
 \subsection{163,840-Neuron Census, Lie-Exp Rotation, Subcircuits, and Rule Recovery (H2b, H3a/b, H5)}
@@ -440,7 +473,7 @@ Table~\ref{tab:sparsity} and Figure~\ref{fig:sparsity} evaluate \textbf{H1} and 
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Lie-exp $SO(128)$ rotation recovery (H2b, $n_{\text{null}}=\RotNullN{}$), unbiased linearized-LN subcircuits (H3b), and unbiased held-out rule evaluation (H5) in GPhyT-\MainVariant{}.} Unbiased \texttt{rand20} native subset vs.\ random orthogonal directions (unpaired Mann--Whitney U $p$-values).}
+\caption{\textbf{Lie-exp $SO(128)$ rotation recovery (H2b, $n_{\text{null}}=\RotNullN{}$), unbiased linearized-LN subcircuits (H3b), and unbiased held-out rule evaluation (H5) in GPhyT-\MainVariant{}.} Unbiased \texttt{rand20} native subset vs.\ random orthogonal directions (unpaired Mann--Whitney U $p$-values). The ``Recov. Med'' column is the stored score, zero-filled whenever ablation damage was $\le 10^{-10}$, so its 0.000 medians are an artefact (Section~\ref{sec:audit}; positive-damage medians in Figure~\ref{fig:subcircuits} and the H5 paragraph). The rotation $p$-values are permutation $p = 1/(n_{\text{null}}+1)$, the smallest attainable.}
 \label{tab:subcircuits}
 \resizebox{\linewidth}{!}{\input{tables/tab_subcircuits_recovery.tex}}
 \end{table}
@@ -642,8 +675,8 @@ A test would compare selected native neurons with selected non-native directions
 Following~\cite{lipton2018troubling,lones2021pitfalls}:
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
 \item \textbf{Post-hoc re-analysis.} Apart from the fresh-data H6 replication, every audit re-analysis uses data the auditors had already seen.
-\item \textbf{Provenance.} Several stored result files contain a key (\texttt{loss\_convention}) that no committed code writes, and \texttt{run1\_sparsity\_XL.json} predates the commit that should have produced it. A clean re-run from committed code (\texttt{--phase run1\_clean}) is planned but had not been run at the time of writing, so the original Run~1 numbers rest on these files.
-\item \textbf{Metric deviations in H1.} Total-field rather than per-channel NMSE; ranking by $|a-\bar a|$ rather than $|a|$; quiescent $t_0=0$ windows included; all-frame 10-step NMSE; PCA fitted on 2,048 tokens.
+\item \textbf{Provenance.} Several stored result files contain a key (\texttt{loss\_convention}) that no committed code writes, and \texttt{run1\_sparsity\_XL.json} predates the commit that should have produced it. \ifdefined\CleanOneIntactRel{}A clean re-run from committed code (\texttt{--phase run1\_clean}, Section~\ref{sec:exp1b}) reproduces every stored sparsity, rotation and census number exactly, so the key did not change any Run~1 number. The original Run~1A, 2, 3 and 4 files were not re-run; the fresh-data H6 replication (Section~\ref{sec:replication}) supersedes Run~1A's verification.\else{}A clean re-run from committed code (\texttt{--phase run1\_clean}) is planned but had not been run at the time of writing, so the original Run~1 numbers rest on these files.\fi
+\item \textbf{Metric deviations in H1.} Total-field rather than per-channel NMSE; ranking by $|a-\bar a|$ rather than $|a|$; quiescent $t_0=0$ windows included; all-frame 10-step NMSE; PCA fitted on 2,048 tokens.\ifdefined\CleanOneIntactRel{} The clean re-run computes each preregistered variant (Section~\ref{sec:exp1b}); none reverses the H1 verdict, and the $|a|$ ranking makes sparsification worse.\fi
 \item \textbf{Undertrained SAEs.} \AuditSAETokens{} training tokens, \AuditSAEDeadMin{}--\AuditSAEDeadMax{}\% dead latents, and H4(ii) not run.
 \item \textbf{Weak steering null.} Additive steering adds a fixed decoder vector, and the C2 controls are unselected random neurons.
 \item \textbf{Small $n$.} Four model scales (exact one-sided floor $1/24$). Four analytical $\Delta t$ strides. A single fine-tune seed in the original Run 4\ifdefined\FTSeedsN{} (\FTSeedsN{} after the audit)\fi.

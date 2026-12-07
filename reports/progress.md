@@ -1,17 +1,25 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 06:50 (local time, as in the logs)
-**Status:** Independent audit (2026-12-06) about **92% done**. The **confirmatory H6 replication** and the **post-hoc Run-4 controls** are complete and written up. The **clean Run-1 re-run is running on the GPU**. Remaining after it: the old-vs-new consistency comparison and its write-up, the final checks, and the GitHub/Hugging Face release.
+**Last Updated:** 2026-12-07 07:37 (local time, as in the logs)
+**Status:** Independent audit (2026-12-06) about **99% done**. All GPU work is finished: the confirmatory H6 replication, the post-hoc Run-4 controls and the clean Run-1 re-run are complete and written up. Artifacts are regenerated, the paper builds (40 pages, 0 errors, 0 undefined references), and the code and results are committed. Remaining: the push, the PR and merge, and the final Hugging Face upload (≈ 15 min, no GPU).
 
 ---
 
 ## Now running
 
-| Run | What it does | How it differs from earlier runs | Expected finish |
-| :--- | :--- | :--- | :--- |
-| **Clean Run-1 re-run** (`--phase run1_clean --results-subdir run1_clean_rerun`, started 2026-12-07 06:39) | Re-runs Run 1 (sparsity sweep, Cayley rotation, census, subcircuits) from committed code into `results/run1_clean_rerun/`. Stage-level resume: an interrupted run skips the stages it already finished. | The original Run-1 files contain a key no committed code writes. The re-run also saves the preregistered per-channel NMSE, the \|a\| ranking, final-step 10-step NMSE, an identity / Haar K = 100% round-trip floor, and fits PCA on 8,192 tokens (was 2,048). | ≈ 08:00–08:30 |
+Nothing. No GPU job is planned for this audit.
 
-## Just finished: post-hoc Run-4 controls (2026-12-07 06:27 → 06:36)
+## Just finished: clean Run-1 re-run (2026-12-07 06:39 → 07:16, plus the R1.6 floor stage 07:19 → 07:21)
+
+**Descriptive; no threshold set in advance.** Full tables: [review §16](reviews/independent-audit-2026-12-06.md); paper §4.4 "Clean re-run"; README "Clean Re-run of Run 1".
+- **Provenance closed.** Every stored Run-1 number reproduces exactly from committed code: 0 relative difference over 8,121 shared numbers, apart from PCA and the weak bands (8,192 instead of 2,048 Discovery tokens, by design). Census arrays are byte-identical.
+- **H1 on the preregistered per-channel NMSE** (developed windows): pooled 2.69×, ID median 76.5×, 6/6 ID trajectories above 2.0×. H1 stays falsified in-distribution.
+- **|a| ranking (preregistered):** worse than |a − ā| (Top-20% pooled 1.914× vs 0.970×).
+- **Full-rank PCA:** beats native on 18/18 trajectories at K ≤ 10% and 12/18 at 20%.
+- **Final-step 10-step Top-10%:** 22.2× (11.1× averaged over frames).
+- **Negative finding about the audit itself.** Its first round-trip floor was exactly 1 because the hook short-circuits at K = d_mlp. It was fixed (`force_roundtrip`, with a test) and re-measured: ≈ 1.000 pooled, up to 11.6% on one 10-step trajectory.
+
+## Earlier: post-hoc Run-4 controls (2026-12-07 06:27 → 06:36)
 
 **Not preregistered; labelled post hoc everywhere.** Full tables: [review §15](reviews/independent-audit-2026-12-06.md); paper §4.8 and Figure 9; README "Post-hoc Run-4 Controls".
 - **Impulse retention of `L31 N213` is not neuron-specific.** RB 0.60 (45th percentile of 20 norm-matched random-neuron impulses); SF 1.17 (60th percentile; only 2 trajectories).
@@ -38,11 +46,13 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 3. **Offline literal re-analysis** of every hypothesis (`--phase audit_reanalysis` → `results/audit_reanalysis_XL.json`).
 4. **Code fixes**: raw (unclipped) recovery and damage stored; SAE relabelled BatchTopK (global threshold) with total-variance FVU and live-latent density matching; literal and amended H6 flags; per-channel NMSE, |a| ranking and identity-rotation control added to the `run1_clean` code path; Windows-safe checkpointing.
 5. **Artifacts**: audit macros, literal-vs-amended scoreboard (paper Table 7 and a generated README block), Figure 7 (H1 aggregation), replication table and Figure 8 wired to appear when the replication JSON exists, LaTeX-safe p-values and glossary.
-6. **Paper** retitled and rewritten with calibrated claims, a 19-item deviation log, and new references (Besag & Clifford 1991, Glass 1976, Rajamanoharan et al. 2024, Loshchilov & Hutter 2019). Builds with 0 errors (35 pages).
+6. **Paper** retitled and rewritten with calibrated claims, a 19-item deviation log, and new references (Besag & Clifford 1991, Glass 1976, Rajamanoharan et al. 2024, Loshchilov & Hutter 2019). Builds with 0 errors (40 pages as of 2026-12-07).
 7. **README, summary, docs, experiment reports, learnings, site text** corrected (no "H6 confirmed", "100% isolated", "JumpReLU", unsourced 96% lens alignment).
 8. **Review**: [`reviews/independent-audit-2026-12-06.md`](reviews/independent-audit-2026-12-06.md).
 9. **Tests**: all passing; `ruff --select F` clean.
 10. **Post-hoc Run-4 controls** written up (paper §4.8, Figure 9 with effect-size labels, review §15, README generated table).
+11. **Clean Run-1 re-run** written up (paper §4.4, review §16, README generated block); the bug in the audit's own floor control is fixed and documented.
+12. **Final checks (07:30–07:37):** stale "running"/"queued" statuses fixed in the README run matrix, the HF dataset card and the site intro; a rounding error in the developed-window CI (2.52 → 2.51, from `consistency_XL.json`) fixed in the review and summary; Table 4's caption now flags the zero-filled recovery column.
 
 ## Results so far (literal preregistered verdicts)
 
@@ -52,13 +62,11 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 
 ## Not done yet / planned (in order)
 
-1. ~~Finish Run 5 and the exploratory 21-candidate re-run.~~ Done.
-2. ~~`--phase audit_controls`.~~ Done (06:36) and written up.
-3. `--phase run1_clean --results-subdir run1_clean_rerun` (running since 06:39, ≈ 1.5 h GPU), then `--phase run1_consistency` (CPU, seconds): compare the re-run with the original files and report per-channel NMSE.
-4. Regenerate artifacts; write the provenance and metric paragraphs in the paper and review (macros only).
-5. Final checks (tests, lint, LaTeX, site, stale-claims grep); commit in functional units, push, PR + merge; upload results and corrected cards to Hugging Face.
+1. ~~Run 5 replication.~~ ~~Run-4 controls.~~ ~~Clean Run-1 re-run and consistency comparison.~~ Done.
+2. ~~Final checks: full `pytest`, `ruff`, pdflatex, stale-claims grep.~~ Done; browser check of the site after the push.
+3. Push, PR + merge into `main`; upload results and cards to Hugging Face.
 
-Total remaining: ≈ 2–2.5 h, most of it unattended GPU time.
+Total remaining: ≈ 15 min, no GPU. Follow-up research (not part of this audit) is listed in [review §18](reviews/independent-audit-2026-12-06.md).
 
 ---
 

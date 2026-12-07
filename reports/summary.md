@@ -16,7 +16,7 @@ Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, Oct 2026](https://
 
 | Hypothesis | Literal preregistered verdict (audit) | First version (Dec 5) |
 | :--- | :--- | :--- |
-| H1 functional sparsity | **Falsified in-distribution.** Top-20% median ratio 68.4× on the 6 ID trajectories (all > 2.0×); holds only on TRL (median 0.87×) | Confirmed (pooled 0.970×) |
+| H1 functional sparsity | **Falsified in-distribution.** Top-20% median ratio 68.4× on the 6 ID trajectories (all > 2.0×); holds only on TRL (median 0.87×); also falsified on the preregistered per-channel NMSE (ID median 76.5×, developed windows) | Confirmed (pooled 0.970×) |
 | H2a privileged basis | **Supported vs. random rotations and random subsets** (18/18, Holm p = 2.67e-5); **not vs. PCA** (native better on 7/18) | Supported vs. Q |
 | H2b rotation recovery | **Supported as written, weakly** (cos 0.2525–0.2810 vs. null 0.2402, p = 1/1001; SO(128) instead of SO(5120)) | Falsified (post-hoc rule) |
 | H3a census selectivity | **Falsified** (native < random on Pearson and Spearman) | Falsified |
@@ -37,12 +37,14 @@ Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, Oct 2026](https://
 
 ## What fails
 
-1. **H1 in-distribution.** The pooled Top-20% ratio (0.970×) is dominated by TRL, which supplies 97.5% of the denominator. Per trajectory: median 1.56× [1.54, 2.69], geometric mean 3.79× [2.71, 5.35], ID median 68.4×. Per dataset (pooled): RB 5.43×, SF 83.26×, Euler 3.42×, TRL 0.89×. At Top-10%: RB 20.0×, SF 523×, Euler 8.87×, TRL 1.06×.
+1. **H1 in-distribution.** The pooled Top-20% ratio (0.970×) is dominated by TRL, which supplies 97.5% of the denominator. Per trajectory: median 1.56× [1.54, 2.69], geometric mean 3.79× [2.71, 5.35], ID median 68.4×. Per dataset (pooled): RB 5.43×, SF 83.26×, Euler 3.42×, TRL 0.89×. At Top-10%: RB 20.0×, SF 523×, Euler 8.87×, TRL 1.06×. **On the preregistered per-channel NMSE** (clean re-run, developed windows t0 > 0): pooled 2.69×, median 2.42× [2.39, 2.51], ID median 76.5× with 6/6 above 2.0×, so the falsification does not depend on the metric. The preregistered |a| ranking makes it worse (Top-20% pooled 1.914×).
 2. **H2a vs. PCA.** Discovery PCA reaches 0.995× (1-step Top-10%) and 1.225× (10-step Top-20%; 1.444× vs. native 11.10× at Top-10%). Native also loses to Complement at $K \le 5\%$.
 3. **H3a.** Native loses to random directions on Pearson (0.397 vs. 0.419) and preregistered Spearman (0.426 vs. 0.436); tail purity $p \ge 0.86$. Only excess kurtosis is higher.
 4. **H3b and H5.** On the unbiased `rand20` subset, reader Gini ($p = 0.093$–$0.350$) and rule AUROC ($p = 0.268$–$0.553$) are null. Median AUROC exceeds 0.70 only when top-correlated units are included. The "0.000 median recovery" in the first version was a zero-fill artifact; on units with measurable damage the median is 1.50 (L6, n = 5, all at the clip ceiling), 0.53 (L16), 0.61 (L27).
 5. **H6 under the literal rules.** 0/21. The minimum attainable Holm $p$ for C2 was 21/101 = 0.208. For `L31 N213`, `L31 N445` and `L26 N3317`, C2 is the only literal failure, so the original run is uninformative about them.
 6. **H6 on fresh data (confirmatory).** On 18 fresh trajectories (all 5,119 other neurons of the layer and 7,500 random directions as controls per unit), all 7 headline units pass C1–C3: Glass's Δ is 7.4–22.6 against the random-neuron null. Every unit outside layer 31 fails locality (C4 > 60%): `L26 N3317` 0.559, `L26 N886` 0.442, `L26 N3787` 0.353, `L9` units 0.12. Only `L31 N213` and `L31 N445` replicate (literal), and their locality (1.000) is architecturally trivial. 0/7 replicate under the strict reading. Patching reaches Holm p_adj < 0.01 for no unit. `L31 N213`'s random-neuron arm stopped early (futility rule) after 2,750 controls, so its C2 pass rests on the Wilcoxon reading computed from those controls. The amended validator passes 2/21 on fresh data (plus 3 "broadcast"). Details: [review §14](reviews/independent-audit-2026-12-06.md), [`run5_h6_replication/experiment.md`](experiments/run5_h6_replication/experiment.md).
+
+7. **Provenance and metric fixes (clean re-run, 2026-12-07).** Run 1 re-run from committed code reproduces every stored number exactly: 0 relative difference over 8,121 shared numbers, apart from PCA and the weak bands, which changed by design; census arrays are byte-identical. Full-rank PCA beats native on 18/18 trajectories at K ≤ 10% and 12/18 at K = 20%. The final-step 10-step Top-10% ratio is 22.2× (11.1× averaged over frames). The K = 100% rotation round-trip floor is ≈ 1.000 pooled, after the audit fixed a short-circuit that had made its first version exactly 1. Details: [review §16](reviews/independent-audit-2026-12-06.md).
 
 ## What was over-claimed in the first version
 

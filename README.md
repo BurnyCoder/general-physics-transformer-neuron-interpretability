@@ -107,6 +107,23 @@ Run 4's impulse, pair-additivity and fine-tuning results were first reported wit
 | Top-10% recovery fine-tune (`GPhyT-S`), seeds 42, 43, 44 | 10-step ratio 6.310 ± 0.311 (mean ± SD) | before fine-tuning: 102.137 | — | robust to the fine-tuning seed |
 <!-- END GENERATED:controls -->
 
+### Clean Re-run of Run 1 from Committed Code (audit; descriptive)
+
+The original Run-1 result files contain a key (`loss_convention`) that no committed code writes. `--phase run1_clean --results-subdir run1_clean_rerun` re-ran Run 1 from committed code with the audit's metric fixes, and `--phase run1_consistency` compared the two ([`results/run1_clean_rerun/consistency_XL.json`](results/run1_clean_rerun/consistency_XL.json)). No threshold was set in advance.
+
+<!-- BEGIN GENERATED:clean_rerun -->
+- **Provenance: the stored numbers reproduce exactly.** Same trajectory sets as the stored run: yes; intact NMSE +0.00%; every non-PCA sparsity ratio within 0.00% (1-step) and 0.00% (10-step); rotation, census, subcircuit and rule-recovery files within 0.00%, 0.00%, 0.00% and 0.00% over every shared number; census arrays byte-identical. Only PCA and the weak-band thresholds change, by design (fitted on 8,192 instead of 2,048 Discovery tokens).
+- **H1 on the preregistered per-channel NMSE (Top-20%, 1-step), developed windows (t0 > 0):** pooled 2.693×, median 2.42× (95% CI 2.39–2.51), in-distribution median 76.55× with 6/6 ID trajectories above the 2.0× bound (smallest 4.00×), TRL median 0.92×. With all windows the ID median is 239.77×, inflated by quiescent t0 = 0 windows. **H1 stays falsified in-distribution on the preregistered metric.**
+- **Preregistered |a| ranking** makes sparsification worse: Top-20% 1-step pooled field ratio 1.914× vs. 0.970× with |a − ā|.
+- **Full-rank PCA:** native beats it on 0/18 trajectories at K = 10% and 6/18 at K = 20%, so the PCA counter-evidence is stronger.
+- **10-step reference metric (final step):** Top-10% native 22.249×, Orth-Q 83.014×, PCA 1.323×.
+- **Rotation round-trip floor (K = 100%):** identity 1.0004 / Haar Q 1.0000 (1-step), 1.0012 / 1.0001 (10-step); single trajectories up to 1.9% (1-step) and 11.6% (10-step). bf16 round-off does not explain native's advantage over random rotations.
+<!-- END GENERATED:clean_rerun -->
+
+The audit also found a bug in its own first version of the round-trip floor: the rotated-basis hook returned its input unchanged at K = 100%, so that floor was exactly 1 by construction. It now really rotates (`force_roundtrip`, tested in `tests/test_hooks.py`), and the floor is measured in its own resumable stage (R1.6, `run1_floor_XL.json`).
+
+### Post-hoc Run-4 controls: how to read them
+
 Both random nulls are matched in residual-stream norm, not in effect size. The random units move the observable far less (effect-size column), so their normalised ratios are much noisier, and the target's percentile within them does not show specificity. "Impulse retention" means the step-10 shift divided by the step-1 shift.
 
 ---
@@ -120,7 +137,7 @@ Both random nulls are matched in residual-stream norm, not in effect size. The r
 - **Steering effects are large relative to random neurons (descriptive).** Seven native neurons move their target observable 2.96–5.89× more than the largest of 100 norm-matched random neurons (e.g. `L31 N213 → vel_y`, $z_{\text{rn}} = +21.77$; `L26 N886 → vorticity`, $z_{\text{rn}} = -14.62$; `L9 N4765 → temporal_rate`, $z_{\text{rn}} = +13.88$), and keep the same sign on the OOD dataset. The control set is unselected random neurons, a weak null: additive steering adds a fixed decoder vector, so any neuron whose $W_{\text{down}}$ column aligns with the observable will score well.
 
 ### What fails under the literal preregistration
-- **Functional sparsity (H1): falsified in-distribution.** Keeping the Top-20% native activations gives a pooled ratio of **0.970×**, but TRL supplies **97.5%** of the pooled denominator. Per trajectory, the median ratio is **1.56×** [95% CI 1.54, 2.69]; on the 6 in-distribution trajectories it is **68.4×**, and all 6 exceed the preregistered 2.0× bound (min 4.42×). Only TRL stays below it (median 0.87×). See Figure 7.
+- **Functional sparsity (H1): falsified in-distribution.** Keeping the Top-20% native activations gives a pooled ratio of **0.970×**, but TRL supplies **97.5%** of the pooled denominator. Per trajectory, the median ratio is **1.56×** [95% CI 1.54, 2.69]; on the 6 in-distribution trajectories it is **68.4×**, and all 6 exceed the preregistered 2.0× bound (min 4.42×). Only TRL stays below it (median 0.87×). See Figure 7. The verdict also holds on the preregistered per-channel metric (clean re-run section above).
 - **Basis privilege vs. PCA (H2a).** Native Top-20% beats Discovery PCA on only **7/18** trajectories ($p = 0.617$). Native also loses to Complement (removing the top units) at $K \le 5\%$ (0/18 wins at $K = 1\%$ and $2\%$, 7/18 at $5\%$).
 - **Census selectivity (H3a).** Native neurons are less selective than random directions on Pearson (0.3974 vs. 0.4190) and the preregistered Spearman (0.4264 vs. 0.4356); only excess kurtosis is higher. The census ran on Discovery windows, and "tail purity" measures dataset-regime purity, not physical purity.
 - **Subcircuits and rules (H3b, H5).** On the unbiased `rand20` subset, reader Gini ($p = 0.093$–$0.350$) and rule AUROC ($p = 0.268$–$0.553$) are null against random units. Median rule AUROC exceeds 0.70 only when 20 top-correlated units are included (0.72 / 0.82 / 0.90 in L6 / L16 / L27); on `rand20` it is 0.67 / 0.70 / 0.80. The published "median recovery 0.000" was a zero-fill artifact (recovery set to 0 when ablation damage $\le 10^{-10}$); on units with measurable damage the median recovery is 1.50 (L6, $n=5$, all at the 1.5 clip ceiling), 0.53 (L16) and 0.61 (L27), against 0.99, 0.20 and 0.82 for random rules, and no test was preregistered for this subset.
@@ -249,15 +266,15 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | R0 | `run0` | XL, L, M, S | RB, SF, Euler, TRL | VRAM fit, intact 1-step / 10-step error vs. persistence | Persistence forecast | Done |
 | R1A | `run1_steer` | XL bf16 | Discovery → Validation → Test (ID + TRL) | Gradient screen over 163,840 neurons × 11 observables, steering of 21 frozen candidates | 30 (top 8: 100) norm-matched random neurons and directions | Done; literal H6 0/21 |
-| R1B | `run1_clean` | XL bf16 | 18 test trajectories | Top-$K$ ablation, Cayley rotation, census, subcircuits, detection/recovery | Complement, Random-$K$, Haar-$Q$, PCA, random orthogonal directions | Done (pre-audit code); clean re-run R7.1 queued |
+| R1B | `run1_clean` | XL bf16 | 18 test trajectories | Top-$K$ ablation, Cayley rotation, census, subcircuits, detection/recovery | Complement, Random-$K$, Haar-$Q$, PCA, random orthogonal directions | Done (pre-audit code); clean re-run R7.1 reproduces it exactly |
 | R2 | `run2` | S, M, L, XL | Same splits | Cross-scale sparsity and census | Same per scale | Done |
 | R3 | `run3` | XL bf16 | Discovery (train) → Test | 12 BatchTopK SAEs (3 depths × 3 seeds + $k$ sweep), L1 probes | Natives, random orthogonal, PCA | Done; undertrained |
 | R4 | `run4`, `run4_ft` | XL; S for fine-tune | ID test | Zero/mean, GELU sign, add/clamp, impulse, pairs, recovery fine-tune | Main configuration | Done; descriptive |
 | RA.0 | `audit_reanalysis` | none (offline) | Existing results | Literal preregistered rules for every hypothesis | As original | Done |
-| **R5.1** | `run5_h6_replicate` | XL bf16 | **18 fresh trajectories** (RB Ra 1e8/1e9, SF Re 5e4/1e5) | 7 headline units, all five criteria, literal thresholds | All 5,119 layer neurons + 7,500 directions; 1,000 C5 controls | **Running** |
-| R5.2 | same phase | XL bf16 | Same fresh data | 21 candidates, amended validator (exploratory) | 100 neurons + 100 directions | Queued after R5.1 |
-| R6.1 | `audit_controls` | XL; S | ID test, 3 developed $t_0$ | Impulse + RB $\int u_y\,dx$ check, pair additivity, fine-tune seeds 43/44 (post hoc) | 20 random-neuron impulses, 30 random pairs | Queued |
-| R7.1 | `run1_clean` | XL bf16 | `STUDY_FILES` | R1B from committed code + per-channel NMSE, $\lvert a\rvert$ ranking, round-trip floor | As R1B | Queued |
+| **R5.1** | `run5_h6_replicate` | XL bf16 | **18 fresh trajectories** (RB Ra 1e8/1e9, SF Re 5e4/1e5) | 7 headline units, all five criteria, literal thresholds | All 5,119 layer neurons + 7,500 directions; 1,000 C5 controls | Done 2026-12-07: 2/7 literal (both layer 31, trivial locality), 0/7 strict |
+| R5.2 | same phase | XL bf16 | Same fresh data | 21 candidates, amended validator (exploratory) | 100 neurons + 100 directions | Done: 2/21 amended passes + 3 "broadcast" |
+| R6.1 | `audit_controls` | XL; S | ID test, 3 developed $t_0$ | Impulse + RB $\int u_y\,dx$ check, pair additivity, fine-tune seeds 43/44 (post hoc) | 20 random-neuron impulses, 30 random pairs | Done 2026-12-07; descriptive (see controls table) |
+| R7.1 | `run1_clean` | XL bf16 | `STUDY_FILES` | R1B from committed code + per-channel NMSE, $\lvert a\rvert$ ranking, round-trip floor | As R1B | Done 2026-12-07: reproduces the stored files exactly; R1.6 floor added |
 
 ---
 
@@ -340,7 +357,7 @@ Push-Location reports; pdflatex -interaction=nonstopmode paper.tex; pdflatex -in
 - [x] **Corrected Hugging Face cards** (generated from the same results as the paper) and a literal-vs-published scoreboard on the website.
 - [x] **Confirmatory H6 replication** on 18 fresh trajectories: 2/7 literal (layer 31 only), 0/7 strict.
 - [x] **Post-hoc Run-4 controls** (`--phase audit_controls`): impulse vs. norm-matched random neurons on more trajectories, RB $\int u_y\,dx$ constraint, random-pair additivity null, fine-tune seeds 43/44.
-- [ ] **Clean re-run of Run 1 from committed code** (`--phase run1_clean`) to close the provenance gap (stored files contain a key no committed code writes) and save the preregistered per-channel NMSE.
+- [x] **Clean re-run of Run 1 from committed code** (`--phase run1_clean`) to close the provenance gap (stored files contain a key no committed code writes) and save the preregistered per-channel NMSE.
 - [ ] **Screen-pool null** (addendum §2.5, not run): compare each headline unit with the other top-1% gradient-screened neurons for the same observable.
 - [ ] **Stronger steering null**: compare selected native neurons with PCA components and decoder directions of a properly trained SAE chosen by the same screen.
 - [ ] **Properly trained SAEs** ($\ge 10^7$ tokens) and the never-run H4(ii) ablation test.

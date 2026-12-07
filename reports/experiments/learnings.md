@@ -36,3 +36,9 @@ This log collects the engineering, statistical, continuum-physics and interpreta
     - *What such a null can and cannot show.* It can show that a target is typical: impulse retention sat at the 45th / 60th percentile. It cannot show that a target is special.
     - *What to do instead.* Rescale controls to the target's first-order effect before comparing normalised ratios.
     - *Related trap.* A cluster bootstrap over 2 clusters gives a spuriously narrow CI, so do not report it ([`run4_ablations/learnings.md`](run4_ablations/learnings.md) item 4).
+22. **A clean re-run from committed code is the cheapest provenance fix.**
+    - Run 1 reproduced exactly (0 relative difference over the 8,121 shared numbers, apart from PCA and the weak bands, which changed by design). The stray key in the result files therefore changed nothing, and the gap is closed by evidence instead of by argument.
+23. **Check controls for short-circuits.**
+    - The audit's own K = 100% rotation round-trip floor was exactly 1 because the hook skipped K = d_mlp. That made the control vacuous, and the existing unit test passed for the same reason.
+    - The forced round trip gives ≈ 1.000 pooled, but up to 11.6% on one 10-step trajectory.
+    - A control that returns exactly the expected value should be checked for a code path that bypasses the computation.
