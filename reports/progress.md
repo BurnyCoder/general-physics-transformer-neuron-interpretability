@@ -1,7 +1,7 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 07:37 (local time, as in the logs)
-**Status:** Independent audit (2026-12-06) about **99% done**. All GPU work is finished: the confirmatory H6 replication, the post-hoc Run-4 controls and the clean Run-1 re-run are complete and written up. Artifacts are regenerated, the paper builds (40 pages, 0 errors, 0 undefined references), and the code and results are committed. Remaining: the push, the PR and merge, and the final Hugging Face upload (≈ 15 min, no GPU).
+**Last Updated:** 2026-12-07 07:45 (local time, as in the logs)
+**Status:** Independent audit (2026-12-06) **complete**. All GPU runs are finished and written up; merged into `main` via [PR #15](https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/pull/15) (2026-12-07 07:41); GitHub Pages redeployed; results, paper, review and dataset card uploaded ([HF dataset commit 5ce63ca](https://huggingface.co/datasets/BurnyCoder/gphyt-xl-neuron-atlas/commit/5ce63ca5f96efcaa23a864737fb51b5bd67ceaca)). Follow-up research, not part of this audit, is listed in [review §18](reviews/independent-audit-2026-12-06.md).
 
 ---
 
@@ -63,10 +63,10 @@ Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [
 ## Not done yet / planned (in order)
 
 1. ~~Run 5 replication.~~ ~~Run-4 controls.~~ ~~Clean Run-1 re-run and consistency comparison.~~ Done.
-2. ~~Final checks: full `pytest`, `ruff`, pdflatex, stale-claims grep.~~ Done; browser check of the site after the push.
-3. Push, PR + merge into `main`; upload results and cards to Hugging Face.
+2. ~~Final checks: full `pytest`, `ruff`, pdflatex, stale-claims grep.~~ Done; the site was checked in the browser at 375 px and on the live GitHub Pages deploy.
+3. ~~Push, PR + merge into `main`; upload results and cards to Hugging Face.~~ Done: [PR #15](https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/pull/15), [HF dataset commit 5ce63ca](https://huggingface.co/datasets/BurnyCoder/gphyt-xl-neuron-atlas/commit/5ce63ca5f96efcaa23a864737fb51b5bd67ceaca).
 
-Total remaining: ≈ 15 min, no GPU. Follow-up research (not part of this audit) is listed in [review §18](reviews/independent-audit-2026-12-06.md).
+Nothing remains for this audit. Follow-up research (not part of this audit) is listed in [review §18](reviews/independent-audit-2026-12-06.md).
 
 ---
 
