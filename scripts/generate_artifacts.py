@@ -338,7 +338,7 @@ def _generate_latex_macros_and_tables(
             r10_nat_tex = f"{rr10['native_ratio']:.3f}$\\times$" if rr10 else "---"
             r10_orth_tex = f"{rr10['orth_q_ratio']:.2f}$\\times$" if rr10 else "---"
             r10_pca_tex = f"{rr10['pca_ratio']:.3f}$\\times$" if (rr10 and rr10.get("pca_ratio") is not None) else "---"
-            p_orth_tex = f"{p_orth:.2e}" if p_orth < 1e-3 else f"{p_orth:.4f}"
+            p_orth_tex = audit_art._pt(p_orth) if p_orth < 1e-3 else f"{p_orth:.4f}"  # \ensuremath{a\times10^{-n}}
             md_lines.append(
                 f"| {row['k_fraction']*100:.0f}% | {row['ablated_pct']:.1f}% | **{row['native_ratio']:.3f}x** | "
                 f"{row['orth_q_ratio']:.3f}x | {pca_str} | {row['random_k_ratio']:.3f}x | "
