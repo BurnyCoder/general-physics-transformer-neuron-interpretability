@@ -257,6 +257,12 @@ def controls_macros(ctrl: Dict[str, Any]) -> List[str]:
     return out
 
 
+def integrity_macros(res: Dict[str, Any]) -> List[str]:
+    """Duplicate-trajectory check (`results/data_integrity.json`): trajectories checked and duplicate groups found."""
+    return [_m("AuditDupNTraj", res["n_trajectories_total"]), _m("AuditDupNGroups", res["n_duplicate_groups"]),
+            _m("AuditDupNSF", res["n_trajectories"].get("shear_flow", 0))]
+
+
 def finetune_seed_macros(runs: List[Dict[str, Any]]) -> List[str]:
     keys = {"PreOne": "pre_ft_top10_step1_ratio", "PostOne": "post_ft_top10_step1_ratio", "PreTen": "pre_ft_top10_rollout10_ratio",
             "PostTen": "post_ft_top10_rollout10_ratio"}
@@ -444,24 +450,33 @@ def render_replication_figure(rep: Dict[str, Any], rep_dir: Path, out_path: Path
     fig, axes = plt.subplots(2, 4, figsize=(17.0, 7.6))
     for ax, u in zip(axes.flat, units):
         udir = rep_dir / f"L{u['layer']}_N{u['neuron']}"
-        for arm, col in (("neurons", "#0284c7"), ("directions", "#7c3aed")):
+        banks = {}
+        for arm in ("neurons", "directions"):
             f = udir / f"{arm}.npz"
             if f.exists():
                 with np.load(f) as z:
-                    c = np.abs(z["shifts"].mean(axis=1))
-                ax.hist(c, bins=60, color=col, alpha=0.55, density=True, label=f"random {arm} (N={len(c):,}{', futility stop' if u[arm]['stopped_early'] else ''})")
+                    banks[arm] = np.abs(z["shifts"].mean(axis=1))
+        # Log-spaced bins on a log x-axis keep the control distribution and a distant target both visible.
+        pool = np.concatenate([c[c > 0] for c in banks.values()] + [np.array([abs(u["S_target"])])])
+        bins = np.logspace(np.log10(pool.min()), np.log10(pool.max()), 60) if pool.min() > 0 and pool.max() > pool.min() else 60
+        for arm, col in (("neurons", "#0284c7"), ("directions", "#7c3aed")):
+            if arm in banks:
+                c = banks[arm]
+                ax.hist(c, bins=bins, color=col, alpha=0.55, label=f"random {arm} (N={len(c):,}{', futility stop' if u[arm]['stopped_early'] else ''})")
         ax.axvline(abs(u["S_target"]), color="#dc2626", lw=2.2, label=f"target |S| = {abs(u['S_target']):.3g}")
+        ax.set_xscale("log")
         ax.set_yscale("log")
+        ax.set_ylabel("count", fontsize=8)
         ax.set_title(f"{u['unit']} → {u['target_observable']}: {'PASS' if u['replicates_literal'] else 'fail'} (literal)", fontsize=9.5, fontweight="bold",
                      color="#15803d" if u["replicates_literal"] else "#b91c1c")
-        ax.set_xlabel("|mean shift over 18 fresh trajectories|", fontsize=8)
+        ax.set_xlabel("|mean shift over fresh trajectories| (log); C2 statistic only", fontsize=8)
         ax.legend(fontsize=6.6)
         ax.grid(True, alpha=0.2)
     for ax in list(axes.flat)[len(units):]:
         ax.axis("off")
     fam = rep["confirmatory"]["family"]
     fig.suptitle(f"CONFIRMATORY H6 replication on {rep['provenance']['n_trajectories']} fresh trajectories: family verdict = {fam['verdict']} "
-                 f"({fam['n_replicating_literal']}/{len(units)} literal)", fontsize=12, fontweight="bold")
+                 f"({fam['n_replicating_literal']}/{len(units)} literal; verdict uses C1-C5, histograms show C2 only)", fontsize=12, fontweight="bold")
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(out_path, dpi=170)

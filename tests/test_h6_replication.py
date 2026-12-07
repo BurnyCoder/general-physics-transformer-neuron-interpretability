@@ -145,3 +145,32 @@ def test_gpu_path_smoke_on_tiny_model_with_resume_and_futility(tmp_path: Path, m
     c5 = h6.run_c5_arms(ctx, core, np.zeros(64, dtype=np.float32), tmp_path / "c5.npz", log)
     assert c5["ablation"]["stat"].shape == (5,) and c5["patch"]["stat"].shape == (5,)
     assert len(h6.neuron_control_order(0, 3, 64)) == 63 and 3 not in h6.neuron_control_order(0, 3, 64)
+
+
+def test_replication_artifacts_render_from_synthetic_payload(tmp_path: Path) -> None:
+    """Table, macros and figure for the final replication JSON run end to end (synthetic data, no real results)."""
+    from gphyt_interp import audit_artifacts as aa
+
+    rng = np.random.default_rng(3)
+    units, rep_dir = [], tmp_path / "run5"
+    for i, (L, n, target) in enumerate(h6.REPLICATION_UNITS):
+        core, arms = _synthetic_unit(rng, strength=1.0 if i % 2 == 0 else 0.0, n_dir=200)
+        core["is_final_layer"] = L == 31
+        st = h6.summarize_unit(core, arms)
+        st.update({"unit": f"L{L} N{n}", "layer": L, "neuron": n, "target_observable": target, "n_windows": 18})
+        units.append(st)
+        (rep_dir / f"L{L}_N{n}").mkdir(parents=True)
+        for arm in ("neurons", "directions"):
+            np.savez_compressed(rep_dir / f"L{L}_N{n}" / f"{arm}.npz", shifts=arms[arm]["shifts"])
+    units = h6.apply_family_holm(units)
+    rep = {"provenance": {"n_windows": 18, "n_trajectories": 18}, "constants": {"n_directions": 200, "n_c5_controls": 1000},
+           "confirmatory": {"units": units, "family": h6.family_verdict(units)},
+           "exploratory_amended": [{"passes_all_h6": True}, {"passes_h6_broadcast": True}, {}]}
+    paths, md = aa.write_replication_table(rep, tmp_path)
+    tex = Path(paths[0]).read_text(encoding="utf-8")
+    assert tex.count(r"\\" + "\n") >= 8 and "e-0" not in tex  # header + 7 rows; p-values LaTeX-formatted
+    assert sum(line.startswith("| L") for line in md) == 7
+    macros = "\n".join(aa.replication_macros(rep))
+    assert r"\newcommand{\RepAmendedPass}{1}" in macros and r"\newcommand{\RepAmendedBcast}{1}" in macros
+    aa.render_replication_figure(rep, rep_dir, tmp_path / "fig8.png")
+    assert (tmp_path / "fig8.png").stat().st_size > 10_000

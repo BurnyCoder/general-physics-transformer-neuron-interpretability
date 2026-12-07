@@ -270,6 +270,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "run5_h6_replicate",
             "audit_reanalysis",
             "audit_controls",
+            "data_integrity",
             "dashboard",
         ],
         required=True,
@@ -287,6 +288,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     if args.phase == "run0":
         run0_vram_and_baseline(cfg, datasets=args.datasets)
+        return
+    if args.phase == "data_integrity":
+        # CPU-only duplicate-trajectory check over every allow-listed file (2026-12-07 audit; shear_flow v1.0 card warning).
+        from gphyt_interp.data_integrity import run_data_integrity
+        from gphyt_interp.logging_utils import setup_run_logger
+
+        run_data_integrity(cfg.data_dir, cfg.results_dir, setup_run_logger("data_integrity", cfg.logs_dir))
         return
     if args.phase == "dashboard":
         import uvicorn

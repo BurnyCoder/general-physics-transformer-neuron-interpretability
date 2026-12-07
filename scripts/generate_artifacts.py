@@ -716,6 +716,8 @@ def _generate_latex_macros_and_tables(
     macros.extend(audit_art.audit_macros(bundle.get("audit"), bundle.get("replication"), bundle.get("audit_controls"), bundle.get("ft_seed_runs")))
     if sae_probes:
         macros.extend(audit_art.sae_bias_macros(sae_probes))
+    if bundle.get("data_integrity"):  # --phase data_integrity
+        macros.extend(audit_art.integrity_macros(bundle["data_integrity"]))
     readme_blocks: dict[str, list[str]] = {}
     if bundle.get("audit"):
         paths_sb, md_sb = audit_art.write_scoreboard(bundle["audit"], bundle.get("replication"), tables_dir)
@@ -1514,7 +1516,12 @@ def generate_all_artifacts(cfg: InterpConfig, check_only: bool = False) -> dict[
         "replication": replication,
         "audit_controls": audit_controls,
         "ft_seed_runs": ft_seed_runs,
+        "data_integrity": load_json_if_exists(cfg.results_dir / "data_integrity.json"),
     }
+
+    if audit:  # literal-vs-published verdict rows for the site's scoreboard panel (same rows as paper Table 7 / README)
+        bundle["scoreboard_rows"] = [dict(zip(("hypothesis", "rule", "literal", "published", "evidence"), r))
+                                     for r in audit_art.scoreboard_rows(audit, replication)]
 
     if not check_only:
         generated_files.extend(_generate_latex_macros_and_tables(bundle, tables_dir))
