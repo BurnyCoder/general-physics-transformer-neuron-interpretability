@@ -360,6 +360,16 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
             for cond, cw in (("native", "Nat"), ("native_abs", "NatAbs"), ("orth_q", "Q"), ("pca", "PCA"), ("random_k", "Rand")):
                 if cond in n20["per_channel_ratio"]:
                     out.append(_m(f"Clean{word}PerCh{cw}Twenty", f"{n20['per_channel_ratio'][cond]:.3f}"))
+        for r in new.get("rows", []):  # final-step (reference) 10-step NMSE ratios at K = 10 % and 20 %
+            kw = {0.10: "Ten", 0.20: "Twenty"}.get(round(r["k_fraction"], 2))
+            if horizon == "rollout10" and kw and r.get("final_step_field_ratio"):
+                for cond, cw in (("native", "Nat"), ("native_abs", "NatAbs"), ("orth_q", "Q"), ("pca", "PCA")):
+                    if cond in r["final_step_field_ratio"]:
+                        out.append(_m(f"CleanTenFinal{cw}{kw}", f"{r['final_step_field_ratio'][cond]:.3f}"))
+            if kw and r.get("native_abs_ratio") is not None:  # preregistered |a| ranking, pooled field NMSE
+                out.append(_m(f"Clean{word}NatAbsField{kw}", f"{r['native_abs_ratio']:.3f}"))
+            if kw and r.get("n_native_better_than_pca") is not None:  # H2a vs the full-rank PCA basis
+                out.append(_m(f"Clean{word}NatBeatsPCA{kw}", f"{r['n_native_better_than_pca']}/{r['n_trajectories']}"))
         fl = (cons.get("rotation_roundtrip_floor") or {}).get(horizon) or {}  # measured floor (run1_floor file)
         for key, fw in (("identity_k100_ratio", "Identity"), ("orth_q_seed101_k100_ratio", "Q")):
             if key in fl:
@@ -383,6 +393,11 @@ def consistency_macros(cons: Dict[str, Any]) -> List[str]:
             out.append(_m(f"CleanHOne{w}TRLMedian", f"{trl['median']:.2f}"))
     if h1:
         out.append(_m("CleanHOneNDevTraj", h1["n_trajectories_developed"]))
+    # Whole-file, leaf-by-leaf maximum relative difference over shared numeric keys (run1_consistency.max_shared_numeric_rel_diff).
+    for name, w in (("rotation", "Rot"), ("census", "Census"), ("subcircuits", "Sub"), ("eval_recovery", "Rec")):
+        rec = (cons.get("all_shared_numbers") or {}).get(name)
+        if rec:
+            out += [_m(f"Clean{w}FileMaxRel", f"{100 * rec['max_rel_diff']:.2f}"), _m(f"Clean{w}FileNCompared", f"{rec['n_compared']:,}")]
     rot = cons.get("rotation") or {}
     if rot:
         rel = [abs(v["mean_hungarian_cos"]["rel_diff"]) for v in rot.values() if v["mean_hungarian_cos"]["rel_diff"] is not None]

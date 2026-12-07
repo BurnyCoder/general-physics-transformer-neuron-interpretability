@@ -77,3 +77,14 @@ def test_h1_per_channel_aggregates_per_trajectory_and_drops_quiescent_windows():
     macros = consistency_macros({"h1_per_channel": out})
     assert any("CleanHOneDevIDNGtTwo}{2}" in m for m in macros) and any("CleanHOneNDevTraj}{3}" in m for m in macros)
     assert all(not any(ch.isdigit() for ch in m.split("}")[0]) for m in macros)
+
+
+def test_max_shared_numeric_rel_diff_compares_only_shared_numeric_leaves():
+    from gphyt_interp.run1_consistency import max_shared_numeric_rel_diff
+
+    old = {"a": 1.0, "b": [2.0, 4.0], "flag": True, "gone": 5.0, "nested": {"x": 10.0}}
+    new = {"a": 1.0, "b": [2.0, 5.0], "flag": False, "added": 7.0, "nested": {"x": 10.0}}
+    out = max_shared_numeric_rel_diff(old, new)
+    assert abs(out["max_rel_diff"] - 0.25) < 1e-12 and out["path"] == "/b[1]"
+    assert out["n_compared"] == 4 and out["n_only_old"] == 1 and out["n_only_new"] == 1  # booleans skipped
+    assert max_shared_numeric_rel_diff(old, old)["max_rel_diff"] == 0.0

@@ -69,12 +69,19 @@ def new_metrics_summary(new: Dict[str, Any]) -> Dict[str, Any]:
         if not h:
             continue
         intact_ch = float(np.mean(h["intact"]["traj_nmse_per_channel"]))
+        intact_final = float(np.mean(h["intact"]["traj_nmse_final_step"]))  # final rollout step only (field NMSE)
         rows = []
         for r in h["topk_sweep"]:
             raw = r.get("raw", {})
-            per_ch = {c: float(np.mean(raw[c]["traj_nmse_per_channel"]) / intact_ch)
-                      for c in ("native", "native_abs", "orth_q", "random_k", "complement", "pca") if raw.get(c)}
-            rows.append({"k_fraction": r["k_fraction"], "per_channel_ratio": per_ch, "native_abs_ratio": r.get("native_abs_ratio")})
+            conds = [c for c in ("native", "native_abs", "orth_q", "random_k", "complement", "pca") if raw.get(c)]
+            per_ch = {c: float(np.mean(raw[c]["traj_nmse_per_channel"]) / intact_ch) for c in conds}
+            final = {c: float(np.mean(raw[c]["traj_nmse_final_step"]) / intact_final) for c in conds}
+            # H2a vs the (now full-rank) PCA basis: trajectories where native Top-K has lower field NMSE than PCA Top-K.
+            nat_vs_pca = (int(np.sum(np.asarray(r["traj_native_nmse"]) < np.asarray(r["traj_pca_nmse"])))
+                          if r.get("traj_pca_nmse") else None)
+            rows.append({"k_fraction": r["k_fraction"], "per_channel_ratio": per_ch, "final_step_field_ratio": final,
+                         "native_abs_ratio": r.get("native_abs_ratio"), "n_native_better_than_pca": nat_vs_pca,
+                         "n_trajectories": len(r["traj_native_nmse"])})
         # The floor stored in this file by the first clean run is 1 by construction (the hook skipped K = d_mlp);
         # the measured floor comes from run1_floor_<variant>.json (see run_run1_consistency).
         out[horizon] = {"rows": rows, "n_pca_tokens": h.get("n_pca_tokens")}
@@ -90,6 +97,36 @@ def compare_rotation(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]
 def compare_census(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
     """Mean native vs random selectivity (Pearson and Spearman) of the 163,840-neuron census (H3a)."""
     return {k: _pair(old[k]["mean"], new[k]["mean"]) for k in CENSUS_KEYS if k in old and k in new}
+
+
+def max_shared_numeric_rel_diff(old: Any, new: Any) -> Dict[str, Any]:
+    """Largest relative difference over every numeric leaf present at the same path in both JSON trees.
+
+    Local explanation:
+        Keys only one side has (the clean code stores extra raw arrays) are counted, not compared. Booleans are
+        skipped. Relative difference is |new - old| / max(|old|, 1e-12), so exact reproduction gives 0.
+    """
+    worst = {"max_rel_diff": 0.0, "path": None, "n_compared": 0, "n_only_old": 0, "n_only_new": 0}
+
+    def walk(a: Any, b: Any, path: str) -> None:
+        if isinstance(a, dict) and isinstance(b, dict):
+            worst["n_only_old"] += len(set(a) - set(b))
+            worst["n_only_new"] += len(set(b) - set(a))
+            for k in set(a) & set(b):
+                walk(a[k], b[k], f"{path}/{k}")
+        elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+            for i, (x, y) in enumerate(zip(a, b)):
+                walk(x, y, f"{path}[{i}]")
+        elif isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+            worst["n_compared"] += 1
+            if np.isnan(a) and np.isnan(b):
+                return
+            rel = abs(b - a) / max(abs(a), 1e-12)
+            if rel > worst["max_rel_diff"] or np.isnan(rel):
+                worst["max_rel_diff"], worst["path"] = float(rel), path
+
+    walk(old, new, "")
+    return worst
 
 
 def h1_per_channel(new: Dict[str, Any], n_boot: int = 10_000) -> Dict[str, Any]:
@@ -156,6 +193,12 @@ def run_run1_consistency(results_dir: Path, subdir: str, variant: str, logger: l
     co, cn = _load(old_dir, "census"), _load(new_dir, "census")
     if co and cn:
         out["census"] = compare_census(co, cn)
+    # Every stage file, leaf by leaf over shared keys (subcircuits and eval_recovery have no hand-picked summary).
+    out["all_shared_numbers"] = {}
+    for name in ("sparsity", "rotation", "census", "subcircuits", "eval_recovery"):
+        old_f, new_f = _load(old_dir, name), _load(new_dir, name)
+        if old_f and new_f:
+            out["all_shared_numbers"][name] = max_shared_numeric_rel_diff(old_f, new_f)
     for horizon, rec in out.get("sparsity", {}).items():
         logger.info("%s: same trajectories=%s, intact NMSE rel diff=%s, max |rel diff| excl. PCA=%s", horizon,
                     rec["same_trajectories"], rec["intact_nmse"]["rel_diff"], rec["max_abs_rel_diff_excluding_pca"])
