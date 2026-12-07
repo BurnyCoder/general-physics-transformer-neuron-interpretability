@@ -71,7 +71,7 @@ Data \& Trained SAEs: \url{https://huggingface.co/collections/BurnyCoder/gphyt-n
 (\textbf{H3}) Native neurons are not more physically selective than random directions (H3a), nor are their subcircuits more concise (H3b). Over the four model scales, the Top-10\% sparsity ratio falls with size ($\rho=+1$, exact one-sided $p=\AuditHThreeCP{}$, $n=4$), but not monotonically within Rayleigh--B\'enard or shear flow (H3c).
 (\textbf{H4}) The BatchTopK SAE baseline was trained on \AuditSAETokens{} tokens and has \AuditSAEDeadMin{}--\AuditSAEDeadMax{}\% dead latents, so the SAE-versus-neuron comparison is inconclusive. Native neurons win \AuditSAEGradWins{}/\AuditSAEPairs{} gradient-selected steering comparisons (sign test $p=\AuditSAEGradSignP{}$) but only \AuditSAECorrWins{}/\AuditSAEPairs{} correlation-selected ones.
 (\textbf{H5}) Median rule AUROC exceeds 0.70 in layers 6, 16 and 27 only when top-correlated units are included; on an unbiased random subset of native units it is \AuditHFiveLSixUnbAUROC{}/\AuditHFiveLSixteenUnbAUROC{}/\AuditHFiveLTwentySevenUnbAUROC{} and does not beat random-direction rules ($p=\RecLTwentySevenAUROCP{}$--$\RecLSixAUROCP{}$). The ablation-damage recovery score is not interpretable at the measured damage levels.
-(\textbf{H6}, single-neuron steering) In the original run, 0/\AuditHSixCandidates{} candidates pass the literal preregistered criteria; the required Holm $p_{\text{adj}}<0.001$ cannot be reached with at most 100 controls. \AuditHSixAmendedPass{} candidates (plus \AuditHSixAmendedBcast{} in a ``broadcast'' category) pass criteria that were amended after the test results were seen. On fresh data, with complete enumeration of all 5,119 other neurons of the layer and \ifdefined\RepNDirections\RepNDirections{}\else 7,500\fi{} random directions as controls, \ifdefined\RepNLiteral\RepNLiteral{}/\RepNUnits{} headline units replicate under the literal rules (family verdict: \textit{\RepVerdict{}})\else the replication result is \Pending{}\fi.
+(\textbf{H6}, single-neuron steering) In the original run, 0/\AuditHSixCandidates{} candidates pass the literal preregistered criteria; the required Holm $p_{\text{adj}}<0.001$ cannot be reached with at most 100 controls. \AuditHSixAmendedPass{} candidates (plus \AuditHSixAmendedBcast{} in a ``broadcast'' category) pass criteria that were amended after the test results were seen. On fresh data, with complete enumeration of all 5,119 other neurons of the layer and \ifdefined\RepNDirections\RepNDirections{}\else 7,500\fi{} random directions as controls, \ifdefined\RepNPassCFour\RepNLiteral{}/\RepNUnits{} headline units replicate under the literal rules (family verdict: \textit{\RepVerdict{}}). All \RepNUnits{} pass the dose-response, control and specificity criteria, but every unit outside the final layer fails the preregistered locality criterion (patch locality $>60\%$)\else the replication result is \Pending{}\fi.
 Additive single-neuron steering is exactly the addition of a fixed residual-stream vector, so it tests a decoder direction against random neurons. We therefore recast the earlier ``distributed readout vs.\ sparse causal actuation'' synthesis as an untested hypothesis.
 \end{abstract}
 
@@ -223,8 +223,8 @@ These analyses use the same data and were written after the old numbers were see
 \item \textbf{C3.} Rollouts run from all 18 windows with energy and divergence drift bounds.
 \item \textbf{C4.} Pass requires strictly more than 60\%. Layer-31 units are flagged as architecturally trivial.
 \item \textbf{C5.} Ablation and patching are each compared with $m=1{,}000$ random neurons.
-\item \textbf{Compute rules.} A Besag--Clifford futility stop~\cite{besag1991sequential} (after $\ge 1{,}000$ draws and 10 exceedances) can only fire when a pass is no longer possible. Prefix caching is exact and is asserted on the GPU before the run.
-\item \textbf{Exploratory arm.} The 21 frozen candidates are re-run on the same windows with the amended validator at $M=100$.
+\item \textbf{Compute rules.} A Besag--Clifford futility stop~\cite{besag1991sequential} (after $\ge 1{,}000$ draws and 10 exceedances) can only fire once the \emph{permutation} reading of an arm can no longer reach $p_{\text{adj}}<0.001$. The addendum also says it ``cannot change any pass decision''. That holds for the permutation reading only: the Wilcoxon reading and Glass's $\Delta$ of a stopped arm are computed from the controls drawn before the stop, a random subset in the pre-specified order (Section~\ref{sec:replication}). Prefix caching is exact and is asserted on the GPU before the run.
+\item \textbf{Exploratory arm.} The 21 frozen candidates are re-run on the same windows with the amended validator at $M=100$. The second exploratory analysis in the addendum, a ``screen-pool'' null of other strongly attributed neurons, was not implemented and was not run.
 \end{itemize}
 
 \paragraph{Post-hoc Run-4 controls (addendum Section~3).}
@@ -310,16 +310,14 @@ Three further points from the original analysis: First, \textbf{late-layer veloc
 \ifdefined\RepVerdict
 \begin{table}[t]
 \centering
-\caption{\textbf{Confirmatory H6 replication on \RepNTraj{} fresh trajectories (preregistration addendum, Section~2).} Columns:
-\begin{itemize}[leftmargin=1.2em,itemsep=0pt]
-\item $S$: trajectory-mean signed target shift at $+2\sigma$.
-\item $p_{\text{neur}}$: exact two-sided permutation $p$ against all other neurons of the layer.
-\item $p_{\text{dir}}$: Phipson--Smyth $p$ against \RepNDirections{} norm-matched random directions.
-\item $p^{\text{Holm}}_{\text{Wil}}$: Holm-adjusted (family of \RepNUnits{}) exact Wilcoxon $p$ of the target against each trajectory's 95th control percentile, random-neuron arm.
-\item $\Delta_{\text{Glass}}$: the target's distance from the random-neuron control mean, in control-SD units.
-\item C4: patch-locality fraction; layer-31 locality is architecturally trivial.
-\item Literal: all of C1--C5 as preregistered.
-\end{itemize}}
+\caption[Confirmatory H6 replication on fresh trajectories]{\textbf{Confirmatory H6 replication on \RepNTraj{} fresh trajectories (preregistration addendum, Section~2).} Columns:
+$S$ is the trajectory-mean signed target shift at $+2\sigma$.
+$p_{\text{neur}}$ is the exact two-sided permutation $p$ against all other neurons of the layer (except where the futility stop fired; see text).
+$p_{\text{dir}}$ is the Phipson--Smyth $p$ against \RepNDirections{} norm-matched random directions.
+$p^{\text{Holm}}_{\text{Wil}}$ is the Holm-adjusted (family of \RepNUnits{}) exact Wilcoxon $p$ of the target against each trajectory's 95th control percentile, random-neuron arm.
+$\Delta_{\text{Glass}}$ is the target's distance from the random-neuron control mean, in control-SD units.
+C4 is the patch-locality fraction; layer-31 locality is architecturally trivial.
+Literal means all of C1--C5 as preregistered.}
 \label{tab:replication}
 \resizebox{\linewidth}{!}{\input{tables/tab_replication.tex}}
 \end{table}
@@ -335,7 +333,37 @@ Of the \RepNUnits{} headline units, \textbf{\RepNLiteral{} replicate under the l
 \ifdefined\RepAmendedN
 In the exploratory re-run of all \RepAmendedN{} frozen candidates with the \emph{amended} validator ($M=100$) on the same fresh windows, \RepAmendedPass{} pass all five amended criteria and \RepAmendedBcast{} more fall in the post-hoc ``broadcast'' category.
 \fi
-% REPLICATION-DISCUSSION (written after the results exist; numbers only via macros)
+\ifdefined\RepNPassCFour
+\paragraph{What replicates.} All \RepNUnits{} units pass C1 (\RepNPassCOne{}/\RepNUnits{}), C2 (\RepNPassCTwo{}/\RepNUnits{}) and C3 (\RepNPassCThree{}/\RepNUnits{}) on the fresh trajectories. Every target shift lies in the far tail of both nulls. Glass's $\Delta$ against the complete random-neuron null ranges from \RepGlassNeurMin{} to \RepGlassNeurMax{}, and every Holm-adjusted Wilcoxon $p$ is $\le$ \RepPAdjWilNeurMax{}. This is a causal intervention result over seven \emph{selected} units: each one is a strong, monotone, specific actuator of its observable \emph{relative to random unselected neurons and random directions}, on data the selection never saw.
+
+\paragraph{What does not replicate: locality.} The family verdict turns on C4, which only \RepNPassCFour{}/\RepNUnits{} units pass.
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item Every unit outside layer 31 fails it. \texttt{L26 N3317} reaches \RepNTwoSixThreeThreeOneSevenLoc{} (it scored \AuditHSixLocNTwoSixThreeThreeOneSeven{}\% on the original test set, just above the threshold). The others reach \RepNTwoSixEightEightSixLoc{} (\texttt{L26 N886}), \RepNTwoSixThreeSevenEightSevenLoc{} (\texttt{L26 N3787}), \RepNNineFourSevenSixFiveLoc{} (\texttt{L9 N4765}) and \RepNNineOneEightNineNineLoc{} (\texttt{L9 N1899}).
+\item The two layer-31 units pass C4 with locality \RepNThreeOneTwoOneThreeLoc{} and \RepNThreeOneFourFourFiveLoc{}. The addendum classifies this in advance as architecturally trivial: the final block writes straight to the detokenizer, with no later attention layer to spread the edit.
+\end{itemize}
+So the fresh data support the ``actuator'' half of H6 for all seven units. They support the ``local'' half only where the architecture guarantees it.
+
+\paragraph{Necessity and patching.} \RepNPassCFive{}/\RepNUnits{} units pass the primary (directional) C5.
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item The two \texttt{L26} vorticity units fail it. Clamping them to their mean moves vorticity the \emph{opposite} way to the prediction, and their patching Holm $p_{\text{adj}}$ are \RepNTwoSixEightEightSixPAdjPatch{} and \RepNTwoSixThreeSevenEightSevenPAdjPatch{} (threshold $0.01$).
+\item Counterfactual patching does not reach Holm $p_{\text{adj}}<0.01$ for any unit. The smallest values are \RepNTwoSixThreeSevenEightSevenPAdjPatch{} (\texttt{L26 N3787}) and \RepNNineOneEightNineNinePAdjPatch{} (\texttt{L9 N1899}). Both layer-31 passes rely on the ablation arm (Holm $p_{\text{adj}}$ \RepNThreeOneTwoOneThreePAdjAbl{} and \RepNThreeOneFourFourFivePAdjAbl{}), not on patching.
+\end{itemize}
+
+\paragraph{Strict reading and the futility stop.}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item No unit replicates under the strict reading (\RepNStrict{}/\RepNUnits{}). This was fixed in advance: the random-neuron permutation arm cannot reach Holm $p_{\text{adj}}<0.001$ in a family of seven.
+\item One arm hit the futility stop: \RepStoppedArms{}. For \texttt{L31 N213}, \RepNThreeOneTwoOneThreeExcNeur{} of the first \RepNThreeOneTwoOneThreeNNeur{} random layer-31 neurons shift $u_y$ at least as much as the target ($p_{\text{neur}}=\RepNThreeOneTwoOneThreePNeur{}$). It therefore passes C2 only through the Wilcoxon reading: it exceeds the 95th control percentile on \RepNThreeOneTwoOneThreeWilPos{} of \RepNTraj{} trajectories. That statistic and its Glass's $\Delta$ (\RepNThreeOneTwoOneThreeGlassNeur{}) come from the \RepNThreeOneTwoOneThreeNNeur{} controls drawn before the stop, not from all 5,119.
+\end{itemize}
+
+\paragraph{Amended criteria on fresh data (exploratory).} The amended validator passed \AuditHSixAmendedPass{} units (plus \AuditHSixAmendedBcast{} ``broadcast'') on the original test set. On fresh data it passes \RepAmendedPass{} (\RepAmendedPassUnits{}), plus \RepAmendedBcast{} ``broadcast'' (\RepAmendedBcastUnits{}). The units it still passes are the layer-31 units, the same ones as under the literal rules.
+
+\paragraph{Caveats specific to the replication.}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item The C2 null is the preregistered weak one: random \emph{unselected} neurons and directions, not other neurons that the gradient screen also ranks highly. That screen-pool null was not run.
+\item The shear-flow replication files are fresh to this project's \emph{selection} (the units were chosen without them). They may not be fresh to GPhyT itself, because of The Well v1.0 split overlap (Section~\ref{sec:limitations}).
+\item Each trajectory contributes one window at one start time ($t_0=98$).
+\end{itemize}
+\fi
 \else
 \textit{The confirmatory replication is still running; its results (\texttt{results/run5\_h6\_replication\_XL.json}) are \Pending{}.}
 \fi
@@ -583,8 +611,8 @@ Table~\ref{tab:scoreboard} lists every hypothesis.
 \paragraph{A candidate synthesis (post hoc, not tested here).}
 The first version proposed one principle, ``distributed readout vs.\ sparse native causal actuation''. On this view, passive readout of continuum fields is distributed over low-rank multi-neuron modes, which PCA, SAEs and Lasso probes capture, while causal control concentrates in individual native neurons. We keep it only as a \emph{hypothesis for future work}, because none of our experiments was designed to test it.
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
-\item \textbf{Consistent evidence:} native beats random rotations; single-neuron steering beats random-neuron controls under the amended criteria; natives win the gradient-selected steering comparison with undertrained SAEs.
-\item \textbf{Counter-evidence:} PCA is at least as good as the native basis for sparsification; H6 passes 0/21 literally, and the steering null (random unselected decoder directions) is weak; natives lose the correlation-selected steering comparison; the GELU sign ablation does not isolate a ``sparse positive tail''.
+\item \textbf{Consistent evidence:} native beats random rotations; single-neuron steering beats random-neuron controls under the amended criteria\ifdefined\RepNPassCTwo, and all \RepNUnits{} headline units beat the complete random-neuron and random-direction nulls on fresh data\fi; natives win the gradient-selected steering comparison with undertrained SAEs.
+\item \textbf{Counter-evidence:} PCA is at least as good as the native basis for sparsification; H6 passes 0/21 literally, and the steering null (random unselected decoder directions) is weak; \ifdefined\RepNPassCFour on fresh data no unit outside the final layer has local effects ($>60\%$ patch locality), so the ``sparse'' control is not spatially sparse; \fi natives lose the correlation-selected steering comparison; the GELU sign ablation does not isolate a ``sparse positive tail''.
 \end{itemize}
 A test would compare selected native neurons with selected non-native directions (e.g.\ PCA components or the decoder directions of a properly trained SAE) chosen by the \emph{same} screen. It would use held-out data, and replace random neurons with this stronger null.
 
@@ -631,9 +659,9 @@ We tested whether the native MLP neurons of the General Physics Transformer (7.9
 \item Keeping the top 20\% of native activations does not preserve in-distribution accuracy (median \AuditHOneMedianID{}$\times$ the intact NMSE).
 \item The native basis beats random rotations, but not PCA.
 \item Selectivity, subcircuit and rule-recovery metrics are no better than random directions.
-\item Under the preregistered statistics, single-neuron steering passes for none of 21 candidates in the original run, and for \ifdefined\RepVerdict\RepNLiteral{} of \RepNUnits{} headline units on fresh data\else\Pending{} of 7 headline units on fresh data\fi.
+\item Under the preregistered statistics, single-neuron steering passes for none of 21 candidates in the original run, and for \ifdefined\RepVerdict\RepNLiteral{} of \RepNUnits{} headline units on fresh data\else\Pending{} of 7 headline units on fresh data\fi. \ifdefined\RepNPassCFour On fresh data all \RepNUnits{} headline units are strong, monotone, specific actuators relative to random neurons and random directions. Only the two final-layer units are also local, where locality is architecturally guaranteed.\fi
 \end{itemize}
-What does hold is narrower: native coordinates are privileged relative to random rotations and random subsets, and the cross-scale trend in sparsity tolerance is positive over four points. Whether GPhyT's causal ``control knobs'' are better described by native neurons than by other selected directions remains open.
+What does hold is narrower: native coordinates are privileged relative to random rotations and random subsets, \ifdefined\RepNPassCTwo the seven headline steering effects replicate on fresh trajectories relative to random neurons and directions, \fi and the cross-scale trend in sparsity tolerance is positive over four points. Whether GPhyT's causal ``control knobs'' are better described by native neurons than by other selected directions remains open.
 
 %===============================================================================
 \bibliographystyle{plain}
@@ -985,7 +1013,7 @@ To limit p-hacking and HARKing~\cite{lones2021pitfalls,lipton2018troubling}, the
 All experiments executed on a single workstation with an NVIDIA GeForce RTX 5070 Laptop GPU (8~GB VRAM), PyTorch 2.11 + CUDA, managed via \texttt{uv} with locked \texttt{pyproject.toml} and Python 3.12. Running \texttt{uv run python scripts/generate\_artifacts.py} deterministically reads all raw JSON/NPZ outputs under \texttt{results/} and regenerates every figure, animated GIF, interactive web atlas bundle, Markdown table, LaTeX table (\texttt{reports/tables/tab\_*.tex}), and inline LaTeX macro (\texttt{reports/tables/generated\_macros.tex}) consumed by this manuscript. The test suite (\texttt{uv run pytest -q}, 35 tests at the time of the audit) and \texttt{ruff check -{}-select F src scripts tests} pass. \texttt{--phase audit\_reanalysis} regenerates every audit statistic from the stored per-trajectory results. \texttt{--phase run5\_h6\_replicate} and \texttt{--phase audit\_controls} reproduce the confirmatory replication and the post-hoc controls. Both checkpoint per unit and per control chunk and resume after interruption, and every control draw is saved so that all $p$-values can be recomputed.
 
 \paragraph{Logged Compute Summary (Audited Full Suite).}
-Actual logged wall-clock GPU times on one RTX 5070 Laptop GPU totaled $\sim$5.2 hours across all phases: Run 0 VRAM + 4-dataset baseline ($\sim$3 min), Experiment 1A-v2 frozen 21-neuron validation with $M=100$ controls + OOD + C5 refresh + PDEs ($\sim$47 min), Experiment 1B-v2 4-dataset 1-step \& 10-step sparsity with real PCA + $n_{\text{null}}=1000$ rotation + 163k census + unbiased subcircuits/recovery ($\sim$62 min), Run 2 four-scale sweep ($\sim$18 min), Run 3-v2 12 BatchTopK SAEs (\SAETrainTokens{} tokens, \SAETrainSteps{} steps, batch 512, $\mathrm{lr}=10^{-3}$) + held-out H2H + 12-obs Lasso probes ($\sim$177 min), and Run 4-v2 ablations + 120-step \texttt{GPhyT-S} recovery FT ($\sim$11 min). The audit's confirmatory replication took several additional GPU hours on the same laptop; the exact timings are in \texttt{logs/run5\_h6\_replicate*.log}.
+Actual logged wall-clock GPU times on one RTX 5070 Laptop GPU totaled $\sim$5.2 hours across all phases: Run 0 VRAM + 4-dataset baseline ($\sim$3 min), Experiment 1A-v2 frozen 21-neuron validation with $M=100$ controls + OOD + C5 refresh + PDEs ($\sim$47 min), Experiment 1B-v2 4-dataset 1-step \& 10-step sparsity with real PCA + $n_{\text{null}}=1000$ rotation + 163k census + unbiased subcircuits/recovery ($\sim$62 min), Run 2 four-scale sweep ($\sim$18 min), Run 3-v2 12 BatchTopK SAEs (\SAETrainTokens{} tokens, \SAETrainSteps{} steps, batch 512, $\mathrm{lr}=10^{-3}$) + held-out H2H + 12-obs Lasso probes ($\sim$177 min), and Run 4-v2 ablations + 120-step \texttt{GPhyT-S} recovery FT ($\sim$11 min). The audit's confirmatory replication ran in three resumable segments, because an OS restart interrupted it. The final segment alone took \ifdefined\RepWallHours\RepWallHours{}\else\Pending{}\fi{}~h (\texttt{wall\_clock\_hours} in \texttt{results/run5\_h6\_replication\_XL.json}). The timestamped segment logs are \texttt{logs/run5\_h6\_replicate\_XL\_*.log}.
 
 \paragraph{NeurIPS Checklist Highlights.}
 (a) \textit{Claims match evidence:} after the audit, yes. Every hypothesis is graded literally and as published in Table~\ref{tab:scoreboard}, and the abstract states the literal verdicts. (b) \textit{Limitations discussed:} Yes---Section~\ref{sec:limitations} and Appendix~\ref{app:prereg}. (c) \textit{Code, data, and checkpoints released:} Yes---GitHub repository, Hugging Face dataset \texttt{BurnyCoder/gphyt-xl-neuron-atlas}, and trained SAE weights \texttt{BurnyCoder/gphyt-xl-batchtopk-saes} inside one public Hugging Face collection. (d) \textit{Statistical uncertainty:} partly. The audit adds dataset-stratified bootstrap CIs for per-trajectory aggregates, exact small-$n$ tests, and literal Holm thresholds. Several original pooled figures have no CIs (Figure~\ref{fig:h1agg} gives them for H1). (e) \textit{Data leakage:} splits are trajectory-disjoint and TRL never enters Discovery or Validation in the reported runs (\texttt{split\_provenance}). However, TRL was screened in an exploratory pilot, the H6 $M=100$ units were selected on test results, and Euler was used in Discovery despite being preregistered as OOD (Appendix~\ref{app:prereg}). The shear-flow test files come from The Well's v1.0 copy, in which most test trajectories duplicate training trajectories, so GPhyT probably saw them in training (Section~\ref{sec:limitations}). The fresh-data replication is the test of H6 that is free of selection leakage.

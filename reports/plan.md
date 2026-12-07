@@ -1,7 +1,7 @@
 # Project Master Plan
 
-**Last Updated:** 2026-12-07 (independent audit of 2026-12-06 in progress)  
-**Status:** Stages 0–5 complete; Stage 6 (independent audit + confirmatory H6 replication) about 80% done, see [`progress.md`](progress.md).  
+**Last Updated:** 2026-12-07 07:00 (independent audit of 2026-12-06 in progress)  
+**Status:** Stages 0–5 complete; Stage 6 (independent audit + confirmatory H6 replication) about 88% done; the replication is complete (H6 confirmed only with the trivial-locality caveat), see [`progress.md`](progress.md).  
 **Repository:** [BurnyCoder/general-physics-transformer-neuron-interpretability](https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability)  
 **Interactive Atlas:** [GitHub Pages](https://burnycoder.github.io/general-physics-transformer-neuron-interpretability/)  
 **Hugging Face Collection:** [BurnyCoder/gphyt-neuron-interpretability](https://huggingface.co/collections/BurnyCoder/gphyt-neuron-interpretability-6b130297d026de0a1238f04c)
@@ -27,9 +27,9 @@ Test Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, 2026](https:/
 
 ## Remaining Work (in order)
 
-1. Finish the confirmatory H6 replication (`--phase run5_h6_replicate`) and the exploratory re-run of all 21 candidates.
-2. Post-hoc Run-4 controls (`--phase audit_controls`).
+1. ~~Finish the confirmatory H6 replication (`--phase run5_h6_replicate`) and the exploratory re-run of all 21 candidates.~~ Done 2026-12-07 06:03: 2/7 literal (layer 31 only), 0/7 strict.
+2. Post-hoc Run-4 controls (`--phase audit_controls`); running.
 3. Clean Run-1 re-run from committed code (`--phase run1_clean`).
 4. Regenerate artifacts; write the replication/controls results into the paper, review, README (generated blocks) and experiment reports.
 5. Commit, push, PR + merge; upload results and corrected model/dataset cards to Hugging Face.
-6. Future work: properly trained SAEs (≥ 1e7 tokens) and H4(ii); a stronger steering null (selected PCA/SAE directions from the same screen).
+6. Future work: properly trained SAEs (≥ 1e7 tokens) and H4(ii); a stronger steering null (selected PCA/SAE directions from the same screen, and the screen-pool null of addendum §2.5, which was not run); a shear-flow re-check on The Well v2.0.

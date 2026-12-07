@@ -24,7 +24,7 @@ Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, Oct 2026](https://
 | H3c scale trend | **Positive, n = 4** (ρ = +1, exact one-sided p = 0.0417; not monotone within RB or SF) | Confirmed (no p-value) |
 | H4 SAE vs. native | **Inconclusive** (SAEs badly undertrained; gradient-selected 10/15 natives, correlation-selected 7/15) | Natives win |
 | H5 rules and recovery | **Falsified** (unbiased AUROC not above random rules, p = 0.27–0.55; recovery score uninterpretable) | Partially falsified |
-| H6 single-neuron steering | **0/21 pass** in the original run (C2 unattainable with M ≤ 100); fresh-data replication running | Confirmed (3 + 2 "broadcast", amended) |
+| H6 single-neuron steering | **0/21 pass** in the original run (C2 unattainable with M ≤ 100); on fresh data **2/7 replicate, both in layer 31** (confirmed only with the trivial-locality caveat) | Confirmed (3 + 2 "broadcast", amended) |
 
 ---
 
@@ -41,7 +41,8 @@ Goodfire's *"Neural Networks Are Already Clean"* ([Cammarata, Oct 2026](https://
 2. **H2a vs. PCA.** Discovery PCA reaches 0.995× (1-step Top-10%) and 1.225× (10-step Top-20%; 1.444× vs. native 11.10× at Top-10%). Native also loses to Complement at $K \le 5\%$.
 3. **H3a.** Native loses to random directions on Pearson (0.397 vs. 0.419) and preregistered Spearman (0.426 vs. 0.436); tail purity $p \ge 0.86$. Only excess kurtosis is higher.
 4. **H3b and H5.** On the unbiased `rand20` subset, reader Gini ($p = 0.093$–$0.350$) and rule AUROC ($p = 0.268$–$0.553$) are null. Median AUROC exceeds 0.70 only when top-correlated units are included. The "0.000 median recovery" in the first version was a zero-fill artifact; on units with measurable damage the median is 1.50 (L6, n = 5, all at the clip ceiling), 0.53 (L16), 0.61 (L27).
-5. **H6 under the literal rules.** 0/21. The minimum attainable Holm $p$ for C2 was 21/101 = 0.208. For `L31 N213`, `L31 N445` and `L26 N3317`, C2 is the only literal failure, so the original run is uninformative about them; the confirmatory replication on 18 fresh trajectories (5,119 random neurons and 7,500 random directions per unit) decides this.
+5. **H6 under the literal rules.** 0/21. The minimum attainable Holm $p$ for C2 was 21/101 = 0.208. For `L31 N213`, `L31 N445` and `L26 N3317`, C2 is the only literal failure, so the original run is uninformative about them.
+6. **H6 on fresh data (confirmatory).** On 18 fresh trajectories (all 5,119 other neurons of the layer and 7,500 random directions as controls per unit), all 7 headline units pass C1–C3: Glass's Δ is 7.4–22.6 against the random-neuron null. Every unit outside layer 31 fails locality (C4 > 60%): `L26 N3317` 0.559, `L26 N886` 0.442, `L26 N3787` 0.353, `L9` units 0.12. Only `L31 N213` and `L31 N445` replicate (literal), and their locality (1.000) is architecturally trivial. 0/7 replicate under the strict reading. Patching reaches Holm p_adj < 0.01 for no unit. `L31 N213`'s random-neuron arm stopped early (futility rule) after 2,750 controls, so its C2 pass rests on the Wilcoxon reading computed from those controls. The amended validator passes 2/21 on fresh data (plus 3 "broadcast"). Details: [review §14](reviews/independent-audit-2026-12-06.md), [`run5_h6_replication/experiment.md`](experiments/run5_h6_replication/experiment.md).
 
 ## What was over-claimed in the first version
 

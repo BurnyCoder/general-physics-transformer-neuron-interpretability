@@ -31,13 +31,23 @@ Raw results, neuron-atlas arrays, steering rollouts, figures, tables and the pap
 | H3c cross-scale | Spearman(log params, cleanliness) > 0 | Weakly supported: ρ = +1 (n = 4, exact one-sided p = 0.0417) for Top-10% tolerance and for mean peak Spearman selectivity (ρ = +1); random directions show the same selectivity trend (ρ = +1, post hoc); not monotone within RB/SF | Confirmed (no p-value) | Correlation across 4 models |
 | H4 SAE vs native | SAEs win if <10% aligned AND ablations hurt more AND higher steering specificity (p_adj < 0.01) | Not met. Gradient-selected: native wins 10/15 (sign p = 0.15); correlation-selected: 7/15 (SAE higher mean); SAEs badly undertrained; H4(ii) not run | Natives win (gradient-selected only) | Steering + ablation |
 | H5 rules/recovery | Median AUROC > 0.70 and median recovery > 0.15, above random rules (p_adj < 0.01) | Not met. Median AUROC > 0.70 on all 40 units (L6/L16/L27: 0.72/0.82/0.90), but these include top-correlated units; on the unbiased rand20 subset 0.67/0.70/0.80 vs random 0.64/0.70/0.75 (MWU p = 0.27–0.55); recovery not interpretable (ablation damage ≈ noise; zero-filled median 0) | Partially falsified (median recovery 0.000) | Prediction + ablation |
-| H6 single-neuron steering | All of C1–C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01 | 0/21 pass (C2 unattainable with M = 30–100); replication pending | Confirmed (3 pass + 2 'broadcast', amended post hoc) | Steering vs random controls |
+| H6 single-neuron steering | All of C1–C5 incl. C2 Holm p_adj < 0.001 & Cohen's d > 1.5, C4 > 60%, C5 p_adj < 0.01 | 0/21 pass (C2 unattainable with M = 30–100); fresh-data replication: confirmed only with the trivial-locality caveat (layer-31 units only) (2/7 literal) | Confirmed (3 pass + 2 'broadcast', amended post hoc) | Steering vs random controls |
 <!-- END GENERATED:scoreboard -->
 
 ## Confirmatory H6 replication on fresh trajectories
 
 <!-- BEGIN GENERATED:replication -->
-*Confirmatory replication still running; this table is filled in by `scripts/generate_artifacts.py` once `results/run5_h6_replication_XL.json` exists.*
+| Unit | Target | S (18 trajs) | p_perm neurons (exc/N) | p_perm dirs | Holm p Wilcoxon (neur) | Glass Δ | C1 | C2 | C3 | C4 loc | C5 | Literal |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: | ---: | :---: | :---: |
+| L31 N213 | `vel_y` | +0.01071 | 0.004 (10/2750) | 1.33e-04 | 2.67e-05 | 7.4 | ✓ | ✓ | ✓ | 1.000 | ✓ | PASS |
+| L31 N445 | `vel_x` | +0.002665 | 0.002 (9/5119) | 1.33e-04 | 2.67e-05 | 9.6 | ✓ | ✓ | ✓ | 1.000 | ✓ | PASS |
+| L26 N3317 | `vel_x` | -0.00293 | 1.95e-04 (0/5119) | 1.33e-04 | 2.67e-05 | 13.4 | ✓ | ✓ | ✓ | 0.559 | ✓ | fail |
+| L26 N886 | `vorticity` | -0.0001045 | 3.91e-04 (1/5119) | 1.33e-04 | 2.67e-05 | 16.0 | ✓ | ✓ | ✓ | 0.442 | ✗ | fail |
+| L26 N3787 | `vorticity` | +6.86e-05 | 0.001 (6/5119) | 1.33e-04 | 2.67e-05 | 11.6 | ✓ | ✓ | ✓ | 0.353 | ✗ | fail |
+| L9 N4765 | `temporal_rate` | +0.0009908 | 3.91e-04 (1/5119) | 1.33e-04 | 1.07e-04 | 22.2 | ✓ | ✓ | ✓ | 0.119 | ✓ | fail |
+| L9 N1899 | `temporal_rate` | +0.001268 | 1.95e-04 (0/5119) | 1.33e-04 | 1.07e-04 | 22.6 | ✓ | ✓ | ✓ | 0.122 | ✓ | fail |
+
+Family verdict: **confirmed only with the trivial-locality caveat (layer-31 units only)** (2/7 units replicate under the literal rules, 0 under the strict rules).
 <!-- END GENERATED:replication -->
 
 ## Known data caveat

@@ -1,19 +1,26 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 01:50 (local time, as in the logs)
-**Status:** Independent audit (2026-12-06) about **80% done**. Re-analysis, deviation log, corrected code, paper rewrite, README/docs/summary rewrite and review are done; the **confirmatory H6 replication is running on the GPU** (unit 6 of 7). Remaining after it: the post-hoc Run-4 controls, the clean Run-1 re-run, the replication write-up, and the GitHub/Hugging Face release.
+**Last Updated:** 2026-12-07 07:00 (local time, as in the logs)
+**Status:** Independent audit (2026-12-06) about **88% done**. The **confirmatory H6 replication is complete** and written up. The **post-hoc Run-4 controls are running on the GPU** (`--phase audit_controls`). Remaining after them: the clean Run-1 re-run, the controls write-up, the final checks, and the GitHub/Hugging Face release.
 
 ---
 
 ## Now running
 
-| Run | What it does | How it differs from earlier runs | Progress | Expected finish |
-| :--- | :--- | :--- | :--- | :--- |
-| **Run 5: confirmatory H6 replication** (`--phase run5_h6_replicate`) | Re-tests the 7 headline neurons on 18 fresh trajectories (RB Ra 1e8/1e9, SF Re 5e4/1e5) with all five preregistered criteria, 5,119 random neurons + 7,500 random directions + 1,000 C5 controls per unit, Holm over 7 | Fresh data (never loaded before); literal criteria; ~50–75× more controls than Experiment 1A; no selection on the test data | L31 N213, L31 N445, L26 N3317, L26 N886, L26 N3787 done; L9 N4765 in progress (01:48). Restarted once after an OS reboot and resumed from checkpoints | The layer-9 units run at ~2.0 controls/s (≈ 1.9 h each) → both done ≈ 05:30 on 2026-12-07, then the exploratory M = 100 re-run of all 21 candidates (≈ 1 h, ≈ 06:30) |
+| Run | What it does | How it differs from earlier runs | Expected finish |
+| :--- | :--- | :--- | :--- |
+| **Post-hoc Run-4 controls** (`--phase audit_controls`, started 2026-12-07 ~07:00) | Impulse test of `L31 N213` on every ID-test RB/SF trajectory at up to 3 developed $t_0$ vs. 20 norm-matched random-neuron impulses, with the RB $\int u_y\,dx$ constraint; random-pair additivity null (30 pairs) with window-bootstrap CIs; recovery fine-tune seeds 43 and 44 | Run 4 used one trajectory per impulse, no impulse or pair null, and one fine-tune seed | ≈ 0.5–1 h |
 
-Interim log counts (not verdicts): L31 N213 random-neuron arm futility-stopped (10 exceedances in 2,750), 0/7,500 directions; L31 N445 9/5,119 neurons, 0/7,500 directions; L26 N3317 0/5,119 and 0/7,500; L26 N886 1/5,119 and 0/7,500; L26 N3787 6/5,119 and 0/7,500.
+## Just finished: Run 5, confirmatory H6 replication (2026-12-06 18:01 → 2026-12-07 06:03, three segments)
 
-Also done on 2026-12-07 while the replication runs (CPU only): H3c random-direction control, site scoreboard panel, generated and re-uploaded Hugging Face cards, audit notes in every per-run `learnings.md`, a synthetic end-to-end test of the replication artifacts, and a **data-provenance finding**: the Hugging Face `shear_flow` copy is v1.0, whose card says about 80% of test trajectories are exact copies of training trajectories, so GPhyT probably trained on most of our shear-flow test trajectories (limitation added everywhere; `--phase data_integrity` finds 0 duplicates among our own 60 trajectories). `run1_clean` now writes to `results/run1_clean_rerun/` so the original files stay intact for comparison.
+**Pre-specified verdict: confirmed only with the trivial-locality caveat.**
+- **What replicates:** 2/7 headline units under the literal rules (`L31 N213`, `L31 N445`), both in the final layer. 0/7 under the strict rules, as stated in advance.
+- **What passes everywhere:** all 7 units pass C1–C3 (Glass's Δ 7.4–22.6 against the complete random-neuron null).
+- **What fails:** every unit outside layer 31 fails locality (C4: 0.559, 0.442, 0.353, 0.119, 0.122), and patching reaches Holm p_adj < 0.01 for no unit.
+- **Exploratory:** the amended validator passes 2/21 on fresh data, plus 3 "broadcast".
+- **New deviation found:** `L31 N213`'s random-neuron arm hit the futility stop, so its C2 pass rests on the Wilcoxon reading computed from 2,750 rather than 5,119 controls.
+
+Write-up: paper §4.3, [review §14](reviews/independent-audit-2026-12-06.md), [`run5_h6_replication/experiment.md`](experiments/run5_h6_replication/experiment.md).
 
 ## Done in the audit (2026-12-06 → 07)
 
@@ -31,17 +38,17 @@ Also done on 2026-12-07 while the replication runs (CPU only): H3c random-direct
 
 - **Positive:** native basis beats random rotations and random subsets (18/18, Holm p = 2.67e-5); H2b passes its preregistered p-value rule (weakly); H3c trend positive over 4 scales (one-sided p = 0.0417).
 - **Negative:** H1 falsified in-distribution (ID median 68.4×); native does not beat PCA (7/18); H3a, H3b, H5 falsified; H4 inconclusive (SAEs undertrained); H6 0/21 in the original run.
-- **Pending:** whether any of the 7 headline neurons passes all five preregistered criteria on fresh data.
+- **Confirmatory (fresh data):** H6 confirmed only with the trivial-locality caveat (2/7, both in layer 31); all 7 units are strong actuators relative to random controls, but none outside layer 31 is local.
 
 ## Not done yet / planned (in order)
 
-1. Finish Run 5 and the exploratory 21-candidate re-run (above).
-2. `--phase audit_controls` (≈ 0.5–1 h GPU): impulse vs. norm-matched random-neuron impulses on more RB/SF trajectories and developed $t_0$, the RB $\int u_y\,dx$ constraint, a random-pair additivity null, fine-tune seeds 43/44.
+1. ~~Finish Run 5 and the exploratory 21-candidate re-run.~~ Done.
+2. `--phase audit_controls` (running) (≈ 0.5–1 h GPU): impulse vs. norm-matched random-neuron impulses on more RB/SF trajectories and developed $t_0$, the RB $\int u_y\,dx$ constraint, a random-pair additivity null, fine-tune seeds 43/44.
 3. `--phase run1_clean --results-subdir run1_clean_rerun` (≈ 1–1.5 h GPU): re-run Run 1 from committed code into a separate folder, compare with the original files, and save per-channel NMSE.
-4. Regenerate artifacts; write the replication and controls paragraphs in the paper and review (macros only).
+4. Regenerate artifacts; write the controls paragraphs in the paper and review (macros only). The replication paragraphs are done.
 5. Commit in functional units, push, PR + merge; upload results and corrected cards to Hugging Face.
 
-Total remaining: ≈ 10–12 h, almost all of it unattended GPU time.
+Total remaining: ≈ 3–4 h, about half of it unattended GPU time.
 
 ---
 

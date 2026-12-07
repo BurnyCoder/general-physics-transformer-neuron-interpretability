@@ -38,7 +38,7 @@ The data are 42 trajectories from four datasets of [The Well](https://arxiv.org/
 | Soundness | 1/4: headline verdicts contradict the literal preregistration | 3/4: literal and amended verdicts reported side by side; one confirmatory test |
 | Presentation | 2/4: heavy overclaiming ("independently audited", "decisive", "obeys BC physics") | 3/4 |
 | Contribution | 2/4 | 2/4 (honest negative/mixed result plus audit methodology) |
-| Overall | 3 (reject): conclusions not supported as stated | 5 (borderline): acceptable as a preregistered negative/mixed-result study once the replication is reported |
+| Overall | 3 (reject): conclusions not supported as stated | 5 (borderline): acceptable as a preregistered negative/mixed-result study; the replication is now reported (§14) |
 | Confidence | 4/5 | 4/5 |
 
 ## 3. Strengths
@@ -109,7 +109,7 @@ The generated table is `reports/tables/tab_scoreboard.tex` (markdown copy in `ge
 | H3c | Confirmed | ρ=+1, one-sided p=0.0417 (n=4); weak |
 | H4 | Split | Not met; **inconclusive** (undertrained SAEs; selection-dependent) |
 | H5 | Falsified (median recovery 0) | AUROC > 0.70 at L16/L27 but not above random rules → not supported; recovery uninterpretable |
-| H6 | Confirmed (3 + 2) | **0/21 literal**; amended 3 + 2 (post hoc); fresh-data replication: see §14 |
+| H6 | Confirmed (3 + 2) | **0/21 literal**; amended 3 + 2 (post hoc). Fresh-data replication (confirmatory): 2/7 literal, both in layer 31, so **confirmed only with the trivial-locality caveat**; every non-final-layer unit fails C4 (§14) |
 
 ## 6. Reward hacking / researcher degrees of freedom
 
@@ -192,7 +192,32 @@ No evidence was found of fabricated numbers. Every audited number traces to a re
 
 ## 14. Confirmatory H6 replication (addendum §2)
 
-*To be filled from `results/run5_h6_replication_XL.json` when the run finishes. The table is generated in `reports/tables/tab_replication.tex`.*
+Source: `results/run5_h6_replication_XL.json` (every control draw is in `results/run5_h6_replication/<unit>/`). The generated table is `reports/tables/tab_replication.tex` and the figure is `reports/figures/fig8_h6_replication.png`. Run logs: `logs/run5_h6_replicate_XL_*.log` (three segments because of an OS restart; the final segment took 5.7 h).
+
+**Pre-specified verdict: confirmed only with the trivial-locality caveat.** 2/7 units replicate under the literal rules (L31 N213, L31 N445), both in the final layer. 0/7 replicate under the strict rules, as pre-stated: the random-neuron permutation arm cannot reach Holm p_adj < 0.001 in a family of 7.
+
+| Unit | C1 | C2 | C3 | C4 locality | C5 | Literal |
+|---|---|---|---|---|---|---|
+| L31 N213 → vel_y | ✓ | ✓ (Wilcoxon reading only) | ✓ | 1.000 (trivial) | ✓ (ablation) | pass |
+| L31 N445 → vel_x | ✓ | ✓ | ✓ | 1.000 (trivial) | ✓ (ablation) | pass |
+| L26 N3317 → vel_x | ✓ | ✓ | ✓ | **0.559** | ✓ (directional; Holm 0.030) | fail |
+| L26 N886 → vorticity | ✓ | ✓ | ✓ | **0.442** | ✗ (ablation wrong sign) | fail |
+| L26 N3787 → vorticity | ✓ | ✓ | ✓ | **0.353** | ✗ (wrong sign; patch Holm 0.014) | fail |
+| L9 N4765 → temporal_rate | ✓ | ✓ | ✓ | **0.119** | ✓ | fail |
+| L9 N1899 → temporal_rate | ✓ | ✓ | ✓ | **0.122** | ✓ | fail |
+
+What this means:
+- **Effect strength replicates; locality does not.** All 7 units beat the complete random-neuron null (all 5,119 other neurons of the layer) and 7,500 random directions. Glass's Δ is 7.4–22.6 and Holm-adjusted Wilcoxon p ≤ 1.07e-4. They pass C1 and C3 as well. Every unit outside layer 31 fails C4.
+- **L26 N3317 loses its amended pass.** On the original test set its locality was 0.6002, just above the 0.60 threshold. On fresh data it falls to 0.559, below it.
+- **Counterfactual patching fails everywhere.** No unit reaches the preregistered Holm p_adj < 0.01. The smallest values are 0.014 (L26 N3787) and 0.042 (L9 N1899). The two layer-31 passes come through the ablation arm (Holm 0.007 and 0.008).
+- **Amended validator on fresh data (exploratory, M = 100).** 2/21 pass (L31 N445, L31 N213), plus 3 "broadcast" (L26 N3787, L26 N3317, L27 N792). The published version had 3 + 2.
+
+New audit findings from the replication itself:
+- **The futility stop was not decision-neutral for one arm.** The addendum says the Besag–Clifford stop "cannot change any pass decision". That is true for the permutation reading only. For L31 N213's random-neuron arm, 10 of the first 2,750 layer-31 neurons shifted vel_y at least as much as the target (p = 0.004), so the arm stopped. L31 N213 then passes C2 through the Wilcoxon reading: it is above the 95th control percentile on 18/18 trajectories. But that reading and its Glass's Δ (7.4) are computed from the 2,750 controls drawn before the stop, not from all 5,119. They are a random subset in the pre-specified order, so the estimates are unbiased, but this is a deviation from "complete enumeration". The paper and this review now say so.
+- **The screen-pool null (addendum §2.5 item 2) was never implemented.** It is reported as not run. It is not reported as skipped for compute.
+- **The replication's shear-flow files may not be fresh to GPhyT** (see M12). They are fresh to the unit selection, which is what the replication tests.
+
+Interpretation (causal intervention evidence, existence claim over 7 selected units): the headline neurons are strong, monotone, specific actuators of their observables relative to random unselected neurons and random directions, on trajectories the selection never saw. The preregistered claim that such actuators are *local* holds only in the final layer, where locality is guaranteed by the architecture. The fresh data therefore do not support "native neurons in intermediate layers act as local physics knobs".
 
 ## 15. Post-hoc Run-4 controls (addendum §3)
 
