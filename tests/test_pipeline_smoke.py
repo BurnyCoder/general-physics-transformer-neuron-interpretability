@@ -144,3 +144,22 @@ def test_sparsity_suite_stores_per_channel_raw_arrays_floor_and_abs_ranking() ->
     assert abs(res["rotation_roundtrip_floor"]["identity_k100_ratio"] - 1.0) < 1e-4
     assert abs(res["rotation_roundtrip_floor"]["orth_q_seed101_k100_ratio"] - 1.0) < 1e-3
     assert res["intact"]["window_t0"] == [0, 0, 0, 0]
+
+
+def test_frozen_shortlist_from_verified_rebuilds_candidates_and_high_power_set(tmp_path: Path) -> None:
+    """The published Run-1A verification must be re-runnable from its own stored record (audit plan, Step 2)."""
+    import json
+
+    from gphyt_interp.experiments import frozen_shortlist_from_verified
+
+    rows = [{"layer": 31, "neuron": 213, "neuron_mean": 0.1, "neuron_std": 0.5, "target_observable": "vel_y",
+             "screening_composite": 2.0, "random_neuron_shifts": [0.0] * 100},
+            {"layer": 8, "neuron": 1368, "neuron_mean": -0.2, "neuron_std": 0.3, "target_observable": "vorticity",
+             "screening_composite": 1.0, "random_neuron_shifts": [0.0] * 30}]
+    path = tmp_path / "run1_steering_verified_XL.json"
+    path.write_text(json.dumps({"verified_neurons": rows}))
+    shortlist, high_power, n_hp = frozen_shortlist_from_verified(path)
+    assert [(c["layer"], c["neuron"], c["observable"]) for c in shortlist] == [(31, 213, "vel_y"), (8, 1368, "vorticity")]
+    assert shortlist[0]["neuron_mean"] == 0.1 and shortlist[1]["neuron_std"] == 0.3
+    assert shortlist[0]["screening_composite"] == 2.0
+    assert high_power == [(31, 213)] and n_hp == 100

@@ -127,6 +127,26 @@ def _glass_delta(target: float, controls: Sequence[float]) -> float:
     return float((abs(float(target)) - a.mean()) / sd) if sd > 0 else float("inf")
 
 
+def frozen_shortlist_from_verified(path: Path) -> Tuple[List[Dict[str, Any]], List[Tuple[int, int]], int]:
+    """Rebuild the frozen Run-1A shortlist and its high-power subset from a stored `run1_steering_verified_*.json`.
+
+    Local explanation:
+        Each stored row keeps the candidate's layer, neuron, Discovery mean/std, target observable and screening
+        score, i.e. every key `run1_steer_main` reads from a shortlist entry. Units verified with the largest
+        control count (M = 100 in the published run, versus 30 for the rest) form the high-power set.
+    Global context:
+        The published verification (21 frozen candidates, M = 100 on the top 8) could not be re-run from the CLI;
+        `--phase run1_steer --frozen-from <file>` now feeds this shortlist back in (audit 2026-12-06 plan, Step 2).
+    """
+    rows = json.loads(Path(path).read_text())["verified_neurons"]
+    shortlist = [{"layer": int(r["layer"]), "neuron": int(r["neuron"]), "neuron_mean": float(r["neuron_mean"]),
+                  "neuron_std": float(r["neuron_std"]), "observable": str(r["target_observable"]),
+                  "screening_composite": float(r.get("screening_composite", 0.0))} for r in rows]
+    n_hp = max(len(r["random_neuron_shifts"]) for r in rows)
+    high_power = [(int(r["layer"]), int(r["neuron"])) for r in rows if len(r["random_neuron_shifts"]) == n_hp]
+    return shortlist, high_power, n_hp
+
+
 def _select_representative_layers(num_layers: int) -> List[int]:
     """Select early (~20%), middle (~50%), and late (~85%) layer indices for deep analyses."""
     return sorted({max(0, int(round(num_layers * f))) for f in (0.18, 0.50, 0.85) if int(round(num_layers * f)) < num_layers})
