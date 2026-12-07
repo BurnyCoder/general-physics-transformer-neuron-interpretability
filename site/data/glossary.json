@@ -190,11 +190,11 @@
     },
     {
       "key": "trl_ood",
-      "term": "Zero-Shot OOD & Turbulent Radiative Layer (TRL)",
-      "short": "Zero-Shot OOD (TRL)",
+      "term": "Out-of-Distribution (OOD) Dataset: Turbulent Radiative Layer (TRL)",
+      "short": "OOD Dataset (TRL)",
       "category": "Simulations & Regimes",
-      "layman": "An unseen 'final exam' physics domain\u2014hot galactic wind tearing across a cold gas cloud in deep space\u2014that was kept 100% locked away during neuron discovery to prove a control dial truly generalizes to new physics.",
-      "expert": "Out-of-distribution astrophysical radiative cooling mixing layer (`turbulent_radiative_layer_2D`, 9 trajectories) strictly isolated from Discovery, Validation, PCA fitting, and SAE training; evaluated strictly zero-shot.",
+      "layman": "An unseen 'final exam' physics domain\u2014hot galactic wind tearing across a cold gas cloud in deep space\u2014that GPhyT never trained on. We kept it out of neuron discovery to check whether a control dial carries over to new physics, although an early exploratory pilot did look at it.",
+      "expert": "Out-of-distribution astrophysical radiative cooling mixing layer (`turbulent_radiative_layer_2D`, 9 trajectories), absent from GPhyT's training list and excluded from Discovery, Validation, PCA fitting and SAE training. It was screened in an exploratory pilot before Experiment 1A (commit ff9f653), so it is held out but not fully isolated.",
       "citation": "Ohana et al. (2024), arXiv:2412.00568",
       "url": "https://arxiv.org/abs/2412.00568"
     },
@@ -283,7 +283,7 @@
       "term": "Direct Field Lens",
       "short": "Direct Field Lens",
       "category": "Steering & Controls",
-      "layman": "A direct 'X-ray' of what a single neuron writes straight onto a 16\u00d716 pixel tile of the fluid output\u2014revealing, for example, that L31 N213 puts 96% of its output stamp directly into vertical velocity.",
+      "layman": "A direct 'X-ray' of what a single neuron writes straight onto a 16\u00d716 pixel tile of the fluid output, showing which channels (for example vertical velocity) its push lands in.",
       "expert": "Linear projection of a neuron's down-projection weight column W_down[:, n] \u2208 R^{d_model} through GPhyT's patchwise `LinearDetokenizer` into a (16 \u00d7 16 \u00d7 5) physical field derivative stamp.",
       "citation": "census.py (compute_direct_field_lens)",
       "url": "https://github.com/BurnyCoder/general-physics-transformer-neuron-interpretability/blob/main/src/gphyt_interp/census.py"

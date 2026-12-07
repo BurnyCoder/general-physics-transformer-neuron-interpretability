@@ -29030,7 +29030,7 @@
       "dataset": "rayleigh_benard",
       "nickname": "Counter-Clockwise Swirl Dial",
       "short_tag": "5-Layers-Deep Spin (\u21ba)",
-      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
       "flagship": true,
       "scene_short": "Convection Plumes (ID)",
       "regime": "in_distribution",
@@ -29050,7 +29050,7 @@
       "dataset": "shear_flow",
       "nickname": "Counter-Clockwise Swirl Dial",
       "short_tag": "5-Layers-Deep Spin (\u21ba)",
-      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
       "flagship": true,
       "scene_short": "Shear Billows (ID)",
       "regime": "in_distribution",
@@ -29070,7 +29070,7 @@
       "dataset": "turbulent_radiative_layer_2D",
       "nickname": "Counter-Clockwise Swirl Dial",
       "short_tag": "5-Layers-Deep Spin (\u21ba)",
-      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
       "flagship": true,
       "scene_short": "Astrophysics Cloud (Zero-Shot OOD)",
       "regime": "ood_physics",
@@ -29150,7 +29150,7 @@
       "dataset": "rayleigh_benard",
       "nickname": "Clockwise Swirl Twin Dial",
       "short_tag": "Opposing Spin Twin (\u21bb)",
-      "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+      "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
       "flagship": false,
       "scene_short": "Convection Plumes (ID)",
       "regime": "in_distribution",
@@ -46672,6 +46672,18 @@
           0.45666541904211044,
           0.46223944053053856,
           0.467627452686429
+        ],
+        "random_mean_abs_spearman": [
+          0.4736556758483251,
+          0.4749503806233406,
+          0.4773566722869873,
+          0.4840164817869663
+        ],
+        "native_minus_random_mean_abs_spearman": [
+          -0.026190710564454378,
+          -0.018284961581230164,
+          -0.015117231756448746,
+          -0.0163890291005373
         ]
       },
       "spearman_exact": {
@@ -46702,6 +46714,18 @@
         "native_mean_abs_spearman": {
           "rho": 1.0,
           "p_exact": 0.041666666666666664,
+          "n": 4,
+          "alternative": "greater"
+        },
+        "random_mean_abs_spearman": {
+          "rho": 1.0,
+          "p_exact": 0.041666666666666664,
+          "n": 4,
+          "alternative": "greater"
+        },
+        "native_minus_random_mean_abs_spearman": {
+          "rho": 0.7999999999999999,
+          "p_exact": 0.16666666666666666,
           "n": 4,
           "alternative": "greater"
         }
@@ -46908,7 +46932,11 @@
         "random_n_positive_damage": 7,
         "n_units": 40,
         "native_damage_rel_intact_median": -0.002712177320418369,
-        "recovery_clip_value_count": 5
+        "recovery_clip_value_count": 5,
+        "unbiased_native_auroc_median": 0.6743935828654157,
+        "unbiased_random_auroc_median": 0.6424074816687158,
+        "unbiased_auroc_mwu_p": 0.5530182332437841,
+        "unbiased_n_native": 20
       },
       "L16": {
         "native_auroc_median": 0.8239966682341189,
@@ -46920,7 +46948,11 @@
         "random_n_positive_damage": 13,
         "n_units": 40,
         "native_damage_rel_intact_median": 1.7767006476786058e-05,
-        "recovery_clip_value_count": 5
+        "recovery_clip_value_count": 5,
+        "unbiased_native_auroc_median": 0.6979122558152986,
+        "unbiased_random_auroc_median": 0.6984522825790753,
+        "unbiased_auroc_mwu_p": 0.42844502989895306,
+        "unbiased_n_native": 20
       },
       "L27": {
         "native_auroc_median": 0.8964653208333501,
@@ -46932,7 +46964,11 @@
         "random_n_positive_damage": 14,
         "n_units": 40,
         "native_damage_rel_intact_median": -8.351329074169902e-05,
-        "recovery_clip_value_count": 4
+        "recovery_clip_value_count": 4,
+        "unbiased_native_auroc_median": 0.804268291190743,
+        "unbiased_random_auroc_median": 0.7460561613523832,
+        "unbiased_auroc_mwu_p": 0.2678233376668216,
+        "unbiased_n_native": 20
       }
     },
     "h6": {
