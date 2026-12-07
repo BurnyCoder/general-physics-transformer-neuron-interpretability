@@ -1,0 +1,218 @@
+# Independent Audit (NeurIPS-style review) of the GPhyT Native-Neuron Study — 2026-12-06
+
+**Reviewer:** Claude Code, the audit agent, acting on the author's instructions. Earlier audits in this folder were deliberately **not** used: every check below was redone from code, raw results and sources.
+**Scope:** paper (`reports/paper.tex`), code (`src/gphyt_interp/`, `scripts/`), math, raw results (`results/`), README, docs, site, Hugging Face cards and figures.
+**Companion files:**
+- [`../preregistration-addendum-2026-12-06.md`](../preregistration-addendum-2026-12-06.md): literal evaluation rules and the confirmatory H6 replication. It was committed before any new data or GPU run.
+- `results/audit_reanalysis_XL.json`: every audit statistic, written by `--phase audit_reanalysis`.
+- `reports/tables/generated_tables.md`: the scoreboard and replication tables, generated from the results files.
+
+All numbers below are copied from those generated files. If a number here and a generated file disagree, the generated file is authoritative.
+
+---
+
+## 1. Summary of the submission (as of 2026-12-05)
+
+The study tests whether the post-GELU MLP neurons of the General Physics Transformer are "already clean" in the sense of the Goodfire essays ([Cammarata 2026](https://already-clean.goodfire.com/); [Tigges et al. 2026](https://www.goodfire.com/research/neurons-as-an-interpretable-basis)). The model is GPhyT ([Wiesner et al. 2025](https://arxiv.org/abs/2509.13805)): mainly XL (795.81M parameters, 32 layers, 163,840 neurons), with S/M/L for a scale trend. "Clean" was operationalised as six preregistered hypotheses:
+
+| Hypothesis | What it tests |
+|---|---|
+| H1 | functional sparsity |
+| H2a | basis privilege vs. random rotations / PCA |
+| H2b | kurtosis-rotation recovery |
+| H3 | selectivity, subcircuits and scale |
+| H4 | SAEs vs. neurons |
+| H5 | rule detection and recovery |
+| H6 | causal single-neuron steering |
+
+The data are 42 trajectories from four datasets of [The Well](https://arxiv.org/abs/2412.00568). The published paper claimed:
+- H1, H3c and H6 **confirmed**.
+- H2a **split**.
+- H2b, H3a, H3b and H5 **falsified**.
+- A unifying principle, "Distributed Readout vs. Sparse Native Causal Actuation".
+
+## 2. Overall assessment
+
+| | Original (2026-12-05) | Revised (2026-12-06, this audit) |
+|---|---|---|
+| Soundness | 1/4: headline verdicts contradict the literal preregistration | 3/4: literal and amended verdicts reported side by side; one confirmatory test |
+| Presentation | 2/4: heavy overclaiming ("independently audited", "decisive", "obeys BC physics") | 3/4 |
+| Contribution | 2/4 | 2/4 (honest negative/mixed result plus audit methodology) |
+| Overall | 3 (reject): conclusions not supported as stated | 5 (borderline): acceptable as a preregistered negative/mixed-result study once the replication is reported |
+| Confidence | 4/5 | 4/5 |
+
+## 3. Strengths
+
+1. **Preregistration and split hygiene.**
+   - The hypotheses, primary metrics and falsification criteria were written down before Run 0.
+   - Splits are trajectory-disjoint, verified from `split_provenance` in every result file.
+   - Normalisation comes from The Well's `stats.yaml`.
+   - TRL is absent from GPhyT's training list (`third_party/General-Physics-Transformer/gphyt/train/train.yml`).
+2. **Breadth of controls.** The study uses three Haar-random rotations (Mezzadri 2007), Discovery PCA, random-K, complement, residual-norm-matched random neurons and random directions, unbiased `rand20` subsets, and a 4-scale sweep.
+3. **Raw outputs are saved** (per-trajectory values, control draws). This made the audit's literal re-evaluation possible without re-running the model.
+4. **Some negative results were reported honestly** in the original: H3a, H3b and PCA ≥ native.
+
+## 4. Weaknesses, by severity (with fix status)
+
+### Critical (changed a headline verdict)
+
+| # | Finding | Evidence | Fix |
+|---|---|---|---|
+| C1 | **H1 "confirmed" rests on a pooled ratio-of-means that the OOD dataset dominates.** TRL supplies 97.5% of the pooled intact-NMSE denominator. The median per-trajectory Top-20% ratio on the 6 ID trajectories is 68.4×, and all 6 are above the preregistered 2.0× bound (minimum 4.42×). All 9 non-TRL trajectories are above 2.0×. TRL median: 0.875×. Pooled: 0.970×. | `audit_reanalysis_XL.json → h1`; fig7 | Literal verdict "falsified in-distribution"; fig7 added; paper/README/scoreboard rewritten |
+| C2 | **H6 "confirmed" used criteria loosened after unblinding.** (a) C2 became \|z\|>1.5 plus raw p_perm<0.05, instead of Holm p_adj<0.001 and Cohen's d>1.5. (b) C4 became ≥ instead of >. (c) C5 used raw p; the computed Holm values were patch p_adj=1.0 and ablation p_adj ≥0.81. (d) Cohen's d was never computed. | `git diff 81a0356 b6cbae7`; `steering.py` | Literal flags computed: **0/21 pass**. Literal and amended columns everywhere; amended labelled post hoc |
+| C3 | **The literal H6 threshold was unattainable by design.** Phipson–Smyth p_min = 1/(M+1), so Holm over 21 candidates with M=100 gives at least 21/101 = 0.208. The flip side: under the directional reading of C5, L31 N213, L31 N445 and L26 N3317 (C4 locality 60.02% > 60%) fail **only** C2, so the original run is uninformative about them rather than negative. | `audit_reanalysis → h6.min_attainable_p_adj_c2`, `h6.candidates[*].literal` | Stated in paper; replication uses complete enumeration |
+| C4 | **Selection on the test set.** The M=100 "high-power" subset was exactly the M=30 test winners. An unlogged "C5 refresh" (m 15→25) flipped L26 N3317 to PASS. The v2 log says `passes_h6=false, 2 strict + 2 broadcast`. | logs, `results/run1_steering_verified_XL.json` | Confirmatory replication on fresh data (addendum §2) |
+| C5 | **H2b "falsified" used a post-hoc rule** ("0% axes > 0.8"). The preregistered p-value rule passes: cos 0.253–0.281 vs. null 0.2402 (sd 0.0025), p = 1/1001 in each layer, Holm 0.003. | `audit_reanalysis → h2b` | Verdict "supported as written (weak)"; deviations listed |
+
+### Major
+
+| # | Finding | Fix |
+|---|---|---|
+| M1 | **H5 "median recovery 0.000" is an artefact.** `eval_descriptions.py` set recovery to 0 whenever single-neuron ablation damage ≤ 1e-10, which is the case for most units. Restricted to positive damage, the medians are 1.50 (L6, n=5), 0.53 (L16, n=20) and 0.61 (L27, n=17). | Raw unclipped recovery and damage are now stored beside the legacy value (commit `4d6967b`). Paper text rewritten |
+| M2 | **H3c had no p-value.** n=4, ρ=+1 → exact one-sided p = 1/24 = 0.0417; the paper's "0.0833" is the two-sided value. Per dataset, RB ρ=+0.4 and SF ρ=+0.2 (not monotone). The other preregistered metric, mean peak Spearman selectivity (H3a definition), also has ρ=+1 (0.447→0.468), but random orthogonal directions rise too (0.474→0.484, ρ=+1) and stay above the natives, so that trend is not native-specific (post-hoc control; native−random gap ρ=+0.8, p=0.167). The non-preregistered Pearson |r| variant has ρ=−0.8. S ran in fp32, the others in bf16. | Reported |
+| M3 | **The SAE baseline is badly undertrained.** It saw 32,768 tokens, orders of magnitude below the reference budgets ([Bussmann et al. 2024](https://arxiv.org/abs/2412.06410); [Gao et al. 2024](https://arxiv.org/abs/2406.04093)). 92.7–97.1% of latents are dead; only 588–1,497 are alive, fewer than 5,120 neurons. H4 is inconclusive. | Labelled undertrained everywhere; limitation |
+| M4 | **SAE mislabelled "JumpReLU BatchTopK".** The code uses one global calibrated inference threshold (Bussmann §3.1), not per-latent JumpReLU thresholds ([Rajamanoharan et al. 2024](https://arxiv.org/abs/2407.14435)). The FVU labelled "per-feature" is total-variance FVU. | Relabelled in code docstrings, glossary, figures and paper (commit `4d6967b`) |
+| M5 | **The "sparsity-matched" selectivity comparison was biased.** Natives were matched to the SAE's all-latent density, dead latents included, so they are 14–35× sparser than the live SAE latents. | Code now matches live latents; Run 3 not re-run, so no conclusion is drawn |
+| M6 | **The correlation-selected SAE-vs-native steering comparison was omitted.** Natives win only 7/15 there (mean spec 0.25 vs. 0.52). The reported gradient-selected comparison is 10/15 (sign p=0.151; Wilcoxon p=0.018; neither preregistered). | Both reported |
+| M7 | **Unspecified data.** The loader globbed every file on disk. That pulled in an RB Ra=1e6 file, which supplies 2 of the 4 RB test trajectories and the two highest RB ratios, and 9 TRL files. | Per-phase allow-list `STUDY_FILES` / `REPLICATION_FILES` in `config.py` |
+| M8 | **The "100% isolated OOD" claim is false.** TRL was screened in the exploratory pilot (commit `ff9f653`, `reports/progress.md` at that commit), which motivated the shortlisting rule. Euler was preregistered as zero-shot OOD but used in Discovery. | Corrected in paper/README |
+| M9 | **Provenance gap.** Result JSONs contain `loss_convention`, which no committed code writes, and `run1_sparsity_XL.json` predates commit `0e8ba65`. | `--phase run1_clean` re-run planned (addendum §3); limitation stated until then |
+| M10 | **"Boundary-condition physics" over-interpretation.** In incompressible flow, periodic in x between impermeable walls, ∫u_y dx = 0 at every height (§8). A retained horizontally uniform u_y offset violates the constraint, and the test had n=1 window per dataset with no control. | Post-hoc impulse control (`--phase audit_controls`) |
+| M11 | **H1 metric deviations.** (a) Per-channel NMSE (the preregistered primary metric) was not saved for sparsified conditions. (b) Ranking used \|a−ā\|, not \|a\|. (c) The quiescent t0=0 window was included. (d) The 10-step NMSE pools all frames. (e) PCA used 2,048 tokens (rank ≤ 2,048). (f) There is no identity-rotation control. | Listed as deviations; fixed in `run1_clean` code path |
+
+### Minor
+
+- **H3a.**
+  - The test runs on Discovery windows.
+  - It is a paired Wilcoxon over 32 layer means, although the text said Mann–Whitney.
+  - "Tail purity" is dataset purity.
+  - Kurtosis definitions are mixed: raw in H2b, excess in the census.
+- **Taylor reconstruction.** The docstring claimed < 1e-4, but the stored max is 0.078 on bf16 caches (`run1_subcircuits_XL.json`). Fixed.
+- **Lasso probes.** They use 3 training and 3 test trajectories, a fixed α, no CV and no control task; they are now labelled descriptive.
+- **Synthetic PDE Δt probe.** It is non-specific: 8 of the 9 probed neurons have \|ρ\|=1. The inputs are not z-scored and the stimuli are not exact PDE solutions.
+- **GELU sign ablation.** It is pooled and removes very different activation mass in the two conditions.
+- **Hand-typed numbers in the paper.** These included 14.3×, 2.58×, +39–94%, W=171, p=7.6e-6, p=7.7e-3, 2.55×, 3.75×, 96% lens alignment (no source in results) and p95 0.23. All were removed or replaced by generated macros.
+- **Citation.** The "~88% SAE near-copy" figure attributed to Goodfire could not be located in either essay and was removed.
+
+## 5. Per-hypothesis verdicts (literal vs. as published)
+
+The generated table is `reports/tables/tab_scoreboard.tex` (markdown copy in `generated_tables.md`).
+
+| Hyp. | As published 2026-12-05 | Literal (audit) |
+|---|---|---|
+| H1 | Confirmed | **Falsified in-distribution**; holds only on OOD TRL; aggregation-dependent |
+| H2a | Split | Supported vs. Q and random-K (Holm 2.67e-5); **not vs. PCA** (7/18 at K=20%, p=0.617) |
+| H2b | Falsified | **Passes the preregistered p-rule** (weak effect; SO(128); random-matrix null) |
+| H3a | Falsified | Falsified (unchanged) |
+| H3b | Falsified | Falsified (unchanged) |
+| H3c | Confirmed | ρ=+1, one-sided p=0.0417 (n=4); weak |
+| H4 | Split | Not met; **inconclusive** (undertrained SAEs; selection-dependent) |
+| H5 | Falsified (median recovery 0) | AUROC > 0.70 at L16/L27 but not above random rules → not supported; recovery uninterpretable |
+| H6 | Confirmed (3 + 2) | **0/21 literal**; amended 3 + 2 (post hoc); fresh-data replication: see §14 |
+
+## 6. Reward hacking / researcher degrees of freedom
+
+The following look like optimisation toward a positive headline rather than toward the preregistered test. All are now disclosed:
+1. Criteria were loosened after test results were seen (C2, C4, C5).
+2. Holm values were computed but not enforced (C5).
+3. An unlogged control refresh flipped one unit's verdict (L26 N3317).
+4. High-power controls were run only on the units that had already won.
+5. A pooled metric was reported that turns an in-distribution falsification into a confirmation.
+6. The comparison unfavourable to natives (correlation-selected SAE steering) was omitted.
+7. A post-hoc rule was used to report H2b as falsified, even though the preregistered rule passed. This one cuts against the narrative, but it is still a rule change.
+
+No evidence was found of fabricated numbers. Every audited number traces to a results file, apart from the hand-typed values listed in §4.
+
+## 7. Code vs. standard methods
+
+| Component | Standard reference | Finding |
+|---|---|---|
+| BatchTopK SAE | [Bussmann et al. 2024](https://arxiv.org/abs/2412.06410) §3.1 (batch-level top-k in training, one global threshold at inference) | Implementation matches; label "JumpReLU" was wrong (fixed) |
+| AuxK | [Gao et al. 2024](https://arxiv.org/abs/2406.04093) | Present |
+| FVU | total variance: ‖x−x̂‖²/‖x−x̄‖² | Correct formula; mislabelled per-feature (fixed) |
+| Permutation p | [Phipson & Smyth 2010](https://doi.org/10.2202/1544-6115.1585) (1+b)/(m+1) | Correct (`h6_replication.permutation_p`, tested) |
+| Futility stop | [Besag & Clifford 1991](https://doi.org/10.1093/biomet/78.2.301) p = h/l | Correct; only fires when a pass is impossible |
+| Holm | [Holm 1979](https://www.jstor.org/stable/4615733) | Correct (`stats.holm_bonferroni`) |
+| Haar Q | [Mezzadri 2007](https://arxiv.org/abs/math-ph/0609050) QR with sign fix | Correct |
+| Linearized LN | Tigges et al. 2026 (frozen norm scale, first-order) | Exact in fp32; approximate in bf16 (≤ 0.078) |
+| Leiden | [Traag et al. 2019](https://arxiv.org/abs/1810.08473) | Library call (`leidenalg`) |
+| Glass's Δ | [Glass 1976](https://doi.org/10.3102/0013189X005010003) | Used as the defined form of "Cohen's d" for n_target = 1 |
+
+## 8. Math checks
+
+- **Ratio-of-means vs. per-trajectory ratios.** The pooled statistic is (Σ_t s_t)/(Σ_t i_t) = Σ_t w_t (s_t/i_t) with w_t = i_t/Σ i. This is a weighted mean of per-trajectory ratios, with weights equal to each trajectory's share of the intact error. TRL's intact NMSE is about 10²–10³× larger than SF's, so its weight is 97.5%.
+- **Additive steering is a fixed residual write.** For m = a W_downᵀ + b and a′ = a + ασ e_n, we get m′ = m + ασ W_down[:, n] at every token. C2 therefore compares one decoder column with random columns.
+- **RB mean-u_y constraint.** From ∂_x u_x + ∂_y u_y = 0, integrate over a period in x: ∂_y ∫u_y dx = −[u_x]_periodic = 0. So ∫u_y dx is constant in y, and it equals 0 because u_y = 0 at the impermeable walls. The Well's RB is horizontally periodic with walls at the top and bottom ([Ohana et al. 2024](https://arxiv.org/abs/2412.00568)). The model works on z-scored fields, so the check uses the domain-mean normalised u_y offset relative to the true u_y pixel SD.
+- **Minimum attainable p.**
+  - Original run: Holm over 21 candidates with M=100 gives p ≥ 21/101 = 0.208.
+  - Replication, neuron arm: complete enumeration (N=5,119), family of 7 → 7/5,120 = 1.37e-3 > 0.001. This was stated in advance, so only the direction arm (7/7,501 < 0.001) or the Wilcoxon arm (min p = 2⁻¹⁸) can meet the literal threshold.
+- **H3c.** With n=4, exactly 1 of the 4! = 24 orderings gives ρ = +1, so the one-sided p is 1/24 = 0.0417.
+
+## 9. Data leakage and provenance
+
+- **Splits.** Trajectory-disjoint. **OK.**
+- **TRL pilot screening (M8).** It shaped the shortlisting rule but no unit selection on the reported runs. **Moderate.**
+- **H6 selection on test data (C4).** **Severe** for the old verdicts; addressed by the fresh-data replication.
+- **Replication isolation.** The four replication files were downloaded only after the addendum was pushed. Loader allow-lists keep them out of every original phase, and they are routed only into `run5_h6_replicate`.
+- **Provenance gap (M9).** Open until `run1_clean` is re-run.
+
+## 10. Statistics and power
+
+- **H1.** n = 18 trajectories with dataset-stratified bootstrap CIs (10,000 resamples). The per-population n is small: 6 ID, 3 Euler, 9 TRL.
+- **H6 original run.** M = 30–100 controls per unit: under-powered for the literal threshold by construction.
+- **H6 replication.** Exact enumeration of 5,119 neurons, 7,500 random directions and m = 1,000 C5 controls per unit. With exact prefix caching, the cost per control falls with depth: about 7 controls/s for L26 and about 1.4 controls/s for L9 on the RTX 5070 Laptop GPU (`logs/run5_h6_replicate*.log`).
+- **H4.** 15 pairs; the sign test is underpowered (p=0.151 at 10/15).
+- **Seeds.**
+  - SAEs: 3 seeds (std reported).
+  - Fine-tune: 1 seed originally; seeds 43 and 44 added by `--phase audit_controls`.
+  - GPhyT checkpoints are fixed, so there is no model-seed variance.
+
+## 11. Graph crimes (figures)
+
+| Figure | Problem | Fix |
+|---|---|---|
+| fig1 | Pooled ratios only, no CIs; Complement plotted at K although it retains 100−K% | Title says "pooled ratio-of-means; see fig7"; Complement at x = 100−K; new fig7 shows every trajectory with medians and CIs |
+| fig_steering_summary, overview | \|z\|>1.5 labelled "preregistered threshold" | "amended post-hoc threshold" |
+| twitter_overview | "OOD \|z\|≤21.9", "H1 confirmed", "BC-aware impulse" | Literal/amended KPIs, synthesis panel generated from results |
+| fig6 | Impulse panel shows 1 window per dataset without saying so | Legend says "1 window"; fig9 adds controls |
+| fig4 | Implied strict monotone significance | Title gives n=4, exact one-sided p=1/24 |
+
+## 12. Citations (fact-checked against the sources)
+
+- **Cammarata, "Neural Networks Are Already Clean".** Goodfire, Oct 15, 2026 (revised Oct 30). Studies InceptionV1, ConvNeXt, DINOv2, Qwen3-32B and others.
+- **Tigges, Kowal, McGrath, Lewis, Cammarata, "Neurons as an Interpretable Basis".** Goodfire, Nov 10, 2026. Main model Qwen3.6-35B-A3B (SwiGLU MoE). Keeps the top-320 of 4,096 routed neurons per layer by absolute activation and mean-ablates the rest; subcircuits via first-order reader attribution and Leiden clustering.
+- **The "~88% late-layer SAE near-copy" claim.** Not found in either essay → removed.
+- **Other 2026 references** are verified to exist with the listed IDs: Rosenfeld & Sonnewald arXiv:2606.11657; Qi & Earls 2607.01336; PhysSAE 2609.07061; Shabalin & Piotrowski 2610.24521; Korznikov et al. 2602.14111.
+
+## 13. Reproducibility
+
+`uv run python scripts/generate_artifacts.py` regenerates every table, figure and macro from `results/`, and `--phase audit_reanalysis` regenerates every audit statistic. The replication and controls phases are resumable per unit and per control chunk; a Windows file-lock bug in the checkpoint writer was found and fixed with a regression test (commit `f11e92c`). The test suite (35 tests) and `ruff check --select F` pass.
+
+## 14. Confirmatory H6 replication (addendum §2)
+
+*To be filled from `results/run5_h6_replication_XL.json` when the run finishes. The table is generated in `reports/tables/tab_replication.tex`.*
+
+## 15. Post-hoc Run-4 controls (addendum §3)
+
+*To be filled from `results/audit_controls_XL.json`.*
+
+## 16. Changes made by this audit (commits on branch `audit/independent-2026-12-06`)
+
+- Preregistration addendum, pushed before any new run or download.
+- Per-phase loader allow-list.
+- `audit_reanalysis` phase and tests.
+- Raw unclipped recovery/damage; SAE relabels; live-latent density matching.
+- H6 verdict labels changed to "amended post hoc".
+- `run5_h6_replicate` phase with exact prefix caching, complete enumeration, futility stop and checkpoint/resume (plus the Windows lock fix).
+- `audit_controls` phase (impulse vs. random neurons, RB constraint, random-pair additivity null, FT seeds).
+- Artifact generator: audit macros, scoreboard, fig7/fig8/fig9.
+- Paper retitled and rewritten with literal vs. amended verdicts.
+- README, docs, site and HF cards corrected.
+
+## 17. Remaining limitations and requested follow-ups
+
+1. Re-run `--phase run1_clean` from committed code to close the provenance gap and obtain the preregistered per-channel NMSE and the \|a\| ranking.
+2. Train properly sized SAEs (≥10⁷ tokens) and run H4(ii).
+3. Re-run Run 3 with live-latent density matching.
+4. Test the "distributed readout vs. sparse actuation" idea directly: compare screened native neurons with screened non-native directions (PCA components, SAE decoder directions) under the same selection, on fresh data.
+5. Replace the H3a census test with a held-out, per-neuron test.
