@@ -234,11 +234,11 @@ h1 { font-size: 30px; margin: 10px 0 8px; color: #f8fafc; }
 /* ---- Existing Atlas Gallery & Tables ---- */
 .controls-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 16px; font-size: 14px; }
 select { background: #0f172a; color: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
-.steering-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; margin-bottom: 20px; }
+.steering-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 18px; margin-bottom: 20px; }
 .steer-card { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
 .steer-card h3 { margin: 0 0 8px; font-size: 14.5px; color: #f8fafc; }
 .steer-card img { width: 100%; border-radius: 8px; border: 1px solid #1e293b; margin-top: 6px; }
-.media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; margin-bottom: 18px; }
 .media-grid img { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
