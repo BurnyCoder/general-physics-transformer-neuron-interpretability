@@ -1,12 +1,14 @@
-# Run 3: Trained Baselines — Multi-Seed JumpReLU BatchTopK SAEs & Sparse Linear Probes on `gphyt-XL`
+# Run 3: Trained Baselines — Multi-Seed BatchTopK SAEs (Global Inference Threshold) & Sparse Linear Probes on `gphyt-XL`
 
 **Date:** 2026-12-05 (Audited & Refreshed at 32,768 Discovery tokens / 1,200 steps, 0 TRL tokens in Discovery/Validation, exact per-feature FVU, Bussmann et al. 2024 §3.1 JumpReLU inference $\theta$, held-out sparsity-matched native control, and apples-to-apples gradient-screened H2H steering)  
-**Status:** Completed (12 JumpReLU BatchTopK SAEs trained across 3 depths × 3 seeds + $k$-sweep)  
+**Status:** Completed (12 BatchTopK SAEs trained across 3 depths × 3 seeds + $k$-sweep; badly undertrained, see audit note)  
 **Main Model:** `gphyt-XL` (`bfloat16`, Layers `6`, `16`, `27`; $d_{\text{mlp}} = 5120$, $4\times$-overcomplete $d_{\text{sae}} = 20,480$)  
 **Splits:** Discovery `17` trajs (`68` wins $\to$ `32,768` tokens across `RB + SF + Euler`, **0 TRL tokens**), Validation `7` trajs, Held-Out Test `18` trajs (`9` ID/Euler + `9` zero-shot OOD TRL).  
 **Raw Results:** [`results/run3_sae_probes_XL.json`](../../../results/run3_sae_probes_XL.json)  
 **Figure:** [`reports/figures/fig5_sae_and_probes.png`](../../figures/fig5_sae_and_probes.png)  
 **Trained SAE Checkpoints (HF Collection):** [`BurnyCoder/gphyt-xl-batchtopk-saes`](https://huggingface.co/BurnyCoder/gphyt-xl-batchtopk-saes)
+
+> **Audit note (2026-12-06).** The SAEs are **BatchTopK with one global calibrated inference threshold** (Bussmann et al., 2024, §3.1), not JumpReLU SAEs (per-latent thresholds; Rajamanoharan et al., 2024); "per-feature FVU" is total-variance FVU. They are badly undertrained (32,768 tokens; 92.7–97.1% dead latents; 588–1,497 live latents, fewer than 5,120 neurons). The "sparsity-matched (L0 = 32)" natives were matched to the all-latent density, so they were 14–35× sparser than the live SAE latents. The correlation-selected steering comparison (natives win 7/15, SAE mean specificity 0.52 vs. 0.25) was omitted from the first version; the gradient-selected 10/15 has sign-test p = 0.151. The full SAE recovers only 67–84% of whole-layer mean-ablation damage. Lasso probes use 3 training and 3 test trajectories with fixed α and no control task. H4(ii) was not run. **H4 is inconclusive.** See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
 
 ---
 

@@ -7,6 +7,8 @@
 **Raw Results:** [`run1_sparsity_XL.json`](../../../results/run1_sparsity_XL.json), [`run1_rotation_XL.json`](../../../results/run1_rotation_XL.json), [`run1_census_XL.json`](../../../results/run1_census_XL.json), [`run1_subcircuits_XL.json`](../../../results/run1_subcircuits_XL.json), [`run1_eval_recovery_XL.json`](../../../results/run1_eval_recovery_XL.json)  
 **Figures:** [`fig1_sparsity_privileged_basis.png`](../../figures/fig1_sparsity_privileged_basis.png), [`fig2_census_depth.png`](../../figures/fig2_census_depth.png), [`fig3_subcircuits_recovery.png`](../../figures/fig3_subcircuits_recovery.png)
 
+> **Audit note (2026-12-06).** **H1 is falsified in-distribution** under the preregistered 2.0× bound: the pooled ratio (0.970× at Top-20%) is dominated by TRL (97.5% of the denominator); the median per-trajectory ratio on the 6 ID trajectories is 68.4×, all 6 above 2.0×. **H2a holds vs. random rotations and Random-K but not vs. PCA** (native better on 7/18). **H2b passes the preregistered p-value rule** (cos 0.2525–0.2810 vs. null 0.2402, p = 1/1001); the "0% axes > 0.8" falsification below is a post-hoc rule. The "median recovery 0.000" is a zero-fill artifact. The census runs on Discovery windows and its test is a paired Wilcoxon over 32 layer means. The statement below that PCA < Native holds "in every single dataset" is corrected in place: it fails on TRL at Top-20% (native 0.89× vs. PCA 0.93×). See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+
 ---
 
 ## 1. Executive Summary of Preregistered Hypotheses (H1, H2, H3a/b, H5)
@@ -48,7 +50,7 @@ Because `intact_nmse` spans three orders of magnitude across domains (`SF 0.0000
 | `rayleigh_benard` (4) | 0.002 | **20.01×** / 59.66× / 4.77× | **5.43×** / 20.43× / 2.57× | 0.011 | **17.44×** / 257.4× / 4.61× |
 | `shear_flow` (2) | 0.00004 | **523.0×** / 2,618× / 10.83× | **83.26×** / 554.3× / 2.24× | 0.0004 | **261.9×** / 19,779× / 45.34× |
 
-*Crucial Audit Finding:* (1) The ordering **`PCA < Native << Orth-Q << Random-K`** holds unanimously inside **every single individual dataset** on both 1-step and 10-step rollouts; (2) the pre-audit `0.386×` "61% rollout denoising" claim was an artifact of `t0=0` quiescent-start `rayleigh_benard` frames and does **not** replicate on developed midpoint rollouts across 18 trajectories (`1.606×` pooled; `1.243×` on TRL).
+*Crucial Audit Finding:* (1) The ordering **`PCA < Native << Orth-Q << Random-K`** holds inside every individual dataset **except TRL at Top-20%** (native 0.89× vs. PCA 0.93×; corrected 2026-12-06); (2) the pre-audit `0.386×` "61% rollout denoising" claim was an artifact of `t0=0` quiescent-start `rayleigh_benard` frames and does **not** replicate on developed midpoint rollouts across 18 trajectories (`1.606×` pooled; `1.243×` on TRL).
 
 ### 2.3 Selection-Bias Discovery in Subcircuits & Rule Recovery (`all40` vs. Unbiased `rand20`)
 Comparing a mixed `top20 + rand20` native sample against uniformly random orthogonal directions produced **spurious significance** (`all40` Gini $p=0.001$–$0.012$; `all40` AUROC $0.806$ / $0.839$ at $p=0.0024 / 0.0005$). Restricting to the **unbiased `rand20` subset** eliminated every apparent native advantage (Gini $p=0.093$–$0.350$; AUROC $p=0.268$–$0.553$), and median causal recovery was `0.000` across all three depths.

@@ -5,6 +5,8 @@
 **Raw Results:** [`results/run4_ablations_XL.json`](../../../results/run4_ablations_XL.json), [`results/run4_recovery_finetune_S.json`](../../../results/run4_recovery_finetune_S.json)  
 **Figure:** [`reports/figures/fig6_ablations_and_recovery.png`](../../figures/fig6_ablations_and_recovery.png)
 
+> **Audit note (2026-12-06).** All Run-4 results are descriptive. The impulse test uses one trajectory per dataset and no control; incompressibility with impermeable walls forces ∫u_y dx = 0 at every height, so 58.2% retention at the RB walls is partial enforcement of a constraint, not "momentum physics". Pair additivity (0.945, 0.995) has no null and the pairs were picked from test rankings. The GELU sign split clamps to 0 and is pooled, so it does not isolate a "sparse positive tail". The fine-tune has one seed. Post-hoc controls (norm-matched random-neuron impulses on more trajectories, the RB constraint, a random-pair null, fine-tune seeds 43/44) are queued as `--phase audit_controls`. See [../../reviews/independent-audit-2026-12-06.md](../../reviews/independent-audit-2026-12-06.md).
+
 ---
 
 ## 1. Controlled Ablation Findings on `gphyt-XL` (`run4_ablations_XL.json`, $N_{\text{test}}=18$)
