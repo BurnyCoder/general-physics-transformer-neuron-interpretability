@@ -1,0 +1,5279 @@
+{
+  "variant": "XL",
+  "split_provenance": {
+    "discovery": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 17,
+      "n_windows": 51,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 5,
+        "rayleigh_benard": 8,
+        "shear_flow": 4
+      }
+    },
+    "val": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 7,
+      "n_windows": 21,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 2,
+        "rayleigh_benard": 3,
+        "shear_flow": 2
+      }
+    },
+    "test": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 9,
+      "n_windows": 27,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 3,
+        "rayleigh_benard": 4,
+        "shear_flow": 2
+      }
+    },
+    "ood_test": {
+      "datasets": [
+        "turbulent_radiative_layer_2D"
+      ],
+      "n_trajectories": 9,
+      "n_windows": 18,
+      "per_dataset_trajectories": {
+        "turbulent_radiative_layer_2D": 9
+      }
+    }
+  },
+  "layers": {
+    "L6": {
+      "layer": 6,
+      "intact_mse_mean": 0.003700128651739002,
+      "native_units": [
+        {
+          "unit_id": 4947,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.9573072314918222,
+          "ablation_damage_mse": 6.589456461369991e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 1.6211375722134869,
+          "simulation_damage_mse": -4.092958988621831e-06,
+          "intact_mse": 0.010105270222993568,
+          "ablation_damage_rel_intact": 0.0006520811730223935,
+          "r2_test": 0.4812241880311381
+        },
+        {
+          "unit_id": 1282,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.6348925706334413,
+          "ablation_damage_mse": -1.1677306247293018e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.1719923552154796e-05,
+          "intact_mse": 0.009042029003467178,
+          "ablation_damage_rel_intact": -0.0012914475546941832,
+          "r2_test": 0.2679265499026209
+        },
+        {
+          "unit_id": 782,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.8702782570813088,
+          "ablation_damage_mse": -8.809645805740729e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -8.459035598207265e-06,
+          "intact_mse": 0.009112669226851722,
+          "ablation_damage_rel_intact": -0.0009667470184054481,
+          "r2_test": -0.14555039641848122
+        },
+        {
+          "unit_id": 4245,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.8005254413254155,
+          "ablation_damage_mse": -6.693175237160176e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 5.63271896680817e-06,
+          "intact_mse": 0.008902955632947851,
+          "ablation_damage_rel_intact": -0.0007517924959255593,
+          "r2_test": 0.1558730469789329
+        },
+        {
+          "unit_id": 4242,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.7006828149790651,
+          "ablation_damage_mse": -1.716047427180456e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.264464329637121e-06,
+          "intact_mse": 0.009185480127598566,
+          "ablation_damage_rel_intact": -0.0018682174509720203,
+          "r2_test": 0.037121126663150816
+        },
+        {
+          "unit_id": 611,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.5206152891992303,
+          "ablation_damage_mse": -1.6337936813215492e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.0479790691751987e-05,
+          "intact_mse": 0.009001523775623355,
+          "ablation_damage_rel_intact": -0.0018150190144078215,
+          "r2_test": -0.09916541124203926
+        },
+        {
+          "unit_id": 1299,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.5962470407971224,
+          "ablation_damage_mse": -1.68715268955566e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.275429869769141e-05,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": -0.001969846517735734,
+          "r2_test": -0.017357606930681113
+        },
+        {
+          "unit_id": 294,
+          "group": "top",
+          "rule_features": [
+            "kinetic_energy",
+            "speed"
+          ],
+          "detection_auroc": 0.7234737584334995,
+          "ablation_damage_mse": -2.4779071281955112e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.3015359374767286e-05,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -0.0029334319403789525,
+          "r2_test": -0.06477776770430999
+        },
+        {
+          "unit_id": 654,
+          "group": "top",
+          "rule_features": [
+            "grad_pressure",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.7379026970466054,
+          "ablation_damage_mse": -4.8115666686499026e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.679958925000392e-06,
+          "intact_mse": 0.008967572056462814,
+          "ablation_damage_rel_intact": -0.0005365517709607604,
+          "r2_test": 0.14098693897445924
+        },
+        {
+          "unit_id": 4429,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.8104359724775853,
+          "ablation_damage_mse": 7.015976819957359e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 1.8856538675068135,
+          "simulation_damage_mse": -6.213727004933389e-06,
+          "intact_mse": 0.0070108710887950565,
+          "ablation_damage_rel_intact": 0.0010007282590275741,
+          "r2_test": 0.07182794915874657
+        },
+        {
+          "unit_id": 2869,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.835137195908792,
+          "ablation_damage_mse": 8.04630394668493e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 3.1710988823646784,
+          "simulation_damage_mse": -1.746932150581415e-05,
+          "intact_mse": 0.008192112074084434,
+          "ablation_damage_rel_intact": 0.0009822013997046052,
+          "r2_test": 0.007311829124708402
+        },
+        {
+          "unit_id": 4728,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.7091525643732391,
+          "ablation_damage_mse": -1.9371544453861134e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -4.176346692474908e-06,
+          "intact_mse": 0.00821458725613411,
+          "ablation_damage_rel_intact": -0.002358188408923109,
+          "r2_test": 0.2922646020451577
+        },
+        {
+          "unit_id": 2926,
+          "group": "top",
+          "rule_features": [
+            "shock_index",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.5187190422648063,
+          "ablation_damage_mse": -2.6658416345526348e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.5055480190540038e-05,
+          "intact_mse": 0.006824095667809615,
+          "ablation_damage_rel_intact": -0.00390651269257141,
+          "r2_test": 0.0054860878420069925
+        },
+        {
+          "unit_id": 1858,
+          "group": "top",
+          "rule_features": [
+            "grad_pressure",
+            "pressure"
+          ],
+          "detection_auroc": 0.5564942480402232,
+          "ablation_damage_mse": -1.312622123350593e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.01402437167053e-05,
+          "intact_mse": 0.007292634486702809,
+          "ablation_damage_rel_intact": -0.0017999285793961009,
+          "r2_test": -0.04643427274332046
+        },
+        {
+          "unit_id": 881,
+          "group": "top",
+          "rule_features": [
+            "high_freq_energy",
+            "pressure"
+          ],
+          "detection_auroc": 0.7756785972846192,
+          "ablation_damage_mse": 4.2690953705459833e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 25.241282339707535,
+          "simulation_damage_mse": -1.0348834621254355e-05,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": 4.984411133390969e-05,
+          "r2_test": 0.003971699439366594
+        },
+        {
+          "unit_id": 1440,
+          "group": "top",
+          "rule_features": [
+            "vel_y",
+            "boundary_proximity"
+          ],
+          "detection_auroc": 0.9725105571454954,
+          "ablation_damage_mse": -2.07104994274232e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.082821166344729e-06,
+          "intact_mse": 0.006129001206147677,
+          "ablation_damage_rel_intact": -0.0033790986047237998,
+          "r2_test": 0.36909970073042797
+        },
+        {
+          "unit_id": 3233,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.7627710272569573,
+          "ablation_damage_mse": -1.1558388450794155e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0845722954400117e-05,
+          "intact_mse": 0.008445641232583512,
+          "ablation_damage_rel_intact": -0.00013685625674973048,
+          "r2_test": 0.12454685438912616
+        },
+        {
+          "unit_id": 3781,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.8339222443803365,
+          "ablation_damage_mse": -1.1747659300453961e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -6.9735979195684195e-06,
+          "intact_mse": 0.008652433913084678,
+          "ablation_damage_rel_intact": -0.0013577288676346647,
+          "r2_test": 0.05438299383867884
+        },
+        {
+          "unit_id": 4190,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9901722437210714,
+          "ablation_damage_mse": -1.4125287634669803e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.969964134535985e-05,
+          "intact_mse": 0.008722542649593379,
+          "ablation_damage_rel_intact": -0.0016194002368918063,
+          "r2_test": 0.3564961873637784
+        },
+        {
+          "unit_id": 4705,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.7638375119667038,
+          "ablation_damage_mse": -1.2620986240108323e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.1266039766487665e-05,
+          "intact_mse": 0.008348613222779022,
+          "ablation_damage_rel_intact": -0.0015117464304323586,
+          "r2_test": -0.02472031108754269
+        },
+        {
+          "unit_id": 3946,
+          "group": "rand",
+          "rule_features": [
+            "vertical_strat",
+            "speed"
+          ],
+          "detection_auroc": 0.5519345959121152,
+          "ablation_damage_mse": -2.6440256988280453e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.6827841566046118e-06,
+          "intact_mse": 0.002327333476387139,
+          "ablation_damage_rel_intact": -0.0011360751368542387,
+          "r2_test": 0.1603532495140706
+        },
+        {
+          "unit_id": 3667,
+          "group": "rand",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5750644112434422,
+          "ablation_damage_mse": -2.678984219528502e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.8653242022992345e-05,
+          "intact_mse": 0.009466831990721403,
+          "ablation_damage_rel_intact": -0.0028298634874594076,
+          "r2_test": 0.0987065104016106
+        },
+        {
+          "unit_id": 1030,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6859601218431816,
+          "ablation_damage_mse": -7.582229500258109e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -8.5243124203771e-06,
+          "intact_mse": 0.008438778507979805,
+          "ablation_damage_rel_intact": -0.0008984984606705541,
+          "r2_test": 0.13968741877567226
+        },
+        {
+          "unit_id": 4987,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "speed"
+          ],
+          "detection_auroc": 0.8236275163755064,
+          "ablation_damage_mse": -2.2357960460794857e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.3340696511932038e-06,
+          "intact_mse": 0.0015225021228104652,
+          "ablation_damage_rel_intact": -0.001468501101649575,
+          "r2_test": 0.25162533730625625
+        },
+        {
+          "unit_id": 4297,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6957177138001854,
+          "ablation_damage_mse": -1.1056541552534327e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.7325304017722374e-05,
+          "intact_mse": 0.008133600614200986,
+          "ablation_damage_rel_intact": -0.001359366174418574,
+          "r2_test": 0.014042186121499878
+        },
+        {
+          "unit_id": 3890,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.66282704388765,
+          "ablation_damage_mse": -1.4834891771897674e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -9.115610737353563e-06,
+          "intact_mse": 0.00903256495075766,
+          "ablation_damage_rel_intact": -0.0016423786434008349,
+          "r2_test": 0.05732737730579596
+        },
+        {
+          "unit_id": 656,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "speed"
+          ],
+          "detection_auroc": 0.8293526059706723,
+          "ablation_damage_mse": -7.937613872854854e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.0321730264404323e-06,
+          "intact_mse": 0.0021335156741315586,
+          "ablation_damage_rel_intact": -0.000372043850690968,
+          "r2_test": 0.1845049649164442
+        },
+        {
+          "unit_id": 454,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.4099671915608765,
+          "ablation_damage_mse": -1.672588246037776e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.3837868436894496e-05,
+          "intact_mse": 0.008438778507979805,
+          "ablation_damage_rel_intact": -0.0019820264796118954,
+          "r2_test": 0.002576258894284922
+        },
+        {
+          "unit_id": 3339,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9615370875484117,
+          "ablation_damage_mse": -1.1124458978883922e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.6112724551931024e-05,
+          "intact_mse": 0.009844855449046008,
+          "ablation_damage_rel_intact": -0.0011299768732340233,
+          "r2_test": 0.3338184960966514
+        },
+        {
+          "unit_id": 2624,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "pressure"
+          ],
+          "detection_auroc": 0.6207075832230279,
+          "ablation_damage_mse": -9.507786217000103e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.4085480870562606e-07,
+          "intact_mse": 0.008466725155813037,
+          "ablation_damage_rel_intact": -0.0011229591183019967,
+          "r2_test": -0.013189734428027622
+        },
+        {
+          "unit_id": 2210,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.7693203291140547,
+          "ablation_damage_mse": -1.4314700820250437e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.3489739103533793e-08,
+          "intact_mse": 0.0023351572806404874,
+          "ablation_damage_rel_intact": -0.0006130079944848133,
+          "r2_test": 0.08439964500099628
+        },
+        {
+          "unit_id": 438,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "vel_y"
+          ],
+          "detection_auroc": 0.7148084854834592,
+          "ablation_damage_mse": -2.614107415865874e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.9755758557948866e-06,
+          "intact_mse": 0.002332751276981071,
+          "ablation_damage_rel_intact": -0.0011206112887132609,
+          "r2_test": 0.026785649706579928
+        },
+        {
+          "unit_id": 2305,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.7339741275153179,
+          "ablation_damage_mse": -1.0563023806753336e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.1415886547183618e-06,
+          "intact_mse": 0.009602741582057206,
+          "ablation_damage_rel_intact": -0.001100000839904973,
+          "r2_test": 0.03871366115849828
+        },
+        {
+          "unit_id": 4382,
+          "group": "rand",
+          "rule_features": [
+            "temporal_rate",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.5451276434569255,
+          "ablation_damage_mse": -3.432748826526222e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1297719538561068e-05,
+          "intact_mse": 0.008439492810566662,
+          "ablation_damage_rel_intact": -0.0004067482375032659,
+          "r2_test": 0.07679026544224044
+        },
+        {
+          "unit_id": 480,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.469554173396402,
+          "ablation_damage_mse": -1.434465389138495e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.7203530973119996e-05,
+          "intact_mse": 0.008438103378210826,
+          "ablation_damage_rel_intact": -0.001699985559163241,
+          "r2_test": 0.15176228228570188
+        },
+        {
+          "unit_id": 3759,
+          "group": "rand",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5,
+          "ablation_damage_mse": -1.5433563476108247e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.149792749150947e-06,
+          "intact_mse": 0.002329640458583526,
+          "ablation_damage_rel_intact": -0.0006624869263674847,
+          "r2_test": 0.117583530021372
+        },
+        {
+          "unit_id": 4018,
+          "group": "rand",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.6075448393269324,
+          "ablation_damage_mse": -7.766769840600318e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.4338019670722133e-06,
+          "intact_mse": 0.002126700054361663,
+          "ablation_damage_rel_intact": -0.00036520287950429916,
+          "r2_test": 0.0434170968804235
+        },
+        {
+          "unit_id": 2240,
+          "group": "rand",
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.8678359915456585,
+          "ablation_damage_mse": 2.88600040221354e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 4.701484956310541,
+          "simulation_damage_mse": -1.0682487072699587e-05,
+          "intact_mse": 0.008438778507979805,
+          "ablation_damage_rel_intact": 0.0003419926709940914,
+          "r2_test": 0.21377770581131283
+        },
+        {
+          "unit_id": 3560,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9663906944750027,
+          "ablation_damage_mse": -2.003579140819056e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.92691277081758e-06,
+          "intact_mse": 0.0009865707004905744,
+          "ablation_damage_rel_intact": -0.0020308520593525837,
+          "r2_test": 0.4225445351819255
+        },
+        {
+          "unit_id": 2689,
+          "group": "rand",
+          "rule_features": [
+            "kinetic_energy",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.5375211320480909,
+          "ablation_damage_mse": -2.6422236260259524e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0531910447753035e-05,
+          "intact_mse": 0.009219269874847669,
+          "ablation_damage_rel_intact": -0.0028659792604053824,
+          "r2_test": 0.05059552615933938
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "group": "random_dir",
+          "rule_features": [
+            "density",
+            "vel_y"
+          ],
+          "detection_auroc": 0.6777716751384252,
+          "ablation_damage_mse": -3.962292453252303e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.7226588511221053e-05,
+          "intact_mse": 0.007643362014505328,
+          "ablation_damage_rel_intact": -0.0005183965439834453,
+          "r2_test": 0.0572958690488079
+        },
+        {
+          "unit_id": 1,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7462937877888214,
+          "ablation_damage_mse": -1.2628242416212743e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.7494686517238733e-05,
+          "intact_mse": 0.008243780713200977,
+          "ablation_damage_rel_intact": -0.0015318508405323015,
+          "r2_test": 0.2339878625150552
+        },
+        {
+          "unit_id": 2,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.48926821653678165,
+          "ablation_damage_mse": -5.973492079647258e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0231852229480864e-05,
+          "intact_mse": 0.00899989703157189,
+          "ablation_damage_rel_intact": -0.0006637289357898597,
+          "r2_test": 0.012028095730235
+        },
+        {
+          "unit_id": 3,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5049141003281211,
+          "ablation_damage_mse": -7.875671030888043e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.0608598447324766e-05,
+          "intact_mse": 0.008447405175729727,
+          "ablation_damage_rel_intact": -0.0009323183706853963,
+          "r2_test": 0.06910944302848854
+        },
+        {
+          "unit_id": 4,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6211036909836614,
+          "ablation_damage_mse": -6.116044914961094e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2130784170949482e-05,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -0.0007240384959626933,
+          "r2_test": 0.11133552130285107
+        },
+        {
+          "unit_id": 5,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.5114880409501747,
+          "ablation_damage_mse": 4.7260573410312645e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 5.360536375978931,
+          "simulation_damage_mse": -2.0608144950529095e-06,
+          "intact_mse": 0.0030345478887738864,
+          "ablation_damage_rel_intact": 0.00015574172867587922,
+          "r2_test": 0.044339000744048174
+        },
+        {
+          "unit_id": 6,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6291030129040763,
+          "ablation_damage_mse": -1.563835525075774e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.809385020758782e-07,
+          "intact_mse": 0.007589325156743598,
+          "ablation_damage_rel_intact": -0.002060572570777455,
+          "r2_test": 0.17653521107493853
+        },
+        {
+          "unit_id": 7,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.4480490482303867,
+          "ablation_damage_mse": 5.508268600351585e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.2864955807222531,
+          "simulation_recovery_raw_unclipped": 0.2864955807222531,
+          "simulation_damage_mse": 3.930173988919705e-06,
+          "intact_mse": 0.008584335890873263,
+          "ablation_damage_rel_intact": 0.0006416650827428861,
+          "r2_test": 0.1532423275233562
+        },
+        {
+          "unit_id": 8,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.30949639438965765,
+          "ablation_damage_mse": 1.0578778073977446e-05,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.337045655244756,
+          "simulation_recovery_raw_unclipped": 1.337045655244756,
+          "simulation_damage_mse": -3.565531187632587e-06,
+          "intact_mse": 0.008834998191559862,
+          "ablation_damage_rel_intact": 0.00119737184359427,
+          "r2_test": 0.04318316696778368
+        },
+        {
+          "unit_id": 9,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "speed"
+          ],
+          "detection_auroc": 0.9986448115642746,
+          "ablation_damage_mse": -2.0180843421258032e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1647112501123047e-05,
+          "intact_mse": 0.007102776517058373,
+          "ablation_damage_rel_intact": -0.0028412612124215754,
+          "r2_test": 0.18616743915668177
+        },
+        {
+          "unit_id": 10,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6417813622679541,
+          "ablation_damage_mse": -7.246030804708425e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2322863767622039e-05,
+          "intact_mse": 0.008412757573523777,
+          "ablation_damage_rel_intact": -0.0008613145856777648,
+          "r2_test": 0.14844331117653653
+        },
+        {
+          "unit_id": 11,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_density",
+            "density"
+          ],
+          "detection_auroc": 0.7711982629017896,
+          "ablation_damage_mse": -5.14937983098207e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.821810413588537e-06,
+          "intact_mse": 0.009223444546478277,
+          "ablation_damage_rel_intact": -0.000558292490888334,
+          "r2_test": 0.1489936180294109
+        },
+        {
+          "unit_id": 12,
+          "group": "random_dir",
+          "rule_features": [
+            "vorticity",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8139064661599544,
+          "ablation_damage_mse": -1.0894713341258466e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.1059159166725294e-05,
+          "intact_mse": 0.008448591476508227,
+          "ablation_damage_rel_intact": -0.0012895301388713473,
+          "r2_test": 0.09854259839695922
+        },
+        {
+          "unit_id": 13,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.6384869182801418,
+          "ablation_damage_mse": -1.424289791884803e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1322877867314673e-05,
+          "intact_mse": 0.008162102267533555,
+          "ablation_damage_rel_intact": -0.0017450036093957177,
+          "r2_test": 0.013511580796854772
+        },
+        {
+          "unit_id": 14,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8269312222776815,
+          "ablation_damage_mse": -3.3461174098192714e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.807621285683126e-06,
+          "intact_mse": 0.008716050603879921,
+          "ablation_damage_rel_intact": -3.839029351144262e-05,
+          "r2_test": 0.043697029119401765
+        },
+        {
+          "unit_id": 15,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6144793886144448,
+          "ablation_damage_mse": -2.293978468514979e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.324140223208815e-05,
+          "intact_mse": 0.009650563399191014,
+          "ablation_damage_rel_intact": -0.00023770409802909267,
+          "r2_test": 0.04881587907240392
+        },
+        {
+          "unit_id": 16,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8882082778536411,
+          "ablation_damage_mse": -1.5663360812823157e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2816710921015328e-05,
+          "intact_mse": 0.009142574977175855,
+          "ablation_damage_rel_intact": -0.0017132329622904928,
+          "r2_test": 0.16346815217851574
+        },
+        {
+          "unit_id": 17,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_pressure",
+            "speed"
+          ],
+          "detection_auroc": 0.7064685446334433,
+          "ablation_damage_mse": -5.937981768511236e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2251970474608243e-05,
+          "intact_mse": 0.009329387365141883,
+          "ablation_damage_rel_intact": -0.0006364814253571781,
+          "r2_test": 0.05495345050921163
+        },
+        {
+          "unit_id": 18,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_x",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6430336010694775,
+          "ablation_damage_mse": -2.1723639861193078e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.9915614656347316e-06,
+          "intact_mse": 0.007704689289084854,
+          "ablation_damage_rel_intact": -0.0028195348369400406,
+          "r2_test": 0.024824363843496733
+        },
+        {
+          "unit_id": 19,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "vel_y"
+          ],
+          "detection_auroc": 0.6282584019987204,
+          "ablation_damage_mse": -1.795589207631565e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.0185122846451122e-05,
+          "intact_mse": 0.007840607596790505,
+          "ablation_damage_rel_intact": -0.002290114873415632,
+          "r2_test": 0.10437959356101323
+        },
+        {
+          "unit_id": 20,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "density"
+          ],
+          "detection_auroc": 0.7473990493852515,
+          "ablation_damage_mse": -6.332820589705079e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.3358095663515996e-06,
+          "intact_mse": 0.0068906820579002215,
+          "ablation_damage_rel_intact": -0.000919041182799228,
+          "r2_test": 0.2156086514860316
+        },
+        {
+          "unit_id": 21,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.6266427056200495,
+          "ablation_damage_mse": -1.5330474752772716e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 5.922510922573565e-06,
+          "intact_mse": 0.008447287278841031,
+          "ablation_damage_rel_intact": -0.001814839988851571,
+          "r2_test": 0.09047787703895671
+        },
+        {
+          "unit_id": 22,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8257253561859312,
+          "ablation_damage_mse": 4.63687183582806e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.05658774713779285,
+          "simulation_recovery_raw_unclipped": 0.05658774713779285,
+          "simulation_damage_mse": 4.374481704871869e-06,
+          "intact_mse": 0.009146458974100824,
+          "ablation_damage_rel_intact": 0.0005069581406805519,
+          "r2_test": 0.20755213736841593
+        },
+        {
+          "unit_id": 23,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "speed"
+          ],
+          "detection_auroc": 0.6203893555952873,
+          "ablation_damage_mse": -1.6910655517676787e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.174716339846782e-05,
+          "intact_mse": 0.007793569758632657,
+          "ablation_damage_rel_intact": -0.0021698215373995517,
+          "r2_test": 0.034985785974736006
+        },
+        {
+          "unit_id": 24,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.3748313770524134,
+          "ablation_damage_mse": -1.3519724689103896e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.1102704067743616e-05,
+          "intact_mse": 0.008816257332910027,
+          "ablation_damage_rel_intact": -0.0015334993271014098,
+          "r2_test": -0.0910581621346549
+        },
+        {
+          "unit_id": 25,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "vel_y"
+          ],
+          "detection_auroc": 0.6567901744908459,
+          "ablation_damage_mse": -1.4436984088206373e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1464734711807978e-05,
+          "intact_mse": 0.008716937266626701,
+          "ablation_damage_rel_intact": -0.0016561991494217817,
+          "r2_test": 0.0652224049433291
+        },
+        {
+          "unit_id": 26,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6273602789974034,
+          "ablation_damage_mse": -7.179321983130649e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.538572814752115e-05,
+          "intact_mse": 0.008936798340982932,
+          "ablation_damage_rel_intact": -0.0008033438495981182,
+          "r2_test": 0.048461000228943285
+        },
+        {
+          "unit_id": 27,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "speed"
+          ],
+          "detection_auroc": 0.640999573368058,
+          "ablation_damage_mse": -1.934271153913869e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.5200976918094966e-05,
+          "intact_mse": 0.009213386020519465,
+          "ablation_damage_rel_intact": -0.0020994139932876384,
+          "r2_test": 0.147615433733424
+        },
+        {
+          "unit_id": 28,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7520838863212945,
+          "ablation_damage_mse": -1.6918061419346486e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.274906243357691e-06,
+          "intact_mse": 0.009117665003714137,
+          "ablation_damage_rel_intact": -0.0018555256648055487,
+          "r2_test": -0.03198144694554372
+        },
+        {
+          "unit_id": 29,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "speed"
+          ],
+          "detection_auroc": 0.9102215144489327,
+          "ablation_damage_mse": -2.966752163047204e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.13751183966815e-06,
+          "intact_mse": 0.008438850521542918,
+          "ablation_damage_rel_intact": -0.0003515587999955732,
+          "r2_test": 0.24425513471963545
+        },
+        {
+          "unit_id": 30,
+          "group": "random_dir",
+          "rule_features": [
+            "density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7389158609355926,
+          "ablation_damage_mse": -2.1946125798422145e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.454398986628803e-05,
+          "intact_mse": 0.00903770606623766,
+          "ablation_damage_rel_intact": -0.0024282849691226894,
+          "r2_test": -0.1382893395099083
+        },
+        {
+          "unit_id": 31,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "grad_density"
+          ],
+          "detection_auroc": 0.7408787527473357,
+          "ablation_damage_mse": 6.189821647240024e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 2.4929963124914742,
+          "simulation_damage_mse": -9.241380894309259e-06,
+          "intact_mse": 0.007603711293086235,
+          "ablation_damage_rel_intact": 0.0008140526918814158,
+          "r2_test": 0.0902137785738133
+        },
+        {
+          "unit_id": 32,
+          "group": "random_dir",
+          "rule_features": [
+            "pressure",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8715996920093694,
+          "ablation_damage_mse": -1.5029804671939928e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 3.611421334426268e-06,
+          "intact_mse": 0.008052733835484105,
+          "ablation_damage_rel_intact": -0.0018664226307648674,
+          "r2_test": 0.06376997478050028
+        },
+        {
+          "unit_id": 33,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.4974092067340583,
+          "ablation_damage_mse": 4.2411656977492385e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -1.011968898683761,
+          "simulation_damage_mse": 8.53309347803588e-06,
+          "intact_mse": 0.008338456476167266,
+          "ablation_damage_rel_intact": 0.0005086271912988438,
+          "r2_test": 0.043110981906042345
+        },
+        {
+          "unit_id": 34,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9064931611484888,
+          "ablation_damage_mse": 8.599968055023055e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9858359951024057,
+          "simulation_recovery_raw_unclipped": 0.9858359951024057,
+          "simulation_damage_mse": 1.2180998965050094e-07,
+          "intact_mse": 0.008761835999621326,
+          "ablation_damage_rel_intact": 0.0009815257960104717,
+          "r2_test": 0.18896397327152714
+        },
+        {
+          "unit_id": 35,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_pressure",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.5700057008855594,
+          "ablation_damage_mse": -4.093570169061422e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.4265722711570561e-05,
+          "intact_mse": 0.009698293506517075,
+          "ablation_damage_rel_intact": -0.0004220918005717734,
+          "r2_test": -0.06544578715789284
+        },
+        {
+          "unit_id": 36,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.8346990002135013,
+          "ablation_damage_mse": -6.225287506822497e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.6866681107785553e-05,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": -0.0007268376474240571,
+          "r2_test": 0.02551016166186848
+        },
+        {
+          "unit_id": 37,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7029718702507223,
+          "ablation_damage_mse": -8.04806927590107e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0430507018099888e-05,
+          "intact_mse": 0.0076408964523579925,
+          "ablation_damage_rel_intact": -0.0010532886193431053,
+          "r2_test": 0.15508636268189457
+        },
+        {
+          "unit_id": 38,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6382655354830546,
+          "ablation_damage_mse": -3.881488964907476e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.589635861724673e-06,
+          "intact_mse": 0.00690446758426333,
+          "ablation_damage_rel_intact": -0.0005621706405273013,
+          "r2_test": -0.029706641392350353
+        },
+        {
+          "unit_id": 39,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.4290713987579424,
+          "ablation_damage_mse": -1.6983635077849613e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.716567450988805e-06,
+          "intact_mse": 0.008306013604169493,
+          "ablation_damage_rel_intact": -0.002044739617002234,
+          "r2_test": 0.0880685367741103
+        }
+      ],
+      "summary": {
+        "n_native": 40,
+        "n_random": 40,
+        "native_auroc_ci": {
+          "mean": 0.7149882398383564,
+          "ci_low": 0.6683352719727434,
+          "ci_high": 0.7623745811402957,
+          "std": 0.15249492638434928,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.670540966887568,
+          "ci_low": 0.6223001826378601,
+          "ci_high": 0.7165861083254924,
+          "std": 0.15329329938328964,
+          "n": 40
+        },
+        "native_auroc_median_ci": {
+          "median": 0.7191411219584793,
+          "ci_low": 0.6488598072605456,
+          "ci_high": 0.7724994631993369,
+          "n": 40
+        },
+        "random_auroc_median_ci": {
+          "median": 0.6424074816687158,
+          "ci_low": 0.6278093404980619,
+          "ci_high": 0.7398973068414642,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.1875,
+          "ci_low": 0.0375,
+          "ci_high": 0.3375,
+          "std": 0.5023980952928128,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": 0.11664912445518019,
+          "ci_low": -0.006843599200724553,
+          "ci_high": 0.2639950384724203,
+          "std": 0.44722978820625725,
+          "n": 40
+        },
+        "native_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 40
+        },
+        "random_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 40
+        },
+        "native_positive_damage_count": 5,
+        "random_positive_damage_count": 7,
+        "native_positive_damage_frac": 0.125,
+        "random_positive_damage_frac": 0.175,
+        "positive_damage_only_recovery": {
+          "native_ci": {
+            "mean": 1.5,
+            "ci_low": 1.5,
+            "ci_high": 1.5,
+            "std": 0.0,
+            "n": 5
+          },
+          "random_ci": {
+            "mean": 0.6665664254581725,
+            "ci_low": -0.014875312601190302,
+            "ci_high": 1.2531902251178084,
+            "std": 0.934047642210266,
+            "n": 7
+          },
+          "native_median_ci": {
+            "median": 1.5,
+            "ci_low": 1.5,
+            "ci_high": 1.5,
+            "n": 5
+          },
+          "random_median_ci": {
+            "median": 0.9858359951024057,
+            "ci_low": 0.05658774713779285,
+            "ci_high": 1.5,
+            "n": 7
+          },
+          "stat_native_gt_random": {
+            "statistic": 30.0,
+            "p_value": 0.014885349633009415,
+            "cliffs_delta": 0.7142857142857142,
+            "rank_biserial": 0.7142857142857142,
+            "median_treatment": 1.5,
+            "median_control": 0.9858359951024057,
+            "mean_treatment": 1.5,
+            "mean_control": 0.6665664254581725,
+            "n_treatment": 5,
+            "n_control": 7
+          }
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 913.0,
+          "p_value": 0.13950815660568194,
+          "cliffs_delta": 0.1412500000000001,
+          "rank_biserial": 0.1412500000000001,
+          "median_treatment": 0.7191411219584793,
+          "median_control": 0.6424074816687158,
+          "mean_treatment": 0.7149882398383564,
+          "mean_control": 0.670540966887568,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 807.5,
+          "p_value": 0.45679141514550864,
+          "cliffs_delta": 0.009374999999999911,
+          "rank_biserial": 0.009374999999999911,
+          "median_treatment": 0.0,
+          "median_control": 0.0,
+          "mean_treatment": 0.1875,
+          "mean_control": 0.11664912445518019,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "unbiased_rand_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.6764386643863457,
+            "ci_low": 0.6095653829419363,
+            "ci_high": 0.7441326730006024,
+            "std": 0.15831355831076588,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.670540966887568,
+            "ci_low": 0.6223001826378601,
+            "ci_high": 0.7165861083254924,
+            "std": 0.15329329938328964,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.6743935828654157,
+            "ci_low": 0.5634995035777788,
+            "ci_high": 0.7516472283146862,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.6424074816687158,
+            "ci_low": 0.6278093404980619,
+            "ci_high": 0.7398973068414642,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.075,
+            "ci_low": 0.0,
+            "ci_high": 0.225,
+            "std": 0.3354101966249685,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.11664912445518019,
+            "ci_low": -0.006843599200724553,
+            "ci_high": 0.2639950384724203,
+            "std": 0.44722978820625725,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 1,
+          "random_positive_damage_count": 7,
+          "native_positive_damage_frac": 0.05,
+          "random_positive_damage_frac": 0.175,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 1.5,
+              "ci_low": 1.5,
+              "ci_high": 1.5,
+              "std": 0.0,
+              "n": 1
+            },
+            "random_ci": {
+              "mean": 0.6665664254581725,
+              "ci_low": -0.014875312601190302,
+              "ci_high": 1.2531902251178084,
+              "std": 0.934047642210266,
+              "n": 7
+            },
+            "native_median_ci": {
+              "median": 1.5,
+              "ci_low": 1.5,
+              "ci_high": 1.5,
+              "n": 1
+            },
+            "random_median_ci": {
+              "median": 0.9858359951024057,
+              "ci_low": 0.05658774713779285,
+              "ci_high": 1.5,
+              "n": 7
+            },
+            "stat_native_gt_random": {
+              "statistic": 6.0,
+              "p_value": 0.18554668476134878,
+              "cliffs_delta": 0.7142857142857142,
+              "rank_biserial": 0.7142857142857142,
+              "median_treatment": 1.5,
+              "median_control": 0.9858359951024057,
+              "mean_treatment": 1.5,
+              "mean_control": 0.6665664254581725,
+              "n_treatment": 1,
+              "n_control": 7
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 392.0,
+            "p_value": 0.5530182332437841,
+            "cliffs_delta": -0.020000000000000018,
+            "rank_biserial": -0.020000000000000018,
+            "median_treatment": 0.6743935828654157,
+            "median_control": 0.6424074816687158,
+            "mean_treatment": 0.6764386643863457,
+            "mean_control": 0.670540966887568,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 371.5,
+            "p_value": 0.779289103718259,
+            "cliffs_delta": -0.07125000000000004,
+            "rank_biserial": -0.07125000000000004,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.075,
+            "mean_control": 0.11664912445518019,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        },
+        "top_selected_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.7535378152903669,
+            "ci_low": 0.6934563986539382,
+            "ci_high": 0.8111402190106872,
+            "std": 0.13979122355728923,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.670540966887568,
+            "ci_low": 0.6223001826378601,
+            "ci_high": 0.7165861083254924,
+            "std": 0.15329329938328964,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.7633042696118306,
+            "ci_low": 0.7049176896761522,
+            "ci_high": 0.8221791084289609,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.6424074816687158,
+            "ci_low": 0.6278093404980619,
+            "ci_high": 0.7398973068414642,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.3,
+            "ci_low": 0.075,
+            "ci_high": 0.6,
+            "std": 0.6155870112510924,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.11664912445518019,
+            "ci_low": -0.006843599200724553,
+            "ci_high": 0.2639950384724203,
+            "std": 0.44722978820625725,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 4,
+          "random_positive_damage_count": 7,
+          "native_positive_damage_frac": 0.2,
+          "random_positive_damage_frac": 0.175,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 1.5,
+              "ci_low": 1.5,
+              "ci_high": 1.5,
+              "std": 0.0,
+              "n": 4
+            },
+            "random_ci": {
+              "mean": 0.6665664254581725,
+              "ci_low": -0.014875312601190302,
+              "ci_high": 1.2531902251178084,
+              "std": 0.934047642210266,
+              "n": 7
+            },
+            "native_median_ci": {
+              "median": 1.5,
+              "ci_low": 1.5,
+              "ci_high": 1.5,
+              "n": 4
+            },
+            "random_median_ci": {
+              "median": 0.9858359951024057,
+              "ci_low": 0.05658774713779285,
+              "ci_high": 1.5,
+              "n": 7
+            },
+            "stat_native_gt_random": {
+              "statistic": 24.0,
+              "p_value": 0.02512628189614794,
+              "cliffs_delta": 0.7142857142857142,
+              "rank_biserial": 0.7142857142857142,
+              "median_treatment": 1.5,
+              "median_control": 0.9858359951024057,
+              "mean_treatment": 1.5,
+              "mean_control": 0.6665664254581725,
+              "n_treatment": 4,
+              "n_control": 7
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 521.0,
+            "p_value": 0.029406356270740102,
+            "cliffs_delta": 0.3025,
+            "rank_biserial": 0.3025,
+            "median_treatment": 0.7633042696118306,
+            "median_control": 0.6424074816687158,
+            "mean_treatment": 0.7535378152903669,
+            "mean_control": 0.670540966887568,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 436.0,
+            "p_value": 0.20445886571294558,
+            "cliffs_delta": 0.09000000000000008,
+            "rank_biserial": 0.09000000000000008,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.3,
+            "mean_control": 0.11664912445518019,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        }
+      }
+    },
+    "L16": {
+      "layer": 16,
+      "intact_mse_mean": 0.003700128651739002,
+      "native_units": [
+        {
+          "unit_id": 2812,
+          "group": "top",
+          "rule_features": [
+            "grad_pressure",
+            "pressure"
+          ],
+          "detection_auroc": 0.6762277477495848,
+          "ablation_damage_mse": -8.743126585386563e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.036365742696944e-07,
+          "intact_mse": 0.006644062008916762,
+          "ablation_damage_rel_intact": -0.0013159309127965375,
+          "r2_test": 0.11738132589129824
+        },
+        {
+          "unit_id": 2416,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.6158667521618354,
+          "ablation_damage_mse": 5.3664790584662114e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.5245782093819961,
+          "simulation_recovery_raw_unclipped": -0.5245782093819961,
+          "simulation_damage_mse": 8.181617033642397e-06,
+          "intact_mse": 0.007423961863253226,
+          "ablation_damage_rel_intact": 0.0007228591898223636,
+          "r2_test": -0.04708692585817853
+        },
+        {
+          "unit_id": 2601,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9993543293388734,
+          "ablation_damage_mse": -1.3526363318305812e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1266965884715319e-06,
+          "intact_mse": 0.0023353761935140938,
+          "ablation_damage_rel_intact": -0.0005791941936412584,
+          "r2_test": 0.4264520700066864
+        },
+        {
+          "unit_id": 3208,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 1.0,
+          "ablation_damage_mse": 1.0218882380286232e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.47962591382173736,
+          "simulation_recovery_raw_unclipped": -0.47962591382173736,
+          "simulation_damage_mse": 1.5120123180167866e-06,
+          "intact_mse": 0.0023353761935140938,
+          "ablation_damage_rel_intact": 0.00043756900512606305,
+          "r2_test": 0.41360943313917276
+        },
+        {
+          "unit_id": 2810,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9965342114075231,
+          "ablation_damage_mse": 1.0658559403964318e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -2.0283575002069254,
+          "simulation_damage_mse": 3.2277928312396398e-06,
+          "intact_mse": 0.008447287278841031,
+          "ablation_damage_rel_intact": 0.00012617730462891158,
+          "r2_test": 0.36571418985905224
+        },
+        {
+          "unit_id": 3235,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9991020562158084,
+          "ablation_damage_mse": -6.7022051553067286e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.5750896384124644e-06,
+          "intact_mse": 0.008451364512438886,
+          "ablation_damage_rel_intact": -0.0007930323138529,
+          "r2_test": 0.3537956379688806
+        },
+        {
+          "unit_id": 1260,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9912663238267465,
+          "ablation_damage_mse": -5.935004082857631e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.606685812788783e-06,
+          "intact_mse": 0.009146458974100824,
+          "ablation_damage_rel_intact": -0.0006488854428817036,
+          "r2_test": 0.4786420539944706
+        },
+        {
+          "unit_id": 3418,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9946157472890146,
+          "ablation_damage_mse": 6.999779543548357e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 2.06024919770296,
+          "simulation_damage_mse": -7.4215106451447355e-06,
+          "intact_mse": 0.008447287278841031,
+          "ablation_damage_rel_intact": 0.0008286422980135802,
+          "r2_test": 0.37580569299974653
+        },
+        {
+          "unit_id": 4301,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9967850915431561,
+          "ablation_damage_mse": -4.3957584239251446e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 3.874197318509687e-08,
+          "intact_mse": 0.0023353761935140938,
+          "ablation_damage_rel_intact": -0.00018822485363390206,
+          "r2_test": 0.37585268705929054
+        },
+        {
+          "unit_id": 3723,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9989621967995264,
+          "ablation_damage_mse": -1.4820907381363213e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 9.713403414934874e-07,
+          "intact_mse": 0.008632777123239066,
+          "ablation_damage_rel_intact": -0.0001716818026003376,
+          "r2_test": 0.42351678530677006
+        },
+        {
+          "unit_id": 629,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9974283857751739,
+          "ablation_damage_mse": -1.249302385986084e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.038319066992699e-05,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -1.4789672625511165e-05,
+          "r2_test": 0.4033031882299254
+        },
+        {
+          "unit_id": 514,
+          "group": "top",
+          "rule_features": [
+            "q_criterion",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.8302697220633721,
+          "ablation_damage_mse": -7.899558113422245e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 4.506619006861001e-06,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": -0.0009223182429015422,
+          "r2_test": 0.1562254986372068
+        },
+        {
+          "unit_id": 1965,
+          "group": "top",
+          "rule_features": [
+            "pressure",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.7497953105179047,
+          "ablation_damage_mse": -4.722339326690417e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.272491529874969e-06,
+          "intact_mse": 0.008588207659158797,
+          "ablation_damage_rel_intact": -0.0005498631977190803,
+          "r2_test": 0.030267281068165897
+        },
+        {
+          "unit_id": 4805,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9958043441371118,
+          "ablation_damage_mse": -5.71758249634513e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -4.621565494744573e-07,
+          "intact_mse": 0.0023340322785259104,
+          "ablation_damage_rel_intact": -0.0002449658707165133,
+          "r2_test": 0.36710444516101326
+        },
+        {
+          "unit_id": 2984,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9953166647109114,
+          "ablation_damage_mse": -5.49057449461543e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 5.632716693071416e-06,
+          "intact_mse": 0.008722542649593379,
+          "ablation_damage_rel_intact": -0.0006294694923895748,
+          "r2_test": 0.43012572347631683
+        },
+        {
+          "unit_id": 4186,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9996103687311448,
+          "ablation_damage_mse": 1.522524760844135e-05,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.0224289189134201,
+          "simulation_recovery_raw_unclipped": 1.0224289189134201,
+          "simulation_damage_mse": -3.414858440464741e-07,
+          "intact_mse": 0.008446001702253625,
+          "ablation_damage_rel_intact": 0.0018026574162986705,
+          "r2_test": 0.4300055509275592
+        },
+        {
+          "unit_id": 1529,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 1.0,
+          "ablation_damage_mse": -1.7860497791843954e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.0383157435571775e-06,
+          "intact_mse": 0.008632777123239066,
+          "ablation_damage_rel_intact": -0.00020689168195591823,
+          "r2_test": 0.372115954994501
+        },
+        {
+          "unit_id": 5099,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9863507791930549,
+          "ablation_damage_mse": 6.755601134500466e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.885856370918038,
+          "simulation_recovery_raw_unclipped": 0.885856370918038,
+          "simulation_damage_mse": 7.711088301221025e-07,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": 0.0007997513675516716,
+          "r2_test": 0.3488390032608151
+        },
+        {
+          "unit_id": 3536,
+          "group": "top",
+          "rule_features": [
+            "high_freq_energy",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.3446140552995392,
+          "ablation_damage_mse": 4.3309046304784715e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.5206800675363512,
+          "simulation_recovery_raw_unclipped": 0.5206800675363512,
+          "simulation_damage_mse": 2.075888914987445e-06,
+          "intact_mse": 0.008362673070223536,
+          "ablation_damage_rel_intact": 0.0005178852017283058,
+          "r2_test": -0.04351811063593636
+        },
+        {
+          "unit_id": 1257,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9514246575342467,
+          "ablation_damage_mse": 9.993083267545444e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 8.222447553807966,
+          "simulation_damage_mse": -7.21745198006829e-06,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": 0.00011830156710203928,
+          "r2_test": 0.3874049486372284
+        },
+        {
+          "unit_id": 3464,
+          "group": "rand",
+          "rule_features": [
+            "shock_index",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.5708098272086576,
+          "ablation_damage_mse": 1.0686722816899419e-05,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.3395009785385342,
+          "simulation_recovery_raw_unclipped": 0.3395009785385342,
+          "simulation_damage_mse": 7.058569963191985e-06,
+          "intact_mse": 0.00846706196557534,
+          "ablation_damage_rel_intact": 0.0012621524277354333,
+          "r2_test": -0.03576003770854741
+        },
+        {
+          "unit_id": 3869,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7211253975249992,
+          "ablation_damage_mse": -1.228415931109339e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.5410554371774197e-06,
+          "intact_mse": 0.009234786019078456,
+          "ablation_damage_rel_intact": -0.0013302050837328471,
+          "r2_test": -0.06796470329692705
+        },
+        {
+          "unit_id": 345,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.6083221888454712,
+          "ablation_damage_mse": -1.6529156823708036e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.6578141753598175e-05,
+          "intact_mse": 0.007677905831087628,
+          "ablation_damage_rel_intact": -0.0021528209885863818,
+          "r2_test": -0.002535334362994357
+        },
+        {
+          "unit_id": 4563,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.6578746395645502,
+          "ablation_damage_mse": -2.532389373754995e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.524585624996689e-07,
+          "intact_mse": 0.00020444614443704268,
+          "ablation_damage_rel_intact": -0.0012386584096958783,
+          "r2_test": 0.16183695889888172
+        },
+        {
+          "unit_id": 2383,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7999634076350791,
+          "ablation_damage_mse": 3.3548881219758186e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.222816011490107,
+          "simulation_recovery_raw_unclipped": -0.222816011490107,
+          "simulation_damage_mse": 4.102410912310006e-06,
+          "intact_mse": 0.007780034150528081,
+          "ablation_damage_rel_intact": 0.0004312176600557573,
+          "r2_test": 0.04203653295309995
+        },
+        {
+          "unit_id": 3978,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6798823251693751,
+          "ablation_damage_mse": 4.099311354366364e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 1.7165040338983464,
+          "simulation_damage_mse": -2.9371731216087937e-06,
+          "intact_mse": 0.008451364512438886,
+          "ablation_damage_rel_intact": 0.00048504727820553343,
+          "r2_test": 0.12134659157029626
+        },
+        {
+          "unit_id": 3576,
+          "group": "rand",
+          "rule_features": [
+            "kinetic_energy",
+            "speed"
+          ],
+          "detection_auroc": 0.6722211440642267,
+          "ablation_damage_mse": 1.0055474717773905e-05,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.5129802249301237,
+          "simulation_recovery_raw_unclipped": 0.5129802249301237,
+          "simulation_damage_mse": 4.897215035271074e-06,
+          "intact_mse": 0.008073819917626679,
+          "ablation_damage_rel_intact": 0.001245442036002742,
+          "r2_test": 0.017099252677054255
+        },
+        {
+          "unit_id": 841,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9084009482479135,
+          "ablation_damage_mse": -2.9342390917008743e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.528632532834308e-07,
+          "intact_mse": 0.0023359601441370614,
+          "ablation_damage_rel_intact": -0.00012561169323925726,
+          "r2_test": 0.1651449858176034
+        },
+        {
+          "unit_id": 2273,
+          "group": "rand",
+          "rule_features": [
+            "buoyancy_flux",
+            "vel_y"
+          ],
+          "detection_auroc": 0.7673630146373553,
+          "ablation_damage_mse": -1.4845063560642302e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 4.51291271019727e-07,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": -0.0001733245422392586,
+          "r2_test": 0.03188228023726358
+        },
+        {
+          "unit_id": 993,
+          "group": "rand",
+          "rule_features": [
+            "vel_x",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.6820356637435715,
+          "ablation_damage_mse": 2.9110771606610797e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.5385168880913968,
+          "simulation_recovery_raw_unclipped": 0.5385168880913968,
+          "simulation_damage_mse": 1.343412947107936e-06,
+          "intact_mse": 0.0076421914950230985,
+          "ablation_damage_rel_intact": 0.0003809217764532553,
+          "r2_test": 0.14420717778950976
+        },
+        {
+          "unit_id": 3221,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.4611685824567668,
+          "ablation_damage_mse": -1.5613284176652087e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.837201807575184e-06,
+          "intact_mse": 0.008438778507979805,
+          "ablation_damage_rel_intact": -0.00018501829571706147,
+          "r2_test": 0.11389471405493323
+        },
+        {
+          "unit_id": 788,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.3967043252176497,
+          "ablation_damage_mse": 2.5641065803938545e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -1.0396645934312667,
+          "simulation_damage_mse": 5.229917405813467e-07,
+          "intact_mse": 0.009596946288638719,
+          "ablation_damage_rel_intact": 2.671794238509155e-05,
+          "r2_test": 0.3483518550057577
+        },
+        {
+          "unit_id": 3885,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8177236144048657,
+          "ablation_damage_mse": 6.3344050431624055e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.3489640406435146,
+          "simulation_recovery_raw_unclipped": 1.3489640406435146,
+          "simulation_damage_mse": -2.21047957893461e-06,
+          "intact_mse": 0.009375531430123374,
+          "ablation_damage_rel_intact": 0.0006756315724284675,
+          "r2_test": 0.11828548561678409
+        },
+        {
+          "unit_id": 1807,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8351186625418263,
+          "ablation_damage_mse": 4.921166691929102e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9790644035720623,
+          "simulation_recovery_raw_unclipped": 0.9790644035720623,
+          "simulation_damage_mse": 1.0302755981683731e-08,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": 5.030577657261147e-05,
+          "r2_test": 0.18719188689339894
+        },
+        {
+          "unit_id": 223,
+          "group": "rand",
+          "rule_features": [
+            "speed",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8762673628732953,
+          "ablation_damage_mse": 3.300515345472377e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 2.7616304142652637,
+          "simulation_damage_mse": -5.814288215333363e-07,
+          "intact_mse": 0.002335435752002013,
+          "ablation_damage_rel_intact": 0.00014132332012258664,
+          "r2_test": 0.16270435339452183
+        },
+        {
+          "unit_id": 2543,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7609571141717408,
+          "ablation_damage_mse": -3.637798727140762e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.788759959708841e-06,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -0.0004306551628767351,
+          "r2_test": 0.11889375272141778
+        },
+        {
+          "unit_id": 4956,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.6609898177403687,
+          "ablation_damage_mse": 5.024209940529545e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.25094526519763644,
+          "simulation_recovery_raw_unclipped": 0.25094526519763644,
+          "simulation_damage_mse": 3.763408244594757e-06,
+          "intact_mse": 0.008447068365967425,
+          "ablation_damage_rel_intact": 0.0005947874128942657,
+          "r2_test": -0.0029154133877282717
+        },
+        {
+          "unit_id": 3807,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8699624016071263,
+          "ablation_damage_mse": 4.923133019474335e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 2.2653966106303995,
+          "simulation_damage_mse": -6.229715836525429e-06,
+          "intact_mse": 0.009089059731195448,
+          "ablation_damage_rel_intact": 0.0005416548206890439,
+          "r2_test": 0.2004345812636209
+        },
+        {
+          "unit_id": 2794,
+          "group": "rand",
+          "rule_features": [
+            "buoyancy_flux",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.6678792754951315,
+          "ablation_damage_mse": 1.6647754819132388e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.4842857455038133,
+          "simulation_recovery_raw_unclipped": -0.4842857455038133,
+          "simulation_damage_mse": 2.4710025172680616e-06,
+          "intact_mse": 0.008873841019521933,
+          "ablation_damage_rel_intact": 0.00018760483516249896,
+          "r2_test": -0.007896180645095008
+        },
+        {
+          "unit_id": 1858,
+          "group": "rand",
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7137888478870256,
+          "ablation_damage_mse": -7.579719181194378e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.4752398271866696e-06,
+          "intact_mse": 0.0015212430424185186,
+          "ablation_damage_rel_intact": -0.0004982582641207237,
+          "r2_test": -0.03480926051527433
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "group": "random_dir",
+          "rule_features": [
+            "q_criterion",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.39195494449499685,
+          "ablation_damage_mse": 5.1999578545292025e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.9651200489172193,
+          "simulation_recovery_raw_unclipped": -0.9651200489172193,
+          "simulation_damage_mse": 1.0218541433459905e-05,
+          "intact_mse": 0.007544847278040834,
+          "ablation_damage_rel_intact": 0.0006892065090534563,
+          "r2_test": 0.004520722866049431
+        },
+        {
+          "unit_id": 1,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.7625339471710832,
+          "ablation_damage_mse": -1.8455341432854766e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 7.788296898070257e-06,
+          "intact_mse": 0.006312797899454381,
+          "ablation_damage_rel_intact": -0.000292348047947589,
+          "r2_test": 0.06162057071020488
+        },
+        {
+          "unit_id": 2,
+          "group": "random_dir",
+          "rule_features": [
+            "coord_t",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.7755260084161346,
+          "ablation_damage_mse": 3.015091351699084e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -2.7851280553873035,
+          "simulation_damage_mse": 1.141250686487183e-05,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": 0.0003520290271631416,
+          "r2_test": -0.09700573681121027
+        },
+        {
+          "unit_id": 3,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "speed"
+          ],
+          "detection_auroc": 0.9145177382720089,
+          "ablation_damage_mse": 2.425168531772215e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 5.198968142145831,
+          "simulation_damage_mse": -1.018320540424611e-05,
+          "intact_mse": 0.008305449932549891,
+          "ablation_damage_rel_intact": 0.0002919972489359955,
+          "r2_test": 0.3286805785171656
+        },
+        {
+          "unit_id": 4,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "density"
+          ],
+          "detection_auroc": 0.577298420242072,
+          "ablation_damage_mse": 5.082333700556774e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.3529066979117175,
+          "simulation_recovery_raw_unclipped": 1.3529066979117175,
+          "simulation_damage_mse": -1.7935896039489307e-06,
+          "intact_mse": 0.008447068365967425,
+          "ablation_damage_rel_intact": 0.0006016683516415504,
+          "r2_test": -0.033212302827691165
+        },
+        {
+          "unit_id": 5,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6479826778007771,
+          "ablation_damage_mse": -2.24199516196677e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.294863861607155e-06,
+          "intact_mse": 0.008447871229463999,
+          "ablation_damage_rel_intact": -0.00026539173015349433,
+          "r2_test": 0.14471664112273241
+        },
+        {
+          "unit_id": 6,
+          "group": "random_dir",
+          "rule_features": [
+            "kinetic_energy",
+            "speed"
+          ],
+          "detection_auroc": 0.6641727353729141,
+          "ablation_damage_mse": 1.774404950083408e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.20392980933737687,
+          "simulation_recovery_raw_unclipped": 0.20392980933737687,
+          "simulation_damage_mse": 1.412550886925601e-06,
+          "intact_mse": 0.0077125044917920604,
+          "ablation_damage_rel_intact": 0.00023006857911612606,
+          "r2_test": -0.03554403585158683
+        },
+        {
+          "unit_id": 7,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9418840778988613,
+          "ablation_damage_mse": 3.0467635951936245e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.022624801788204727,
+          "simulation_recovery_raw_unclipped": -0.022624801788204727,
+          "simulation_damage_mse": 3.1156960176303983e-06,
+          "intact_mse": 0.009368357510538772,
+          "ablation_damage_rel_intact": 0.00032521854459984065,
+          "r2_test": 0.2545777440761986
+        },
+        {
+          "unit_id": 8,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5369464128562534,
+          "ablation_damage_mse": 3.892093786816986e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 1.976722421433904,
+          "simulation_damage_mse": -3.8014952679077396e-06,
+          "intact_mse": 0.008236245477064585,
+          "ablation_damage_rel_intact": 0.000472556797533866,
+          "r2_test": 0.15262579045058822
+        },
+        {
+          "unit_id": 9,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_x",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7203214642441376,
+          "ablation_damage_mse": -2.0789249219888006e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.4475642678444274e-06,
+          "intact_mse": 0.008098704242456733,
+          "ablation_damage_rel_intact": -0.0002566984618148572,
+          "r2_test": 0.06582786710363175
+        },
+        {
+          "unit_id": 10,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.60125812697316,
+          "ablation_damage_mse": -3.923384781501227e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.4469691222984693e-06,
+          "intact_mse": 0.00750523179132756,
+          "ablation_damage_rel_intact": -5.227533126307997e-05,
+          "r2_test": -0.08234923896975066
+        },
+        {
+          "unit_id": 11,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.8114931072159195,
+          "ablation_damage_mse": -9.345703801955096e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.456269486283418e-07,
+          "intact_mse": 0.00807749447471906,
+          "ablation_damage_rel_intact": -0.00011570052854939451,
+          "r2_test": 0.06361415137788229
+        },
+        {
+          "unit_id": 12,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7593613538873133,
+          "ablation_damage_mse": -2.234184876215295e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.1815074003607151e-06,
+          "intact_mse": 0.0023190055185295932,
+          "ablation_damage_rel_intact": -0.0009634236992538491,
+          "r2_test": 0.06015845320657898
+        },
+        {
+          "unit_id": 13,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7925419829767657,
+          "ablation_damage_mse": -6.358491503988262e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.5849723190040095e-09,
+          "intact_mse": 0.008175911690358362,
+          "ablation_damage_rel_intact": -0.000777710394145885,
+          "r2_test": 0.018811415583089186
+        },
+        {
+          "unit_id": 14,
+          "group": "random_dir",
+          "rule_features": [
+            "coord_t",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7559171862594436,
+          "ablation_damage_mse": -3.0155133572407067e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.6287489163223654e-06,
+          "intact_mse": 0.008722542649593379,
+          "ablation_damage_rel_intact": -0.0003457149455194199,
+          "r2_test": 0.06283988040178423
+        },
+        {
+          "unit_id": 15,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.8868517477433265,
+          "ablation_damage_mse": 4.1303633224742953e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -7.387627005653014,
+          "simulation_damage_mse": 3.464394694674411e-06,
+          "intact_mse": 0.008332791534712669,
+          "ablation_damage_rel_intact": 4.956758254148551e-05,
+          "r2_test": 0.33856640234512514
+        },
+        {
+          "unit_id": 16,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_x",
+            "buoyancy_flux"
+          ],
+          "detection_auroc": 0.8465104285591143,
+          "ablation_damage_mse": 5.584158770943759e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.1299229337536478,
+          "simulation_recovery_raw_unclipped": 0.1299229337536478,
+          "simulation_damage_mse": 4.858648480876582e-06,
+          "intact_mse": 0.009419101883395342,
+          "ablation_damage_rel_intact": 0.0005928546945855903,
+          "r2_test": 0.1691547526563375
+        },
+        {
+          "unit_id": 17,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.6391109072970615,
+          "ablation_damage_mse": -9.181843779515475e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.1171789537911536e-06,
+          "intact_mse": 0.008899386799384956,
+          "ablation_damage_rel_intact": -0.0010317389260031153,
+          "r2_test": 0.1673782555876262
+        },
+        {
+          "unit_id": 18,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.38694711388415337,
+          "ablation_damage_mse": -3.5496627788234036e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.8077575987263117e-06,
+          "intact_mse": 0.008889227722647774,
+          "ablation_damage_rel_intact": -0.00039932184090416884,
+          "r2_test": 0.17679779317732403
+        },
+        {
+          "unit_id": 19,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.6393227639707665,
+          "ablation_damage_mse": -5.123786195326829e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 7.367532930402376e-06,
+          "intact_mse": 0.008292216565450872,
+          "ablation_damage_rel_intact": -6.179030846899174e-05,
+          "r2_test": 0.0935179777808296
+        },
+        {
+          "unit_id": 20,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.48055889992160256,
+          "ablation_damage_mse": -8.047609753703e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.8104718719769153e-06,
+          "intact_mse": 0.00928555751966087,
+          "ablation_damage_rel_intact": -0.0008666802974185052,
+          "r2_test": 0.03965393997195288
+        },
+        {
+          "unit_id": 21,
+          "group": "random_dir",
+          "rule_features": [
+            "kinetic_energy",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9145823042325423,
+          "ablation_damage_mse": -7.6672257307564e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.9248241162349586e-08,
+          "intact_mse": 0.009393302296729189,
+          "ablation_damage_rel_intact": -0.0008162439031276503,
+          "r2_test": 0.09333103916638119
+        },
+        {
+          "unit_id": 22,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "vel_y"
+          ],
+          "detection_auroc": 0.7602092354085617,
+          "ablation_damage_mse": 1.0878757166210562e-05,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9286889950273047,
+          "simulation_recovery_raw_unclipped": 0.9286889950273047,
+          "simulation_damage_mse": 7.757751063763862e-07,
+          "intact_mse": 0.008240038936946803,
+          "ablation_damage_rel_intact": 0.0013202312814460141,
+          "r2_test": 0.11495545611629532
+        },
+        {
+          "unit_id": 23,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.513415928875967,
+          "ablation_damage_mse": -3.907950258508208e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.8672408234342583e-06,
+          "intact_mse": 0.00966961029007507,
+          "ablation_damage_rel_intact": -0.0004041476482371991,
+          "r2_test": 0.08583914416287242
+        },
+        {
+          "unit_id": 24,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7761442985146971,
+          "ablation_damage_mse": -1.3845797184330877e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.505133579688845e-06,
+          "intact_mse": 0.00842802147508337,
+          "ablation_damage_rel_intact": -0.00016428288921215744,
+          "r2_test": 0.14098315203280687
+        },
+        {
+          "unit_id": 25,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6663683320033504,
+          "ablation_damage_mse": -2.5503677534288727e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.423972773613059e-07,
+          "intact_mse": 0.007901180420276432,
+          "ablation_damage_rel_intact": -0.0003227831308042529,
+          "r2_test": 0.07708565930532785
+        },
+        {
+          "unit_id": 26,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.6774515812828654,
+          "ablation_damage_mse": -2.4682227603989304e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.6145221454498824e-06,
+          "intact_mse": 0.007854037173274264,
+          "ablation_damage_rel_intact": -0.0003142616600394435,
+          "r2_test": 0.0920615824386326
+        },
+        {
+          "unit_id": 27,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6919380046071861,
+          "ablation_damage_mse": 3.812779482359474e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 1.565165222350831,
+          "simulation_damage_mse": -2.154850363922378e-06,
+          "intact_mse": 0.008421148752603358,
+          "ablation_damage_rel_intact": 0.0004527623954781714,
+          "r2_test": 0.2157091499390844
+        },
+        {
+          "unit_id": 28,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8187658344101107,
+          "ablation_damage_mse": -6.026877173326284e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.871880724024777e-05,
+          "intact_mse": 0.00689529735879546,
+          "ablation_damage_rel_intact": -0.0008740561659410527,
+          "r2_test": 0.19726429142851842
+        },
+        {
+          "unit_id": 29,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8818708227584449,
+          "ablation_damage_mse": -1.0668686741155398e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0309842309652595e-05,
+          "intact_mse": 0.00913802221680271,
+          "ablation_damage_rel_intact": -0.0011675050122301786,
+          "r2_test": 0.2204719794247002
+        },
+        {
+          "unit_id": 30,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.47854111192976584,
+          "ablation_damage_mse": 5.053608447269653e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.7140460015193913,
+          "simulation_recovery_raw_unclipped": -0.7140460015193913,
+          "simulation_damage_mse": 8.662117352287169e-07,
+          "intact_mse": 0.008523818041794584,
+          "ablation_damage_rel_intact": 5.928808454025606e-05,
+          "r2_test": -0.02053431078905721
+        },
+        {
+          "unit_id": 31,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7891437716724461,
+          "ablation_damage_mse": -4.308453384282984e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -6.85116162912891e-06,
+          "intact_mse": 0.00845266804103062,
+          "ablation_damage_rel_intact": -0.0005097152003201046,
+          "r2_test": 0.06162681357602129
+        },
+        {
+          "unit_id": 32,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.660352225189104,
+          "ablation_damage_mse": -4.343936780060176e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.6727003589476226e-06,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -0.0005142502215930508,
+          "r2_test": 0.1305721435243914
+        },
+        {
+          "unit_id": 33,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.6829308151116397,
+          "ablation_damage_mse": -5.951878620180651e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 4.39333359736338e-06,
+          "intact_mse": 0.009525615232632845,
+          "ablation_damage_rel_intact": -0.0006248287878735518,
+          "r2_test": -0.024044705595634763
+        },
+        {
+          "unit_id": 34,
+          "group": "random_dir",
+          "rule_features": [
+            "vel_y",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.4804295708004086,
+          "ablation_damage_mse": -3.5171251511201262e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.3243046598508954e-06,
+          "intact_mse": 0.009368357510538772,
+          "ablation_damage_rel_intact": -0.0003754260175050078,
+          "r2_test": -0.051301606448996395
+        },
+        {
+          "unit_id": 35,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8002716380390661,
+          "ablation_damage_mse": -1.6925258705668966e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.26254280480498e-06,
+          "intact_mse": 0.008447126704368202,
+          "ablation_damage_rel_intact": -0.00020036705137751584,
+          "r2_test": 0.06517493427687082
+        },
+        {
+          "unit_id": 36,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "vel_y"
+          ],
+          "detection_auroc": 0.9673540308259746,
+          "ablation_damage_mse": -1.3056458101345925e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.967763409993495e-06,
+          "intact_mse": 0.008447871229463999,
+          "ablation_damage_rel_intact": -0.0001545532329406588,
+          "r2_test": 0.2456641720780982
+        },
+        {
+          "unit_id": 37,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.6643602525560763,
+          "ablation_damage_mse": 2.3100383259588853e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.2713899466674856,
+          "simulation_recovery_raw_unclipped": 0.2713899466674856,
+          "simulation_damage_mse": 1.6831171478770557e-06,
+          "intact_mse": 0.00798740453069513,
+          "ablation_damage_rel_intact": 0.00028921013287762403,
+          "r2_test": -0.0820780608457834
+        },
+        {
+          "unit_id": 38,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7049665605509645,
+          "ablation_damage_mse": -1.2001347386103589e-05,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.387361746514216e-06,
+          "intact_mse": 0.009531557425361825,
+          "ablation_damage_rel_intact": -0.0012591171462610047,
+          "r2_test": 0.09790712059344397
+        },
+        {
+          "unit_id": 39,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.49060734322716276,
+          "ablation_damage_mse": -8.190061748791777e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.043935012352449e-07,
+          "intact_mse": 0.0017959144625478984,
+          "ablation_damage_rel_intact": -0.00045603852048788524,
+          "r2_test": 0.036127928247200236
+        }
+      ],
+      "summary": {
+        "n_native": 40,
+        "n_random": 40,
+        "native_auroc_ci": {
+          "mean": 0.8061971826332881,
+          "ci_low": 0.7490516103271794,
+          "ci_high": 0.8625035999004503,
+          "std": 0.1847293029173604,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.698817892686355,
+          "ci_low": 0.6515219114477568,
+          "ci_high": 0.7438722255863839,
+          "std": 0.1498073606486466,
+          "n": 40
+        },
+        "native_auroc_median_ci": {
+          "median": 0.8239966682341189,
+          "ci_low": 0.7174571227060124,
+          "ci_high": 0.9688877183636508,
+          "n": 40
+        },
+        "random_auroc_median_ci": {
+          "median": 0.6984522825790753,
+          "ci_low": 0.6622624802810091,
+          "ci_high": 0.7690299777936089,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.25469078195358563,
+          "ci_low": 0.051130584417424456,
+          "ci_high": 0.46387575814639703,
+          "std": 0.6613035303985777,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": 0.09212618826181793,
+          "ci_low": -0.07702582006886481,
+          "ci_high": 0.27146546013782274,
+          "std": 0.5701389961422275,
+          "n": 40
+        },
+        "native_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.12547263259881822,
+          "n": 40
+        },
+        "random_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 40
+        },
+        "native_positive_damage_count": 20,
+        "random_positive_damage_count": 13,
+        "native_positive_damage_frac": 0.5,
+        "random_positive_damage_frac": 0.325,
+        "positive_damage_only_recovery": {
+          "native_ci": {
+            "mean": 0.5093815639071712,
+            "ci_low": 0.12355414558784525,
+            "ci_high": 0.8741956544445876,
+            "std": 0.8724097370562974,
+            "n": 20
+          },
+          "random_ci": {
+            "mean": 0.28346519465174747,
+            "ci_low": -0.22463472550638544,
+            "ci_high": 0.8157845851132027,
+            "std": 0.9988404606083788,
+            "n": 13
+          },
+          "native_median_ci": {
+            "median": 0.529598477813874,
+            "ci_low": 0.014064626853764722,
+            "ci_high": 1.1856964797784673,
+            "n": 20
+          },
+          "random_median_ci": {
+            "median": 0.20392980933737687,
+            "ci_low": -0.7140460015193913,
+            "ci_high": 1.3529066979117175,
+            "n": 13
+          },
+          "stat_native_gt_random": {
+            "statistic": 149.5,
+            "p_value": 0.24021964238495663,
+            "cliffs_delta": 0.1499999999999999,
+            "rank_biserial": 0.1499999999999999,
+            "median_treatment": 0.529598477813874,
+            "median_control": 0.20392980933737687,
+            "mean_treatment": 0.5093815639071712,
+            "mean_control": 0.28346519465174747,
+            "n_treatment": 20,
+            "n_control": 13
+          }
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 1093.0,
+          "p_value": 0.0024419061843310467,
+          "cliffs_delta": 0.36624999999999996,
+          "rank_biserial": 0.36624999999999996,
+          "median_treatment": 0.8239966682341189,
+          "median_control": 0.6984522825790753,
+          "mean_treatment": 0.8061971826332881,
+          "mean_control": 0.698817892686355,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 897.5,
+          "p_value": 0.1477678460985411,
+          "cliffs_delta": 0.12187499999999996,
+          "rank_biserial": 0.12187499999999996,
+          "median_treatment": 0.0,
+          "median_control": 0.0,
+          "mean_treatment": 0.25469078195358563,
+          "mean_control": 0.09212618826181793,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "unbiased_rand_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.7064279280518497,
+            "ci_low": 0.6487935418337403,
+            "ci_high": 0.7616948889933234,
+            "std": 0.13248860033628707,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.698817892686355,
+            "ci_low": 0.6515219114477568,
+            "ci_high": 0.7438722255863839,
+            "std": 0.1498073606486466,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.6979122558152986,
+            "ci_low": 0.6644345466177501,
+            "ci_high": 0.7836632111362172,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.6984522825790753,
+            "ci_low": 0.6622624802810091,
+            "ci_high": 0.7690299777936089,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.3381435021989673,
+            "ci_low": 0.047662961267602416,
+            "ci_high": 0.6482465274271049,
+            "std": 0.6980051943880321,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.09212618826181793,
+            "ci_low": -0.07702582006886481,
+            "ci_high": 0.27146546013782274,
+            "std": 0.5701389961422275,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.5257485565107602,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 12,
+          "random_positive_damage_count": 13,
+          "native_positive_damage_frac": 0.6,
+          "random_positive_damage_frac": 0.325,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 0.5635725036649456,
+              "ci_low": 0.0951342469765166,
+              "ci_high": 1.0094214251718097,
+              "std": 0.8384220425300231,
+              "n": 12
+            },
+            "random_ci": {
+              "mean": 0.28346519465174747,
+              "ci_low": -0.22463472550638544,
+              "ci_high": 0.8157845851132027,
+              "std": 0.9988404606083788,
+              "n": 13
+            },
+            "native_median_ci": {
+              "median": 0.5257485565107602,
+              "ci_low": 0.014064626853764722,
+              "ci_high": 1.4244820203217574,
+              "n": 12
+            },
+            "random_median_ci": {
+              "median": 0.20392980933737687,
+              "ci_low": -0.7140460015193913,
+              "ci_high": 1.3529066979117175,
+              "n": 13
+            },
+            "stat_native_gt_random": {
+              "statistic": 92.5,
+              "p_value": 0.2214587402510687,
+              "cliffs_delta": 0.1858974358974359,
+              "rank_biserial": 0.1858974358974359,
+              "median_treatment": 0.5257485565107602,
+              "median_control": 0.20392980933737687,
+              "mean_treatment": 0.5635725036649456,
+              "mean_control": 0.28346519465174747,
+              "n_treatment": 12,
+              "n_control": 13
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 412.0,
+            "p_value": 0.42844502989895306,
+            "cliffs_delta": 0.030000000000000027,
+            "rank_biserial": 0.030000000000000027,
+            "median_treatment": 0.6979122558152986,
+            "median_control": 0.6984522825790753,
+            "mean_treatment": 0.7064279280518497,
+            "mean_control": 0.698817892686355,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 483.5,
+            "p_value": 0.07287750097240459,
+            "cliffs_delta": 0.20875,
+            "rank_biserial": 0.20875,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.3381435021989673,
+            "mean_control": 0.09212618826181793,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        },
+        "top_selected_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.9059664372147266,
+            "ci_low": 0.8226828956501818,
+            "ci_high": 0.9735981455049197,
+            "std": 0.17758677305909207,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.698817892686355,
+            "ci_low": 0.6515219114477568,
+            "ci_high": 0.7438722255863839,
+            "std": 0.1498073606486466,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.9955605044240117,
+            "ci_low": 0.9688877183636508,
+            "ci_high": 0.9981952912873502,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.6984522825790753,
+            "ci_low": 0.6622624802810091,
+            "ci_high": 0.7690299777936089,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.1712380617082038,
+            "ci_low": -0.09703605252878497,
+            "ci_high": 0.4453470343764373,
+            "std": 0.6291173422582796,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.09212618826181793,
+            "ci_low": -0.07702582006886481,
+            "ci_high": 0.27146546013782274,
+            "std": 0.5701389961422275,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 8,
+          "random_positive_damage_count": 13,
+          "native_positive_damage_frac": 0.4,
+          "random_positive_damage_frac": 0.325,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 0.4280951542705095,
+              "ci_low": -0.2346769902925286,
+              "ci_high": 1.047744778634049,
+              "std": 0.9739690346313324,
+              "n": 8
+            },
+            "random_ci": {
+              "mean": 0.28346519465174747,
+              "ci_low": -0.22463472550638544,
+              "ci_high": 0.8157845851132027,
+              "std": 0.9988404606083788,
+              "n": 13
+            },
+            "native_median_ci": {
+              "median": 0.7032682192271946,
+              "ci_low": -0.5245782093819961,
+              "ci_high": 1.5,
+              "n": 8
+            },
+            "random_median_ci": {
+              "median": 0.20392980933737687,
+              "ci_low": -0.7140460015193913,
+              "ci_high": 1.3529066979117175,
+              "n": 13
+            },
+            "stat_native_gt_random": {
+              "statistic": 57.0,
+              "p_value": 0.37128097032819607,
+              "cliffs_delta": 0.09615384615384626,
+              "rank_biserial": 0.09615384615384626,
+              "median_treatment": 0.7032682192271946,
+              "median_control": 0.20392980933737687,
+              "mean_treatment": 0.4280951542705095,
+              "mean_control": 0.28346519465174747,
+              "n_treatment": 8,
+              "n_control": 13
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 681.0,
+            "p_value": 5.446264432795488e-06,
+            "cliffs_delta": 0.7024999999999999,
+            "rank_biserial": 0.7024999999999999,
+            "median_treatment": 0.9955605044240117,
+            "median_control": 0.6984522825790753,
+            "mean_treatment": 0.9059664372147266,
+            "mean_control": 0.698817892686355,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 414.0,
+            "p_value": 0.40181284198462125,
+            "cliffs_delta": 0.03499999999999992,
+            "rank_biserial": 0.03499999999999992,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.1712380617082038,
+            "mean_control": 0.09212618826181793,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        }
+      }
+    },
+    "L27": {
+      "layer": 27,
+      "intact_mse_mean": 0.003700128651739002,
+      "native_units": [
+        {
+          "unit_id": 1122,
+          "group": "top",
+          "rule_features": [
+            "grad_pressure",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.6252083951367484,
+          "ablation_damage_mse": -2.9761849873466417e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.134254489443265e-06,
+          "intact_mse": 0.00828172517776693,
+          "ablation_damage_rel_intact": -0.00035936775528088306,
+          "r2_test": 0.13615025778275203
+        },
+        {
+          "unit_id": 1635,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9299277904021843,
+          "ablation_damage_mse": -2.973683876916766e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.4245382519438863e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": -3.0397969846274627e-05,
+          "r2_test": 0.4100443893509349
+        },
+        {
+          "unit_id": 2227,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9816295162733999,
+          "ablation_damage_mse": -3.182132786605507e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 8.160204743035138e-07,
+          "intact_mse": 0.009511328673397657,
+          "ablation_damage_rel_intact": -0.0003345623829792664,
+          "r2_test": 0.3342396928298935
+        },
+        {
+          "unit_id": 3462,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.999326818440734,
+          "ablation_damage_mse": -3.082648618146777e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.593770765699446e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": -0.0003151184309417727,
+          "r2_test": 0.38787571038213586
+        },
+        {
+          "unit_id": 2683,
+          "group": "top",
+          "rule_features": [
+            "grad_pressure",
+            "shock_index"
+          ],
+          "detection_auroc": 0.7127480823085353,
+          "ablation_damage_mse": 6.843474693596363e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 3.6304116696436166,
+          "simulation_damage_mse": -1.8001155694946647e-06,
+          "intact_mse": 0.008652433913084678,
+          "ablation_damage_rel_intact": 7.909305938131881e-05,
+          "r2_test": 0.2963018716768331
+        },
+        {
+          "unit_id": 2479,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9758094190182265,
+          "ablation_damage_mse": -6.057098289602436e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 3.223223757231608e-06,
+          "intact_mse": 0.008632777123239066,
+          "ablation_damage_rel_intact": -7.016396001462087e-05,
+          "r2_test": 0.35203606594171566
+        },
+        {
+          "unit_id": 4762,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7824611398963731,
+          "ablation_damage_mse": 3.1453573683393188e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.3210767425109669,
+          "simulation_recovery_raw_unclipped": 0.3210767425109669,
+          "simulation_damage_mse": 2.135456270480063e-06,
+          "intact_mse": 0.009030866025568685,
+          "ablation_damage_rel_intact": 0.0003482896722291882,
+          "r2_test": 0.3348921903382167
+        },
+        {
+          "unit_id": 2059,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9920231133389028,
+          "ablation_damage_mse": -2.9087677830830216e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 6.019981810823083e-07,
+          "intact_mse": 0.00987227367295418,
+          "ablation_damage_rel_intact": -0.0002946401081604094,
+          "r2_test": 0.4241805407536494
+        },
+        {
+          "unit_id": 4332,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9997027838056564,
+          "ablation_damage_mse": -5.156825864105485e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.7332104107481427e-07,
+          "intact_mse": 0.003300294698419748,
+          "ablation_damage_rel_intact": -0.00015625349654417678,
+          "r2_test": 0.3129439881516155
+        },
+        {
+          "unit_id": 1456,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9999464854306586,
+          "ablation_damage_mse": 3.7021777643531095e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.6066201746062454,
+          "simulation_recovery_raw_unclipped": 0.6066201746062454,
+          "simulation_damage_mse": 1.456362042517867e-06,
+          "intact_mse": 0.00915537120818044,
+          "ablation_damage_rel_intact": 0.00040437221820572325,
+          "r2_test": 0.3277985581906636
+        },
+        {
+          "unit_id": 3321,
+          "group": "top",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9455487945841997,
+          "ablation_damage_mse": -7.811177056282759e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 3.476379788480699e-06,
+          "intact_mse": 0.009736364081618376,
+          "ablation_damage_rel_intact": -8.022683817080635e-05,
+          "r2_test": 0.5085841892200762
+        },
+        {
+          "unit_id": 2595,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9962379007310143,
+          "ablation_damage_mse": -8.753122529014945e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.0049046725034714e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": -8.947728329940128e-05,
+          "r2_test": 0.25987570815649175
+        },
+        {
+          "unit_id": 1861,
+          "group": "top",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9010525078752094,
+          "ablation_damage_mse": -1.803927261789795e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -9.929681255016476e-07,
+          "intact_mse": 0.009602741582057206,
+          "ablation_damage_rel_intact": -0.0001878554417180809,
+          "r2_test": 0.41155117084686443
+        },
+        {
+          "unit_id": 1145,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9923814703119593,
+          "ablation_damage_mse": 3.535346877470147e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 4.90490988910913,
+          "simulation_damage_mse": -1.380521098326426e-06,
+          "intact_mse": 0.009602741582057206,
+          "ablation_damage_rel_intact": 3.681601599805423e-05,
+          "r2_test": 0.35268091438625815
+        },
+        {
+          "unit_id": 5049,
+          "group": "top",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.989108354184228,
+          "ablation_damage_mse": 1.3504177331924438e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 31.268318965517242,
+          "simulation_damage_mse": -4.087487468495965e-06,
+          "intact_mse": 0.009801089516258799,
+          "ablation_damage_rel_intact": 1.3778240988560353e-05,
+          "r2_test": 0.41026954757653866
+        },
+        {
+          "unit_id": 25,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 1.0,
+          "ablation_damage_mse": 9.65574145084247e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9814045928074902,
+          "simulation_recovery_raw_unclipped": 0.9814045928074902,
+          "simulation_damage_mse": 1.795524440240115e-08,
+          "intact_mse": 0.008906182348255243,
+          "ablation_damage_rel_intact": 0.0001084161661213899,
+          "r2_test": 0.3549855772403301
+        },
+        {
+          "unit_id": 2602,
+          "group": "top",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9798815160340077,
+          "ablation_damage_mse": 2.4584296625107527e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.32560286962389456,
+          "simulation_recovery_raw_unclipped": 0.32560286962389456,
+          "simulation_damage_mse": 1.6579579096287489e-06,
+          "intact_mse": 0.009406321929418482,
+          "ablation_damage_rel_intact": 0.000261359294386959,
+          "r2_test": 0.44221297761957645
+        },
+        {
+          "unit_id": 2705,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9987414472717515,
+          "ablation_damage_mse": -1.1873344192281365e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.1577143343165517e-06,
+          "intact_mse": 0.009406321929418482,
+          "ablation_damage_rel_intact": -0.00012622727863358517,
+          "r2_test": 0.3384334864797568
+        },
+        {
+          "unit_id": 1230,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9536963717790615,
+          "ablation_damage_mse": 1.7471594446760719e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -1.1104799222445187,
+          "simulation_damage_mse": 3.6873449289487326e-06,
+          "intact_mse": 0.0025208076995113515,
+          "ablation_damage_rel_intact": 0.0006930950918317397,
+          "r2_test": 0.28796932181825086
+        },
+        {
+          "unit_id": 4217,
+          "group": "top",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9974268621962398,
+          "ablation_damage_mse": -4.218236426822841e-08,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.381247324796277e-06,
+          "intact_mse": 0.0089034978732343,
+          "ablation_damage_rel_intact": -4.737729470380324e-06,
+          "r2_test": 0.35039099473615953
+        },
+        {
+          "unit_id": 495,
+          "group": "rand",
+          "rule_features": [
+            "speed",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.6561829743236449,
+          "ablation_damage_mse": 1.0560904684098205e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 3.0600357178611914,
+          "simulation_damage_mse": -2.1755840862169862e-07,
+          "intact_mse": 0.0023355826513125066,
+          "ablation_damage_rel_intact": 4.521743074963176e-05,
+          "r2_test": 0.13934189665129393
+        },
+        {
+          "unit_id": 1474,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.4471374583988397,
+          "ablation_damage_mse": -3.8995040085865185e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 6.389782356563956e-07,
+          "intact_mse": 0.008171480370037898,
+          "ablation_damage_rel_intact": -4.77209003941011e-05,
+          "r2_test": 0.08282756146525971
+        },
+        {
+          "unit_id": 3418,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8549904787306104,
+          "ablation_damage_mse": -1.2407690519466996e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.404965925961733e-06,
+          "intact_mse": 0.009222682230756618,
+          "ablation_damage_rel_intact": -0.0001345345118445411,
+          "r2_test": 0.2003169910833399
+        },
+        {
+          "unit_id": 4115,
+          "group": "rand",
+          "rule_features": [
+            "grad_density",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.26662606340848516,
+          "ablation_damage_mse": -2.1516552806133404e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.0845633369171992e-07,
+          "intact_mse": 0.00907417270445876,
+          "ablation_damage_rel_intact": -2.3711861680998937e-05,
+          "r2_test": 0.1442153256903529
+        },
+        {
+          "unit_id": 1981,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.8320665634674922,
+          "ablation_damage_mse": 2.701046469155699e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.7283967577964006,
+          "simulation_recovery_raw_unclipped": 0.7283967577964006,
+          "simulation_damage_mse": 7.336129783652723e-07,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": 0.00031536250479558166,
+          "r2_test": 0.05825518161617571
+        },
+        {
+          "unit_id": 4595,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.8525908395362258,
+          "ablation_damage_mse": 5.1921912245234125e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.5039816625855573,
+          "simulation_recovery_raw_unclipped": -0.5039816625855573,
+          "simulation_damage_mse": 7.808960390320863e-06,
+          "intact_mse": 0.009011933381771087,
+          "ablation_damage_rel_intact": 0.0005761462057020734,
+          "r2_test": 0.06573474698870152
+        },
+        {
+          "unit_id": 4252,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.8100351717428721,
+          "ablation_damage_mse": 1.6576959751546383e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9288642508515046,
+          "simulation_recovery_raw_unclipped": 0.9288642508515046,
+          "simulation_damage_mse": 1.1792144505307078e-07,
+          "intact_mse": 0.008551903687475715,
+          "ablation_damage_rel_intact": 0.0001938394111463742,
+          "r2_test": 0.01710535744008146
+        },
+        {
+          "unit_id": 1224,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9862825876636583,
+          "ablation_damage_mse": -1.181324478238821e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.181004336103797e-06,
+          "intact_mse": 0.009992814681027085,
+          "ablation_damage_rel_intact": -0.00011821739077814904,
+          "r2_test": 0.2790784849535216
+        },
+        {
+          "unit_id": 3217,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.9166004143869417,
+          "ablation_damage_mse": -5.875044735148549e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -6.358895916491747e-07,
+          "intact_mse": 0.009698293506517075,
+          "ablation_damage_rel_intact": -6.057812882848767e-05,
+          "r2_test": 0.1613913923310698
+        },
+        {
+          "unit_id": 818,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.49814275683522496,
+          "ablation_damage_mse": -1.2794698704965413e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.350236511323601e-06,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": -0.00014938536888496924,
+          "r2_test": -0.006390650452277047
+        },
+        {
+          "unit_id": 3578,
+          "group": "rand",
+          "rule_features": [
+            "vertical_strat",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.7668110570134352,
+          "ablation_damage_mse": 1.218942543346202e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.11956688402799048,
+          "simulation_recovery_raw_unclipped": 0.11956688402799048,
+          "simulation_damage_mse": 1.073197381629143e-06,
+          "intact_mse": 0.0026625994796631858,
+          "ablation_damage_rel_intact": 0.0004578016904903003,
+          "r2_test": 0.08168285894578498
+        },
+        {
+          "unit_id": 1594,
+          "group": "rand",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.732634165178369,
+          "ablation_damage_mse": -2.04444143037108e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.412732662080089e-07,
+          "intact_mse": 0.00885560902133875,
+          "ablation_damage_rel_intact": -0.00023086401231285915,
+          "r2_test": -0.026509116253587317
+        },
+        {
+          "unit_id": 3925,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9967720319626479,
+          "ablation_damage_mse": 1.5695304682594724e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -0.729045666236121,
+          "simulation_recovery_raw_unclipped": -0.729045666236121,
+          "simulation_damage_mse": 2.7137898541695904e-06,
+          "intact_mse": 0.003300294698419748,
+          "ablation_damage_rel_intact": 0.0004755728234013237,
+          "r2_test": 0.21135287923926083
+        },
+        {
+          "unit_id": 4254,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8918781337914907,
+          "ablation_damage_mse": -3.206514520570636e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0272051440551877e-06,
+          "intact_mse": 0.009736364081618376,
+          "ablation_damage_rel_intact": -3.2933387590702295e-05,
+          "r2_test": 0.2343928097375182
+        },
+        {
+          "unit_id": 2882,
+          "group": "rand",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8599113997154045,
+          "ablation_damage_mse": 9.481445886194706e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.013971084781140647,
+          "simulation_recovery_raw_unclipped": 0.013971084781140647,
+          "simulation_damage_mse": 9.348979801870883e-06,
+          "intact_mse": 0.009795498597668484,
+          "ablation_damage_rel_intact": 0.0009679390784133778,
+          "r2_test": 0.2347892187979297
+        },
+        {
+          "unit_id": 3496,
+          "group": "rand",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.5418774409961093,
+          "ablation_damage_mse": -8.42026111058658e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.8666391952137928e-06,
+          "intact_mse": 0.009597136199090528,
+          "ablation_damage_rel_intact": -8.773722634578378e-05,
+          "r2_test": 0.09092068646586393
+        },
+        {
+          "unit_id": 2231,
+          "group": "rand",
+          "rule_features": [
+            "abs_divergence",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.7337746604682902,
+          "ablation_damage_mse": 3.1556119211018085e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9128622286167525,
+          "simulation_recovery_raw_unclipped": 0.9128622286167525,
+          "simulation_damage_mse": 2.7497299015522003e-07,
+          "intact_mse": 0.009406321929418482,
+          "ablation_damage_rel_intact": 0.000335477771699168,
+          "r2_test": 0.009006175243267411
+        },
+        {
+          "unit_id": 4305,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.811450989153591,
+          "ablation_damage_mse": 3.4179345220763935e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.3302243478764136,
+          "simulation_recovery_raw_unclipped": 0.3302243478764136,
+          "simulation_damage_mse": 2.289249323439435e-07,
+          "intact_mse": 0.00021080201872791804,
+          "ablation_damage_rel_intact": 0.0016213955286044784,
+          "r2_test": 0.16537828902541474
+        },
+        {
+          "unit_id": 4798,
+          "group": "rand",
+          "rule_features": [
+            "q_criterion",
+            "high_freq_energy"
+          ],
+          "detection_auroc": 0.7985014106386138,
+          "ablation_damage_mse": -1.6730264178477228e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 3.187684342265129e-06,
+          "intact_mse": 0.00847512861219002,
+          "ablation_damage_rel_intact": -0.00019740425121619475,
+          "r2_test": 0.1273853214884091
+        },
+        {
+          "unit_id": 2224,
+          "group": "rand",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.5528685941654933,
+          "ablation_damage_mse": -7.4150598265987355e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.778250624643988e-07,
+          "intact_mse": 0.008907658178713973,
+          "ablation_damage_rel_intact": -0.0008324365031749382,
+          "r2_test": 0.19143023525231817
+        }
+      ],
+      "random_units": [
+        {
+          "unit_id": 0,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "grad_density"
+          ],
+          "detection_auroc": 0.8203885268672724,
+          "ablation_damage_mse": 1.786283974070102e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.8940917700250504,
+          "simulation_recovery_raw_unclipped": 0.8940917700250504,
+          "simulation_damage_mse": 1.8918217392638326e-07,
+          "intact_mse": 0.008564894138544332,
+          "ablation_damage_rel_intact": 0.00020855879185041924,
+          "r2_test": 0.04627275071750925
+        },
+        {
+          "unit_id": 1,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_pressure",
+            "abs_divergence"
+          ],
+          "detection_auroc": 0.715932955875764,
+          "ablation_damage_mse": -1.3327080523595214e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2558739399537444e-06,
+          "intact_mse": 0.009514653807855211,
+          "ablation_damage_rel_intact": -0.000140069000841542,
+          "r2_test": -0.04515367750179555
+        },
+        {
+          "unit_id": 2,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.5926596914063599,
+          "ablation_damage_mse": -1.7251295503228903e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.7534052757546306e-06,
+          "intact_mse": 0.009868309498415329,
+          "ablation_damage_rel_intact": -0.00017481510388634442,
+          "r2_test": 0.14586964245535838
+        },
+        {
+          "unit_id": 3,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.3491220155057167,
+          "ablation_damage_mse": 7.153576007112861e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 4.090560731503896,
+          "simulation_damage_mse": -2.210856109741144e-06,
+          "intact_mse": 0.008187033988178882,
+          "ablation_damage_rel_intact": 8.737689395900904e-05,
+          "r2_test": 0.021711726884149574
+        },
+        {
+          "unit_id": 4,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_divergence",
+            "pressure"
+          ],
+          "detection_auroc": 0.3716925409333846,
+          "ablation_damage_mse": -1.1634256225079298e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 2.9607181204482913e-06,
+          "intact_mse": 0.009209671101416461,
+          "ablation_damage_rel_intact": -1.2632651150839323e-05,
+          "r2_test": -0.036983567377527615
+        },
+        {
+          "unit_id": 5,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8983252771043468,
+          "ablation_damage_mse": 4.1565817809896544e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -3.256861282085506,
+          "simulation_damage_mse": 1.7693992049316876e-06,
+          "intact_mse": 0.008632777123239066,
+          "ablation_damage_rel_intact": 4.814883694053477e-05,
+          "r2_test": 0.1799305903268884
+        },
+        {
+          "unit_id": 6,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.8647813650547401,
+          "ablation_damage_mse": -1.0925577953457832e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.5829649530351162e-08,
+          "intact_mse": 0.009848819623584859,
+          "ablation_damage_rel_intact": -0.00011093286677913303,
+          "r2_test": 0.1608521184805911
+        },
+        {
+          "unit_id": 7,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "grad_density"
+          ],
+          "detection_auroc": 0.9069415728205956,
+          "ablation_damage_mse": 2.0491715986281633e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.7485690749762104,
+          "simulation_recovery_raw_unclipped": 0.7485690749762104,
+          "simulation_damage_mse": 5.152251105755568e-07,
+          "intact_mse": 0.00987227367295418,
+          "ablation_damage_rel_intact": 0.00020756835419123877,
+          "r2_test": 0.07377679339945231
+        },
+        {
+          "unit_id": 8,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_pressure",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.3412682477408801,
+          "ablation_damage_mse": 3.82716825697571e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.1204634202911776,
+          "simulation_recovery_raw_unclipped": 0.1204634202911776,
+          "simulation_damage_mse": 3.366134478710592e-06,
+          "intact_mse": 0.00992000378028024,
+          "ablation_damage_rel_intact": 0.00038580310465181997,
+          "r2_test": 0.043448512469026146
+        },
+        {
+          "unit_id": 9,
+          "group": "random_dir",
+          "rule_features": [
+            "speed",
+            "kinetic_energy"
+          ],
+          "detection_auroc": 0.5228909798906274,
+          "ablation_damage_mse": -2.029439201578498e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 7.924245437607169e-07,
+          "intact_mse": 0.009428852456039749,
+          "ablation_damage_rel_intact": -0.00021523713631379208,
+          "r2_test": 0.004563755631653121
+        },
+        {
+          "unit_id": 10,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.3415913781242834,
+          "ablation_damage_mse": 3.899913281202316e-08,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 74.66380597014926,
+          "simulation_damage_mse": -2.8728245524689555e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": 3.986618996232738e-06,
+          "r2_test": 0.07521657371458179
+        },
+        {
+          "unit_id": 11,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_pressure",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.7205181756812367,
+          "ablation_damage_mse": -1.7269921954721212e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.754669938236475e-07,
+          "intact_mse": 0.00977506858180277,
+          "ablation_damage_rel_intact": -0.00017667315383448152,
+          "r2_test": 0.07609092057027711
+        },
+        {
+          "unit_id": 12,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.5452579541678229,
+          "ablation_damage_mse": -8.764891390455887e-08,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -7.984835974639282e-07,
+          "intact_mse": 0.009602741582057206,
+          "ablation_damage_rel_intact": -9.127488555893665e-06,
+          "r2_test": 0.3844226541013753
+        },
+        {
+          "unit_id": 13,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.6029677661222868,
+          "ablation_damage_mse": -8.710703696124256e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 9.912691893987358e-07,
+          "intact_mse": 0.009301827529270668,
+          "ablation_damage_rel_intact": -9.364507853727953e-05,
+          "r2_test": 0.05832483790325904
+        },
+        {
+          "unit_id": 14,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.58280586453544,
+          "ablation_damage_mse": -3.3052783692255616e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -5.376903573051095e-06,
+          "intact_mse": 0.00961185889900662,
+          "ablation_damage_rel_intact": -0.00034387504057339886,
+          "r2_test": 0.2950869330706959
+        },
+        {
+          "unit_id": 15,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9251826439823984,
+          "ablation_damage_mse": -1.1873198673129082e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.191481715068221e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": -0.00012137172281366476,
+          "r2_test": 0.3733334033084039
+        },
+        {
+          "unit_id": 16,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7774411651334825,
+          "ablation_damage_mse": -1.5205696399789304e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -8.921642802306451e-07,
+          "intact_mse": 0.009146458974100824,
+          "ablation_damage_rel_intact": -0.00016624681137458101,
+          "r2_test": 0.053524125012140766
+        },
+        {
+          "unit_id": 17,
+          "group": "random_dir",
+          "rule_features": [
+            "kinetic_energy",
+            "temporal_rate"
+          ],
+          "detection_auroc": 0.5201784609171256,
+          "ablation_damage_mse": -1.441301719751209e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0683374966902193e-06,
+          "intact_mse": 0.009178810239973245,
+          "ablation_damage_rel_intact": -0.00015702489559239272,
+          "r2_test": -0.017303969163440902
+        },
+        {
+          "unit_id": 18,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.4224315291285821,
+          "ablation_damage_mse": -1.7358397599309683e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.3552059903740883e-06,
+          "intact_mse": 0.00965958900633268,
+          "ablation_damage_rel_intact": -0.00017970120246454344,
+          "r2_test": 0.04947436858547127
+        },
+        {
+          "unit_id": 19,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9496555326951601,
+          "ablation_damage_mse": 2.78581865131855e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.5,
+          "simulation_recovery_raw_unclipped": 6.311063518595905,
+          "simulation_damage_mse": -1.4795659808441997e-06,
+          "intact_mse": 0.009984729214920662,
+          "ablation_damage_rel_intact": 2.7900793212063866e-05,
+          "r2_test": 0.2915971280128341
+        },
+        {
+          "unit_id": 20,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7802678026780268,
+          "ablation_damage_mse": 5.65771188121289e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -2.159852878766445,
+          "simulation_damage_mse": 1.787753717508167e-06,
+          "intact_mse": 0.009696595116110984,
+          "ablation_damage_rel_intact": 5.8347407650640934e-05,
+          "r2_test": 0.02772277799121703
+        },
+        {
+          "unit_id": 21,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9351536312254504,
+          "ablation_damage_mse": 1.0860094334930182e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -2.202371700388584,
+          "simulation_damage_mse": 3.477805876173079e-06,
+          "intact_mse": 0.009646598555264063,
+          "ablation_damage_rel_intact": 0.00011257951983373589,
+          "r2_test": 0.2929716997349685
+        },
+        {
+          "unit_id": 22,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.443737014945379,
+          "ablation_damage_mse": -7.322814781218767e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.4762190403416753e-06,
+          "intact_mse": 0.009848819623584859,
+          "ablation_damage_rel_intact": -7.435220727303586e-05,
+          "r2_test": 0.25842817073865587
+        },
+        {
+          "unit_id": 23,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_density",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.7925893900104963,
+          "ablation_damage_mse": -4.942019586451352e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -2.0506558939814568e-06,
+          "intact_mse": 0.009598868447938003,
+          "ablation_damage_rel_intact": -0.0005148543927589845,
+          "r2_test": 0.24743569495638962
+        },
+        {
+          "unit_id": 24,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.4010366923742441,
+          "ablation_damage_mse": -6.558839231729507e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.449196133762598e-06,
+          "intact_mse": 0.009831864997977391,
+          "ablation_damage_rel_intact": -6.67100212666843e-05,
+          "r2_test": 0.2109713899229737
+        },
+        {
+          "unit_id": 25,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "q_criterion"
+          ],
+          "detection_auroc": 0.6465536194288883,
+          "ablation_damage_mse": -6.192458386067301e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 1.300598796660779e-06,
+          "intact_mse": 0.008567165025851864,
+          "ablation_damage_rel_intact": -7.228130153508685e-05,
+          "r2_test": -0.10009544927266356
+        },
+        {
+          "unit_id": 26,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.89570912197917,
+          "ablation_damage_mse": 1.6703997971490026e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -1.1574279765482756,
+          "simulation_damage_mse": 3.6037672543898225e-06,
+          "intact_mse": 0.00992000378028024,
+          "ablation_damage_rel_intact": 0.00016838701214017348,
+          "r2_test": 0.12767946170693922
+        },
+        {
+          "unit_id": 27,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.35277459679981854,
+          "ablation_damage_mse": -2.915083314292133e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.5521945897489786e-06,
+          "intact_mse": 0.009782508146599866,
+          "ablation_damage_rel_intact": -0.00029798935715758614,
+          "r2_test": -0.009516423107293726
+        },
+        {
+          "unit_id": 28,
+          "group": "random_dir",
+          "rule_features": [
+            "grad_density",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8046949187236658,
+          "ablation_damage_mse": -1.6344274627044797e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2619857443496585e-06,
+          "intact_mse": 0.009145020492724143,
+          "ablation_damage_rel_intact": -0.00017872321487153811,
+          "r2_test": 0.0038471631006196105
+        },
+        {
+          "unit_id": 29,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9683551963581889,
+          "ablation_damage_mse": 1.004897967504803e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": -1.0,
+          "simulation_recovery_raw_unclipped": -1.5728054289223339,
+          "simulation_damage_mse": 2.5854069463093765e-06,
+          "intact_mse": 0.009466831990721403,
+          "ablation_damage_rel_intact": 0.00010614933996753831,
+          "r2_test": 0.31609471966882197
+        },
+        {
+          "unit_id": 30,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9635732198312661,
+          "ablation_damage_mse": -1.0941585060209036e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": 9.244540706276894e-07,
+          "intact_mse": 0.009984729214920662,
+          "ablation_damage_rel_intact": -1.0958319272958014e-05,
+          "r2_test": 0.15677202543954627
+        },
+        {
+          "unit_id": 31,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "enstrophy"
+          ],
+          "detection_auroc": 0.7004490819311708,
+          "ablation_damage_mse": 4.0646991692483425e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 1.220145780527273,
+          "simulation_recovery_raw_unclipped": 1.220145780527273,
+          "simulation_damage_mse": -8.948263712227345e-07,
+          "intact_mse": 0.00978413489065133,
+          "ablation_damage_rel_intact": 0.00041543776882273925,
+          "r2_test": 0.011349385542861468
+        },
+        {
+          "unit_id": 32,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "vertical_strat"
+          ],
+          "detection_auroc": 0.9085758161455162,
+          "ablation_damage_mse": 6.235786713659763e-07,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.9859983197983758,
+          "simulation_recovery_raw_unclipped": 0.9859983197983758,
+          "simulation_damage_mse": 8.731149137020111e-09,
+          "intact_mse": 0.010105270222993568,
+          "ablation_damage_rel_intact": 6.170826287112787e-05,
+          "r2_test": 0.12684337179645655
+        },
+        {
+          "unit_id": 33,
+          "group": "random_dir",
+          "rule_features": [
+            "vertical_strat",
+            "grad_density"
+          ],
+          "detection_auroc": 0.4859432196981746,
+          "ablation_damage_mse": -1.4912075130268931e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.2116950023919344e-06,
+          "intact_mse": 0.009598868447938003,
+          "ablation_damage_rel_intact": -0.0001553524273157298,
+          "r2_test": 0.13901914217585454
+        },
+        {
+          "unit_id": 34,
+          "group": "random_dir",
+          "rule_features": [
+            "q_criterion",
+            "grad_pressure"
+          ],
+          "detection_auroc": 0.29540255336536037,
+          "ablation_damage_mse": -2.2679159883409739e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -8.443894330412149e-07,
+          "intact_mse": 0.009428852456039749,
+          "ablation_damage_rel_intact": -2.40529374987484e-05,
+          "r2_test": 0.07880871394772948
+        },
+        {
+          "unit_id": 35,
+          "group": "random_dir",
+          "rule_features": [
+            "shear_strain",
+            "abs_vorticity"
+          ],
+          "detection_auroc": 0.9771686525864816,
+          "ablation_damage_mse": -4.522662493400276e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -3.4960830816999078e-06,
+          "intact_mse": 0.009522093372652307,
+          "ablation_damage_rel_intact": -0.00047496514851603025,
+          "r2_test": 0.22148114924257967
+        },
+        {
+          "unit_id": 36,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.996969696969697,
+          "ablation_damage_mse": -3.1231575121637434e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.2076120583515149e-06,
+          "intact_mse": 0.009089059731195448,
+          "ablation_damage_rel_intact": -0.00034361722820467694,
+          "r2_test": 0.34862809143909756
+        },
+        {
+          "unit_id": 37,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.7715941470235297,
+          "ablation_damage_mse": -1.2922973837703466e-06,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -1.0420772014185786e-06,
+          "intact_mse": 0.009188575830194168,
+          "ablation_damage_rel_intact": -0.00014064174987631317,
+          "r2_test": 0.03526386025403627
+        },
+        {
+          "unit_id": 38,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.8325414602880455,
+          "ablation_damage_mse": -1.755106495693326e-07,
+          "has_positive_ablation_damage": false,
+          "simulation_recovery": 0.0,
+          "simulation_recovery_raw_unclipped": NaN,
+          "simulation_damage_mse": -9.163923095911741e-07,
+          "intact_mse": 0.009711323989904486,
+          "ablation_damage_rel_intact": -1.8072782839262065e-05,
+          "r2_test": 0.049677787710029286
+        },
+        {
+          "unit_id": 39,
+          "group": "random_dir",
+          "rule_features": [
+            "abs_vorticity",
+            "shear_strain"
+          ],
+          "detection_auroc": 0.9352247857214697,
+          "ablation_damage_mse": 2.0243896869942546e-06,
+          "has_positive_ablation_damage": true,
+          "simulation_recovery": 0.8842396578370413,
+          "simulation_recovery_raw_unclipped": 0.8842396578370413,
+          "simulation_damage_mse": 2.3434404283761978e-07,
+          "intact_mse": 0.009732399907079525,
+          "ablation_damage_rel_intact": 0.00020800518948195618,
+          "r2_test": 0.10798929387058509
+        }
+      ],
+      "summary": {
+        "n_native": 40,
+        "n_random": 40,
+        "native_auroc_ci": {
+          "mean": 0.8389998490149132,
+          "ci_low": 0.779946432053343,
+          "ci_high": 0.8918044643798935,
+          "std": 0.182337844793207,
+          "n": 40
+        },
+        "random_auroc_ci": {
+          "mean": 0.6915087065442886,
+          "ci_low": 0.6222081934028685,
+          "ci_high": 0.7585970178840287,
+          "std": 0.22438700320499327,
+          "n": 40
+        },
+        "native_auroc_median_ci": {
+          "median": 0.8964653208333501,
+          "ci_low": 0.8107430804482316,
+          "ci_high": 0.9778454675261171,
+          "n": 40
+        },
+        "random_auroc_median_ci": {
+          "median": 0.7460561613523832,
+          "ci_low": 0.5877327779709,
+          "ci_high": 0.8264649935776589,
+          "n": 40
+        },
+        "native_recovery_ci": {
+          "mean": 0.22588906511692802,
+          "ci_low": 0.05962419543593619,
+          "ci_high": 0.4108852611803603,
+          "std": 0.569185843586366,
+          "n": 40
+        },
+        "random_recovery_ci": {
+          "mean": 0.10883770058637823,
+          "ci_low": -0.08262351011414268,
+          "ci_high": 0.30988421540285765,
+          "std": 0.638372722309881,
+          "n": 40
+        },
+        "native_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0069855423905703234,
+          "n": 40
+        },
+        "random_recovery_median_ci": {
+          "median": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 40
+        },
+        "native_positive_damage_count": 17,
+        "random_positive_damage_count": 14,
+        "native_positive_damage_frac": 0.425,
+        "random_positive_damage_frac": 0.35,
+        "positive_damage_only_recovery": {
+          "native_ci": {
+            "mean": 0.5315036826280659,
+            "ci_low": 0.16318371634878542,
+            "ci_high": 0.882865195654609,
+            "std": 0.7855542807311068,
+            "n": 17
+          },
+          "random_ci": {
+            "mean": 0.31096485881822344,
+            "ci_low": -0.24218241996215212,
+            "ci_high": 0.8375028267071233,
+            "std": 1.074648685559192,
+            "n": 14
+          },
+          "native_median_ci": {
+            "median": 0.6066201746062454,
+            "ci_low": 0.11956688402799048,
+            "ci_high": 0.9814045928074902,
+            "n": 17
+          },
+          "random_median_ci": {
+            "median": 0.8164043664066258,
+            "ci_low": -1.0,
+            "ci_high": 1.220145780527273,
+            "n": 14
+          },
+          "stat_native_gt_random": {
+            "statistic": 129.5,
+            "p_value": 0.3443447017696232,
+            "cliffs_delta": 0.08823529411764697,
+            "rank_biserial": 0.08823529411764697,
+            "median_treatment": 0.6066201746062454,
+            "median_control": 0.8164043664066258,
+            "mean_treatment": 0.5315036826280659,
+            "mean_control": 0.31096485881822344,
+            "n_treatment": 17,
+            "n_control": 14
+          }
+        },
+        "stat_auroc_native_gt_random": {
+          "statistic": 1143.0,
+          "p_value": 0.0004908703638221533,
+          "cliffs_delta": 0.42874999999999996,
+          "rank_biserial": 0.42874999999999996,
+          "median_treatment": 0.8964653208333501,
+          "median_control": 0.7460561613523832,
+          "mean_treatment": 0.8389998490149132,
+          "mean_control": 0.6915087065442886,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "stat_recovery_native_gt_random": {
+          "statistic": 907.5,
+          "p_value": 0.12020761891522147,
+          "cliffs_delta": 0.1343749999999999,
+          "rank_biserial": 0.1343749999999999,
+          "median_treatment": 0.0,
+          "median_control": 0.0,
+          "mean_treatment": 0.22588906511692802,
+          "mean_control": 0.10883770058637823,
+          "n_treatment": 40,
+          "n_control": 40
+        },
+        "unbiased_rand_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.7403567595788721,
+            "ci_low": 0.6536305560513552,
+            "ci_high": 0.8195892365426163,
+            "std": 0.1910470225540051,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.6915087065442886,
+            "ci_low": 0.6222081934028685,
+            "ci_high": 0.7585970178840287,
+            "std": 0.22438700320499327,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.804268291190743,
+            "ci_low": 0.694408569751007,
+            "ci_high": 0.8537906591334181,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.7460561613523832,
+            "ci_low": 0.5877327779709,
+            "ci_high": 0.8264649935776589,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.1650429112564262,
+            "ci_low": -0.04246158613599054,
+            "ci_high": 0.3898081838747704,
+            "std": 0.5047630752807201,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.10883770058637823,
+            "ci_low": -0.08262351011414268,
+            "ci_high": 0.30988421540285765,
+            "std": 0.638372722309881,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.06676898440456557,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 9,
+          "random_positive_damage_count": 14,
+          "native_positive_damage_frac": 0.45,
+          "random_positive_damage_frac": 0.35,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 0.3667620250142805,
+              "ci_low": -0.0736145931791507,
+              "ci_high": 0.8060117525983443,
+              "std": 0.7224163693256211,
+              "n": 9
+            },
+            "random_ci": {
+              "mean": 0.31096485881822344,
+              "ci_low": -0.24218241996215212,
+              "ci_high": 0.8375028267071233,
+              "std": 1.074648685559192,
+              "n": 14
+            },
+            "native_median_ci": {
+              "median": 0.3302243478764136,
+              "ci_low": -0.5039816625855573,
+              "ci_high": 0.9288642508515046,
+              "n": 9
+            },
+            "random_median_ci": {
+              "median": 0.8164043664066258,
+              "ci_low": -1.0,
+              "ci_high": 1.220145780527273,
+              "n": 14
+            },
+            "stat_native_gt_random": {
+              "statistic": 62.5,
+              "p_value": 0.525302358078279,
+              "cliffs_delta": -0.007936507936507908,
+              "rank_biserial": -0.007936507936507908,
+              "median_treatment": 0.3302243478764136,
+              "median_control": 0.8164043664066258,
+              "mean_treatment": 0.3667620250142805,
+              "mean_control": 0.31096485881822344,
+              "n_treatment": 9,
+              "n_control": 14
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 440.0,
+            "p_value": 0.2678233376668216,
+            "cliffs_delta": 0.10000000000000009,
+            "rank_biserial": 0.10000000000000009,
+            "median_treatment": 0.804268291190743,
+            "median_control": 0.7460561613523832,
+            "mean_treatment": 0.7403567595788721,
+            "mean_control": 0.6915087065442886,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 442.5,
+            "p_value": 0.2256883980657602,
+            "cliffs_delta": 0.10624999999999996,
+            "rank_biserial": 0.10624999999999996,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.1650429112564262,
+            "mean_control": 0.10883770058637823,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        },
+        "top_selected_subset": {
+          "n_native": 20,
+          "n_random": 40,
+          "native_auroc_ci": {
+            "mean": 0.9376429384509544,
+            "ci_low": 0.8885072393696394,
+            "ci_high": 0.9775197293685429,
+            "std": 0.10611260172737579,
+            "n": 20
+          },
+          "random_auroc_ci": {
+            "mean": 0.6915087065442886,
+            "ci_low": 0.6222081934028685,
+            "ci_high": 0.7585970178840287,
+            "std": 0.22438700320499327,
+            "n": 40
+          },
+          "native_auroc_median_ci": {
+            "median": 0.985368935228814,
+            "ci_low": 0.9496225831816306,
+            "ci_high": 0.9968323814636271,
+            "n": 20
+          },
+          "random_auroc_median_ci": {
+            "median": 0.7460561613523832,
+            "ci_low": 0.5877327779709,
+            "ci_high": 0.8264649935776589,
+            "n": 40
+          },
+          "native_recovery_ci": {
+            "mean": 0.2867352189774298,
+            "ci_low": 0.03033100873031227,
+            "ci_high": 0.574861971525813,
+            "std": 0.6343628713446116,
+            "n": 20
+          },
+          "random_recovery_ci": {
+            "mean": 0.10883770058637823,
+            "ci_low": -0.08262351011414268,
+            "ci_high": 0.30988421540285765,
+            "std": 0.638372722309881,
+            "n": 40
+          },
+          "native_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.32333980606743074,
+            "n": 20
+          },
+          "random_recovery_median_ci": {
+            "median": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 40
+          },
+          "native_positive_damage_count": 8,
+          "random_positive_damage_count": 14,
+          "native_positive_damage_frac": 0.4,
+          "random_positive_damage_frac": 0.35,
+          "positive_damage_only_recovery": {
+            "native_ci": {
+              "mean": 0.7168380474435747,
+              "ci_low": 0.12210107610896048,
+              "ci_high": 1.2235515069048593,
+              "std": 0.8601823913076295,
+              "n": 8
+            },
+            "random_ci": {
+              "mean": 0.31096485881822344,
+              "ci_low": -0.24218241996215212,
+              "ci_high": 0.8375028267071233,
+              "std": 1.074648685559192,
+              "n": 14
+            },
+            "native_median_ci": {
+              "median": 0.7940123837068678,
+              "ci_low": 0.3210767425109669,
+              "ci_high": 1.5,
+              "n": 8
+            },
+            "random_median_ci": {
+              "median": 0.8164043664066258,
+              "ci_low": -1.0,
+              "ci_high": 1.220145780527273,
+              "n": 14
+            },
+            "stat_native_gt_random": {
+              "statistic": 67.0,
+              "p_value": 0.232314138576667,
+              "cliffs_delta": 0.1964285714285714,
+              "rank_biserial": 0.1964285714285714,
+              "median_treatment": 0.7940123837068678,
+              "median_control": 0.8164043664066258,
+              "mean_treatment": 0.7168380474435747,
+              "mean_control": 0.31096485881822344,
+              "n_treatment": 8,
+              "n_control": 14
+            }
+          },
+          "stat_auroc_native_gt_random": {
+            "statistic": 703.0,
+            "p_value": 1.0498776611767432e-06,
+            "cliffs_delta": 0.7575000000000001,
+            "rank_biserial": 0.7575000000000001,
+            "median_treatment": 0.985368935228814,
+            "median_control": 0.7460561613523832,
+            "mean_treatment": 0.9376429384509544,
+            "mean_control": 0.6915087065442886,
+            "n_treatment": 20,
+            "n_control": 40
+          },
+          "stat_recovery_native_gt_random": {
+            "statistic": 465.0,
+            "p_value": 0.1204954215925596,
+            "cliffs_delta": 0.1625000000000001,
+            "rank_biserial": 0.1625000000000001,
+            "median_treatment": 0.0,
+            "median_control": 0.0,
+            "mean_treatment": 0.2867352189774298,
+            "mean_control": 0.10883770058637823,
+            "n_treatment": 20,
+            "n_control": 40
+          }
+        }
+      }
+    }
+  }
+}

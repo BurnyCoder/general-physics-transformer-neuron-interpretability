@@ -1,0 +1,73 @@
+{
+  "variant": "XL",
+  "split_provenance": {
+    "discovery": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 17,
+      "n_windows": 51,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 5,
+        "rayleigh_benard": 8,
+        "shear_flow": 4
+      }
+    },
+    "val": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 7,
+      "n_windows": 21,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 2,
+        "rayleigh_benard": 3,
+        "shear_flow": 2
+      }
+    },
+    "test": {
+      "datasets": [
+        "euler_multi_quadrants_openBC",
+        "rayleigh_benard",
+        "shear_flow"
+      ],
+      "n_trajectories": 9,
+      "n_windows": 27,
+      "per_dataset_trajectories": {
+        "euler_multi_quadrants_openBC": 3,
+        "rayleigh_benard": 4,
+        "shear_flow": 2
+      }
+    },
+    "ood_test": {
+      "datasets": [
+        "turbulent_radiative_layer_2D"
+      ],
+      "n_trajectories": 9,
+      "n_windows": 18,
+      "per_dataset_trajectories": {
+        "turbulent_radiative_layer_2D": 9
+      }
+    }
+  },
+  "step1": {
+    "identity_k100_ratio": 1.0003718368453776,
+    "identity_k100_ratio_per_channel": 1.0197681351427168,
+    "identity_k100_max_traj_rel_diff": 0.012393601851801606,
+    "orth_q_seed101_k100_ratio": 0.9999884497767437,
+    "orth_q_seed101_k100_ratio_per_channel": 0.9999968873874062,
+    "orth_q_seed101_k100_max_traj_rel_diff": 0.018775656657633144
+  },
+  "rollout10": {
+    "identity_k100_ratio": 1.0012407714375822,
+    "identity_k100_ratio_per_channel": 1.0010043692554773,
+    "identity_k100_max_traj_rel_diff": 0.038222809412221004,
+    "orth_q_seed101_k100_ratio": 1.0001265802857353,
+    "orth_q_seed101_k100_ratio_per_channel": 1.0006330132519052,
+    "orth_q_seed101_k100_max_traj_rel_diff": 0.11588410320056441
+  }
+}
