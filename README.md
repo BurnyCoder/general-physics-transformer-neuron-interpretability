@@ -270,6 +270,8 @@ uv run python scripts/run_pipeline.py --phase run4_ft --variant S
 uv run python scripts/run_pipeline.py --phase audit_reanalysis
 uv run python scripts/run_pipeline.py --phase audit_controls
 uv run python scripts/run_pipeline.py --phase run5_h6_replicate
+uv run python scripts/run_pipeline.py --phase run1_clean --variant XL --results-subdir run1_clean_rerun  # keeps the original run1_*_XL.json intact
+uv run python scripts/run_pipeline.py --phase data_integrity  # CPU only: duplicate-trajectory check
 
 # 9. (Optional) Rebuild the LaTeX paper
 Push-Location reports; pdflatex -interaction=nonstopmode paper.tex; pdflatex -interaction=nonstopmode paper.tex; Pop-Location

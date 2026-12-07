@@ -282,9 +282,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--datasets", nargs="+", default=list(CURATED_WELL_DATASETS.keys()))
     parser.add_argument("--max-units", type=int, default=None, help="run5_h6_replicate: only the first N units (timing pilot)")
     parser.add_argument("--skip-exploratory", action="store_true", help="run5_h6_replicate: skip the exploratory M=100 re-run; audit_controls: skip the extra fine-tune seeds")
+    parser.add_argument("--results-subdir", type=str, default=None,
+                        help="Write this phase's results to results/<subdir>/ (audit re-runs keep the original files intact)")
     args = parser.parse_args(argv)
     cfg = InterpConfig()
     cfg.ensure_dirs()
+    # Read the Run-0 probe (locked variant/dtype) from the top-level results folder BEFORE any redirect below.
+    probe_path = cfg.results_dir / "run0_vram_probe.json"
+    if args.results_subdir:
+        cfg.results_dir = cfg.results_dir / args.results_subdir
+        cfg.results_dir.mkdir(parents=True, exist_ok=True)
 
     if args.phase == "run0":
         run0_vram_and_baseline(cfg, datasets=args.datasets)
@@ -305,7 +312,6 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         return
 
     # Load locked Main Model from Run 0 probe unless explicitly overridden.
-    probe_path = cfg.results_dir / "run0_vram_probe.json"
     if probe_path.exists():
         probe_data = json.loads(probe_path.read_text(encoding="utf-8"))
         variant = args.variant or probe_data["locked_main_variant"]

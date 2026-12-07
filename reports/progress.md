@@ -1,7 +1,7 @@
 # Research Progress Log
 
-**Last Updated:** 2026-12-07 01:00 (local time, as in the logs)
-**Status:** Independent audit (2026-12-06) about **80% done**. Re-analysis, deviation log, corrected code, paper rewrite, README/docs/summary rewrite and review are done; the **confirmatory H6 replication is running on the GPU** (unit 4 of 7). Remaining after it: the post-hoc Run-4 controls, the clean Run-1 re-run, the replication write-up, and the GitHub/Hugging Face release.
+**Last Updated:** 2026-12-07 01:50 (local time, as in the logs)
+**Status:** Independent audit (2026-12-06) about **80% done**. Re-analysis, deviation log, corrected code, paper rewrite, README/docs/summary rewrite and review are done; the **confirmatory H6 replication is running on the GPU** (unit 6 of 7). Remaining after it: the post-hoc Run-4 controls, the clean Run-1 re-run, the replication write-up, and the GitHub/Hugging Face release.
 
 ---
 
@@ -9,11 +9,11 @@
 
 | Run | What it does | How it differs from earlier runs | Progress | Expected finish |
 | :--- | :--- | :--- | :--- | :--- |
-| **Run 5: confirmatory H6 replication** (`--phase run5_h6_replicate`) | Re-tests the 7 headline neurons on 18 fresh trajectories (RB Ra 1e8/1e9, SF Re 5e4/1e5) with all five preregistered criteria, 5,119 random neurons + 7,500 random directions + 1,000 C5 controls per unit, Holm over 7 | Fresh data (never loaded before); literal criteria; ~50–75× more controls than Experiment 1A; no selection on the test data | L31 N213, L31 N445, L26 N3317, L26 N886 done; L26 N3787 in progress (01:26). Restarted once after an OS reboot and resumed from checkpoints | L26 N3787 ≈ 01:35; the two L9 units run at ~1.4 controls/s (≈ 2.7 h each) → ≈ 07:00 on 2026-12-07, then the exploratory M = 100 re-run of all 21 candidates (≈ 1 h) |
+| **Run 5: confirmatory H6 replication** (`--phase run5_h6_replicate`) | Re-tests the 7 headline neurons on 18 fresh trajectories (RB Ra 1e8/1e9, SF Re 5e4/1e5) with all five preregistered criteria, 5,119 random neurons + 7,500 random directions + 1,000 C5 controls per unit, Holm over 7 | Fresh data (never loaded before); literal criteria; ~50–75× more controls than Experiment 1A; no selection on the test data | L31 N213, L31 N445, L26 N3317, L26 N886, L26 N3787 done; L9 N4765 in progress (01:48). Restarted once after an OS reboot and resumed from checkpoints | The layer-9 units run at ~2.0 controls/s (≈ 1.9 h each) → both done ≈ 05:30 on 2026-12-07, then the exploratory M = 100 re-run of all 21 candidates (≈ 1 h, ≈ 06:30) |
 
-Interim log counts (not verdicts): L31 N213 random-neuron arm futility-stopped (10 exceedances in 2,750), 0/7,500 directions; L31 N445 9/5,119 neurons, 0/7,500 directions; L26 N3317 0/5,119 and 0/7,500; L26 N886 1/5,119 and 0/7,500; L26 N3787 6/5,119 neurons.
+Interim log counts (not verdicts): L31 N213 random-neuron arm futility-stopped (10 exceedances in 2,750), 0/7,500 directions; L31 N445 9/5,119 neurons, 0/7,500 directions; L26 N3317 0/5,119 and 0/7,500; L26 N886 1/5,119 and 0/7,500; L26 N3787 6/5,119 and 0/7,500.
 
-Also done on 2026-12-07 while the replication runs (CPU only): H3c random-direction control, site scoreboard panel, generated and re-uploaded Hugging Face cards, audit notes in every per-run `learnings.md`, and a synthetic end-to-end test of the replication artifacts.
+Also done on 2026-12-07 while the replication runs (CPU only): H3c random-direction control, site scoreboard panel, generated and re-uploaded Hugging Face cards, audit notes in every per-run `learnings.md`, a synthetic end-to-end test of the replication artifacts, and a **data-provenance finding**: the Hugging Face `shear_flow` copy is v1.0, whose card says about 80% of test trajectories are exact copies of training trajectories, so GPhyT probably trained on most of our shear-flow test trajectories (limitation added everywhere; `--phase data_integrity` finds 0 duplicates among our own 60 trajectories). `run1_clean` now writes to `results/run1_clean_rerun/` so the original files stay intact for comparison.
 
 ## Done in the audit (2026-12-06 → 07)
 
@@ -37,7 +37,7 @@ Also done on 2026-12-07 while the replication runs (CPU only): H3c random-direct
 
 1. Finish Run 5 and the exploratory 21-candidate re-run (above).
 2. `--phase audit_controls` (≈ 0.5–1 h GPU): impulse vs. norm-matched random-neuron impulses on more RB/SF trajectories and developed $t_0$, the RB $\int u_y\,dx$ constraint, a random-pair additivity null, fine-tune seeds 43/44.
-3. `--phase run1_clean` (≈ 1–1.5 h GPU): re-run Run 1 from committed code to close the provenance gap and save per-channel NMSE.
+3. `--phase run1_clean --results-subdir run1_clean_rerun` (≈ 1–1.5 h GPU): re-run Run 1 from committed code into a separate folder, compare with the original files, and save per-channel NMSE.
 4. Regenerate artifacts; write the replication and controls paragraphs in the paper and review (macros only).
 5. Commit in functional units, push, PR + merge; upload results and corrected cards to Hugging Face.
 

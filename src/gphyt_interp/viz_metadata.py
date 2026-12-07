@@ -478,7 +478,7 @@ DATASET_SCENE_GUIDES: Dict[str, Dict[str, Any]] = {
         ),
     },
     "turbulent_radiative_layer_2D": {
-        "layman_name": "Astrophysical Cooling Cloud (Unseen Physics!)",
+        "layman_name": "Astrophysical Cooling Cloud (Physics GPhyT Never Trained On)",
         "expert_name": "Turbulent Radiative Mixing Layer (OOD: absent from GPhyT training; pilot-screened)",
         "short_label": "Astrophysics Cloud (Zero-Shot OOD)",
         "regime": "ood_physics",
