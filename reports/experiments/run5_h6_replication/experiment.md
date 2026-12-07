@@ -1,6 +1,6 @@
 # Run 5 (audit): Confirmatory H6 Replication on Fresh Trajectories
 
-**Status:** Running (started 2026-12-06 18:01; interrupted by an OS restart; resumed from checkpoints 2026-12-07 00:22). Units 1–3 of 7 complete, unit 4 in progress at the time of writing.
+**Status:** Running (started 2026-12-06 18:01; interrupted by an OS restart; resumed from checkpoints 2026-12-07 00:22). Units 1–4 of 7 complete, unit 5 in progress at the time of writing (2026-12-07 01:26).
 **Design:** [`../../preregistration-addendum-2026-12-06.md`](../../preregistration-addendum-2026-12-06.md) §2, committed and pushed before the data were downloaded.
 **Code:** [`src/gphyt_interp/h6_replication.py`](../../../src/gphyt_interp/h6_replication.py) (`--phase run5_h6_replicate`); tests in [`tests/test_h6_replication.py`](../../../tests/test_h6_replication.py).
 **Raw results:** `results/run5_h6_replication/<unit>/` (per-unit checkpoints: `core.json`, `neurons.npz`, `directions.npz`, `c5.npz`) and, when complete, `results/run5_h6_replication_XL.json`.
@@ -40,7 +40,8 @@ These are raw counts from the run logs, reported so that progress is visible. Th
 | `L31 N213 → vel_y` | Futility stop: 10 exceedances in the first 2,750 of 5,119 neurons | 0 / 7,500 | `run5_h6_replicate_XL_20261206_180113.log` |
 | `L31 N445 → vel_x` | 9 / 5,119 | 0 / 7,500 | `run5_h6_replicate_XL_20261206_181506.log` |
 | `L26 N3317 → vel_x` | 0 / 5,119 | 0 / 7,500 | `…_181506.log`, `…_20261207_002204.log` |
-| `L26 N886 → vorticity` | 1 / 5,119 | running | `…_20261207_002204.log` |
+| `L26 N886 → vorticity` | 1 / 5,119 | 0 / 7,500 | `…_20261207_002204.log` |
+| `L26 N3787 → vorticity` | 6 / 5,119 | running | `…_20261207_002204.log` |
 
 Read with care: C2 also has a Wilcoxon route and an effect-size condition, and C1, C3, C4 and C5 are evaluated separately. In particular, a random-neuron futility stop for `L31 N213` does not by itself decide C2.
 

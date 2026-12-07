@@ -77,8 +77,9 @@ The data are 42 trajectories from four datasets of [The Well](https://arxiv.org/
 | M7 | **Unspecified data.** The loader globbed every file on disk. That pulled in an RB Ra=1e6 file, which supplies 2 of the 4 RB test trajectories and the two highest RB ratios, and 9 TRL files. | Per-phase allow-list `STUDY_FILES` / `REPLICATION_FILES` in `config.py` |
 | M8 | **The "100% isolated OOD" claim is false.** TRL was screened in the exploratory pilot (commit `ff9f653`, `reports/progress.md` at that commit), which motivated the shortlisting rule. Euler was preregistered as zero-shot OOD but used in Discovery. | Corrected in paper/README |
 | M9 | **Provenance gap.** Result JSONs contain `loss_convention`, which no committed code writes, and `run1_sparsity_XL.json` predates commit `0e8ba65`. | `--phase run1_clean` re-run planned (addendum §3); limitation stated until then |
-| M10 | **"Boundary-condition physics" over-interpretation.** In incompressible flow, periodic in x between impermeable walls, ∫u_y dx = 0 at every height (§8). A retained horizontally uniform u_y offset violates the constraint, and the test had n=1 window per dataset with no control. | Post-hoc impulse control (`--phase audit_controls`) |
+| M10 | **"Boundary-condition physics" over-interpretation.** In incompressible flow, periodic in x between impermeable walls, ∫u_y dx = 0 at every height (§8). A retained horizontally uniform u_y offset violates the constraint, and the test had n=1 window per dataset with no control. In shear flow the canonical `vel_y` channel is the streamwise velocity (transpose + component swap in the loader), and the unforced periodic equations conserve its domain mean exactly, so exact physics predicts 100% retention; the reported 117.0% overshoots it. | Post-hoc impulse control (`--phase audit_controls`) |
 | M11 | **H1 metric deviations.** (a) Per-channel NMSE (the preregistered primary metric) was not saved for sparsified conditions. (b) Ranking used \|a−ā\|, not \|a\|. (c) The quiescent t0=0 window was included. (d) The 10-step NMSE pools all frames. (e) PCA used 2,048 tokens (rank ≤ 2,048). (f) There is no identity-rotation control. | Listed as deviations; fixed in `run1_clean` code path |
+| M12 | **Shear-flow "held-out" data probably overlap GPhyT's training data** (found 2026-12-07). Every shear-flow file, replication files included, is from the Hugging Face copy of The Well's `shear_flow`, which is v1.0. Its [card](https://huggingface.co/datasets/polymathic-ai/shear_flow) says about 80% of validation and test trajectories are exact copies of training trajectories (same parameters, same initial condition). GPhyT's `train.yml` lists `shear_flow`. Intact SF error (MSE 1.9e-5) may therefore be optimistic, and the SF sparsity ratios (83× at Top-20%), which divide by it, inflated. The SF persistence ratio (0.203×, vs. RB 0.051×) shows no obvious memorisation, but this is not a test. Not per-trajectory verified (training split not downloaded). The RB, TRL and Euler cards carry no such warning. | Limitation in paper, README, summary; `--phase data_integrity` shows 0 duplicate trajectories among the 60 we use, so our internal splits and the replication's selection-independence are unaffected; v2.0 re-check listed as future work |
 
 ### Minor
 
@@ -155,6 +156,7 @@ No evidence was found of fabricated numbers. Every audited number traces to a re
 - **H6 selection on test data (C4).** **Severe** for the old verdicts; addressed by the fresh-data replication.
 - **Replication isolation.** The four replication files were downloaded only after the addendum was pushed. Loader allow-lists keep them out of every original phase, and they are routed only into `run5_h6_replicate`.
 - **Provenance gap (M9).** Open until `run1_clean` is re-run.
+- **Test-vs-train overlap in shear flow (M12).** External to this project: The Well's v1.0 split error means GPhyT probably trained on most of our SF test trajectories. **Moderate** for SF intact errors and SF sparsity ratios; no effect on the trajectory-disjointness of our own splits (0 duplicate groups among 60 trajectories, `results/data_integrity.json`).
 
 ## 10. Statistics and power
 
@@ -208,6 +210,15 @@ No evidence was found of fabricated numbers. Every audited number traces to a re
 - Artifact generator: audit macros, scoreboard, fig7/fig8/fig9.
 - Paper retitled and rewritten with literal vs. amended verdicts.
 - README, docs, site and HF cards corrected.
+- 2026-12-07 additions:
+  - H3c random-direction control (post hoc). The preregistered Spearman selectivity rises with scale, but random directions rise as well and score higher at every scale.
+  - LaTeX-safe p-values and glossary.
+  - README and Hugging Face card result blocks generated from the same rows and macros as the paper. Both HF cards were re-uploaded with the corrected verdicts and the BatchTopK label.
+  - Website: a literal-vs-published scoreboard panel, the literal H6 count in the KPI row, and the demoted thesis removed from the intro.
+  - Dated audit notes in every per-run `learnings.md`.
+  - A synthetic end-to-end test of the replication table, macros and figure (written before any replication result was read). Figure 8 now uses log axes.
+  - Deterministic gzip output for the site.
+  - Shear-flow data provenance (M12): limitation added everywhere, plus `--phase data_integrity` (duplicate-trajectory fingerprints, with a unit test). The shear-flow impulse reading was corrected: canonical `vel_y` is the streamwise velocity there, and exact physics predicts 100%.
 
 ## 17. Remaining limitations and requested follow-ups
 
@@ -216,3 +227,4 @@ No evidence was found of fabricated numbers. Every audited number traces to a re
 3. Re-run Run 3 with live-latent density matching.
 4. Test the "distributed readout vs. sparse actuation" idea directly: compare screened native neurons with screened non-native directions (PCA components, SAE decoder directions) under the same selection, on fresh data.
 5. Replace the H3a census test with a held-out, per-neuron test.
+6. Re-run the shear-flow evaluations on The Well's corrected v2.0 split, and check the v1.0 test trajectories against the v1.0 training split to measure the actual overlap.

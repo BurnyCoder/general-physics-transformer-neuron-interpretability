@@ -40,6 +40,10 @@ Raw results, neuron-atlas arrays, steering rollouts, figures, tables and the pap
 *Confirmatory replication still running; this table is filled in by `scripts/generate_artifacts.py` once `results/run5_h6_replication_XL.json` exists.*
 <!-- END GENERATED:replication -->
 
+## Known data caveat
+
+All shear-flow files used here (study and replication) come from the Hugging Face copy of The Well's `shear_flow`. That copy is v1.0, and [its card](https://huggingface.co/datasets/polymathic-ai/shear_flow) warns that about 80% of its validation and test trajectories are exact copies of training trajectories. GPhyT was trained on `shear_flow`, so it probably saw most of the shear-flow test trajectories used here. Intact shear-flow errors may therefore be optimistic, and shear-flow sparsity ratios inflated. The project's own Discovery/Validation/Test splits contain no duplicate trajectory (`results/data_integrity.json`). The Rayleigh–Bénard, TRL and Euler cards carry no such warning.
+
 ## Contents
 
 - `reports/paper.pdf`, `reports/paper.tex`: the audited paper (all numbers are generated LaTeX macros).

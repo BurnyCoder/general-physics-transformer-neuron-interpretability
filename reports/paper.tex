@@ -209,7 +209,7 @@ These analyses use the same data and were written after the old numbers were see
 
 \paragraph{Confirmatory H6 replication (addendum Section~2, committed before the data were downloaded).}
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
-\item \textbf{Data.} Four Well test-split files that the project had never loaded (Rayleigh--B\'enard $Ra\in\{10^8,10^9\}$, shear flow $Re\in\{5\times10^4,10^5\}$; in-distribution parameter settings). We take one midpoint window per trajectory ($t_0=98$), \ifdefined\RepNTraj\RepNTraj{}\else 18\fi{} trajectories in total.
+\item \textbf{Data.} Four Well test-split files that the project had never loaded (Rayleigh--B\'enard $Ra\in\{10^8,10^9\}$, shear flow $Re\in\{5\times10^4,10^5\}$; in-distribution parameter settings). ``Fresh'' means never used by this project; the shear-flow files come from The Well's v1.0 copy, so GPhyT may have trained on copies of them (Section~\ref{sec:limitations}). We take one midpoint window per trajectory ($t_0=98$), \ifdefined\RepNTraj\RepNTraj{}\else 18\fi{} trajectories in total.
 \item \textbf{Frozen quantities.} Nothing is fitted on these data. Neuron means, standard deviations and the operating point $\alpha=+2\sigma$ are frozen from the original Discovery split.
 \item \textbf{Units and multiplicity.} The seven headline units form the Holm family, separately for each control arm.
 \item \textbf{C2 statistic.} The statistic is the trajectory-mean signed shift $S$ of the target observable at $+2\sigma$. Three arms are tested:
@@ -538,6 +538,7 @@ Run 4 stress-tested six mechanistic confounders (Table~\ref{tab:ablations}, Figu
     \textit{Audit correction:} the first version said this ``obeys boundary-condition momentum physics''. That reading is not supported:
     \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
     \item In incompressible flow between impermeable walls with a periodic horizontal direction, $\int u_y\,dx=0$ holds at every height. A retained, horizontally uniform $u_y$ offset therefore violates the constraint, and retaining \ImpulseConservedPct{}\% of it is at best partial enforcement.
+    \item In \texttt{shear\_flow}, the loader transposes the field and swaps the velocity components, so the canonical $u_y$ channel is the physical \emph{streamwise} velocity. The Well's shear-flow equations have no forcing term~\cite{wellshearflowcard}. With periodic boundaries, the domain mean of each velocity component is therefore exactly conserved, and exact dynamics would retain 100\% of a uniform offset. The measured \ImpulseSFPct{}\% overshoots this value, so the shear-flow number is not evidence of momentum conservation either.
     \item The test had $n=1$ window per dataset and no control.
     \end{itemize}
     \ifdefined\CtrlImpRBRet
@@ -611,6 +612,12 @@ Following~\cite{lipton2018troubling,lones2021pitfalls}:
 \item \textbf{Undertrained SAEs.} \AuditSAETokens{} training tokens, \AuditSAEDeadMin{}--\AuditSAEDeadMax{}\% dead latents, and H4(ii) not run.
 \item \textbf{Weak steering null.} Additive steering adds a fixed decoder vector, and the C2 controls are unselected random neurons.
 \item \textbf{Small $n$.} Four model scales (exact one-sided floor $1/24$). Four analytical $\Delta t$ strides. A single fine-tune seed in the original Run 4\ifdefined\FTSeedsN{} (\FTSeedsN{} after the audit)\fi.
+\item \textbf{Shear-flow train/test overlap (found by the audit).} Every shear-flow file used here, including the two replication files, comes from the Hugging Face copy of The Well's \texttt{shear\_flow}. That copy is v1.0, whose card warns that about 80\% of its validation and test trajectories are exact copies of training trajectories~\cite{wellshearflowcard}. GPhyT's training list includes \texttt{shear\_flow} (\texttt{gphyt/train/train.yml} in the GPhyT repository), so most of our ``held-out'' shear-flow trajectories were probably in GPhyT's training data. We could not check this per trajectory, because we did not download the training split.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+\item \emph{What it can affect:} intact shear-flow errors may be optimistic, and the shear-flow sparsity ratios divide by the intact error, so they may be inflated. As a partial check, the shear-flow persistence ratio (\BaseSFRatio{}$\times$) is not unusually low compared with Rayleigh--B\'enard (\BaseRBRatio{}$\times$), so there is no obvious sign of memorisation.
+\item \emph{What it does not affect:} the internal splits. A fingerprint check over all \AuditDupNTraj{} trajectories we use (\AuditDupNSF{} of them shear flow) finds \AuditDupNGroups{} duplicate groups, so no trajectory sits in two of our Discovery, Validation and Test splits, or in both the study and the replication. The check hashes the first and last frame of every field (\texttt{--phase data\_integrity}, \texttt{results/data\_integrity.json}). The replication files also have different Reynolds numbers from every file used for neuron selection. The selection-independence of the replication therefore holds. The Rayleigh--B\'enard, TRL and Euler cards carry no such warning.
+\item A re-evaluation on the corrected v2.0 split is left for future work.
+\end{itemize}
 \item \textbf{Direct vs.\ multi-hop attribution.} The linearized-LN decomposition measures direct residual-stream writes only, and is approximate at \texttt{bfloat16}.
 \item \textbf{Scope.} Dense Pre-LN GELU transformers (GPhyT) on 2D Well data. Gated or axial-attention physics models (e.g.\ \textit{Walrus}) may differ.
 \end{enumerate}
@@ -655,6 +662,11 @@ C.~Tigges, M.~Kowal, T.~McGrath, O.~Lewis, and N.~Cammarata.
 R.~Ohana, M.~McCabe, L.~Meyer, R.~Morel, F.~Agocs, M.~Beneitez, M.~Berger, B.~Burkhart, S.~Dalziel, D.~B.~Fielding, et al.
 \newblock The Well: A Large-Scale Collection of Diverse Physics Simulations for Machine Learning.
 \newblock \textit{NeurIPS Datasets and Benchmarks / arXiv:2412.00568}, 2024.
+
+\bibitem{wellshearflowcard}
+Polymathic AI.
+\newblock \texttt{shear\_flow} dataset card (Hugging Face copy, v1.0), accessed December 7, 2026.
+\newblock \url{https://huggingface.co/datasets/polymathic-ai/shear_flow}.
 \newblock \url{https://arxiv.org/abs/2412.00568}.
 
 \bibitem{rosenfeld2026murky}
@@ -976,7 +988,7 @@ All experiments executed on a single workstation with an NVIDIA GeForce RTX 5070
 Actual logged wall-clock GPU times on one RTX 5070 Laptop GPU totaled $\sim$5.2 hours across all phases: Run 0 VRAM + 4-dataset baseline ($\sim$3 min), Experiment 1A-v2 frozen 21-neuron validation with $M=100$ controls + OOD + C5 refresh + PDEs ($\sim$47 min), Experiment 1B-v2 4-dataset 1-step \& 10-step sparsity with real PCA + $n_{\text{null}}=1000$ rotation + 163k census + unbiased subcircuits/recovery ($\sim$62 min), Run 2 four-scale sweep ($\sim$18 min), Run 3-v2 12 BatchTopK SAEs (\SAETrainTokens{} tokens, \SAETrainSteps{} steps, batch 512, $\mathrm{lr}=10^{-3}$) + held-out H2H + 12-obs Lasso probes ($\sim$177 min), and Run 4-v2 ablations + 120-step \texttt{GPhyT-S} recovery FT ($\sim$11 min). The audit's confirmatory replication took several additional GPU hours on the same laptop; the exact timings are in \texttt{logs/run5\_h6\_replicate*.log}.
 
 \paragraph{NeurIPS Checklist Highlights.}
-(a) \textit{Claims match evidence:} after the audit, yes. Every hypothesis is graded literally and as published in Table~\ref{tab:scoreboard}, and the abstract states the literal verdicts. (b) \textit{Limitations discussed:} Yes---Section~\ref{sec:limitations} and Appendix~\ref{app:prereg}. (c) \textit{Code, data, and checkpoints released:} Yes---GitHub repository, Hugging Face dataset \texttt{BurnyCoder/gphyt-xl-neuron-atlas}, and trained SAE weights \texttt{BurnyCoder/gphyt-xl-batchtopk-saes} inside one public Hugging Face collection. (d) \textit{Statistical uncertainty:} partly. The audit adds dataset-stratified bootstrap CIs for per-trajectory aggregates, exact small-$n$ tests, and literal Holm thresholds. Several original pooled figures have no CIs (Figure~\ref{fig:h1agg} gives them for H1). (e) \textit{Data leakage:} splits are trajectory-disjoint and TRL never enters Discovery or Validation in the reported runs (\texttt{split\_provenance}). However, TRL was screened in an exploratory pilot, the H6 $M=100$ units were selected on test results, and Euler was used in Discovery despite being preregistered as OOD (Appendix~\ref{app:prereg}). The fresh-data replication is the leakage-free test of H6.
+(a) \textit{Claims match evidence:} after the audit, yes. Every hypothesis is graded literally and as published in Table~\ref{tab:scoreboard}, and the abstract states the literal verdicts. (b) \textit{Limitations discussed:} Yes---Section~\ref{sec:limitations} and Appendix~\ref{app:prereg}. (c) \textit{Code, data, and checkpoints released:} Yes---GitHub repository, Hugging Face dataset \texttt{BurnyCoder/gphyt-xl-neuron-atlas}, and trained SAE weights \texttt{BurnyCoder/gphyt-xl-batchtopk-saes} inside one public Hugging Face collection. (d) \textit{Statistical uncertainty:} partly. The audit adds dataset-stratified bootstrap CIs for per-trajectory aggregates, exact small-$n$ tests, and literal Holm thresholds. Several original pooled figures have no CIs (Figure~\ref{fig:h1agg} gives them for H1). (e) \textit{Data leakage:} splits are trajectory-disjoint and TRL never enters Discovery or Validation in the reported runs (\texttt{split\_provenance}). However, TRL was screened in an exploratory pilot, the H6 $M=100$ units were selected on test results, and Euler was used in Discovery despite being preregistered as OOD (Appendix~\ref{app:prereg}). The shear-flow test files come from The Well's v1.0 copy, in which most test trajectories duplicate training trajectories, so GPhyT probably saw them in training (Section~\ref{sec:limitations}). The fresh-data replication is the test of H6 that is free of selection leakage.
 
 %===============================================================================
 \section{Glossary of Physics, Interpretability, and Statistical Terms (Layman \& Expert)}
