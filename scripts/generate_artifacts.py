@@ -714,14 +714,26 @@ def _generate_latex_macros_and_tables(
 
     # Audit 2026-12-06 macros + scoreboard + replication table (all from results files).
     macros.extend(audit_art.audit_macros(bundle.get("audit"), bundle.get("replication"), bundle.get("audit_controls"), bundle.get("ft_seed_runs")))
+    if sae_probes:
+        macros.extend(audit_art.sae_bias_macros(sae_probes))
+    readme_blocks: dict[str, list[str]] = {}
     if bundle.get("audit"):
         paths_sb, md_sb = audit_art.write_scoreboard(bundle["audit"], bundle.get("replication"), tables_dir)
         written_paths.extend(paths_sb)
         md_lines = md_lines[:1] + md_sb + md_lines[1:]
+        readme_blocks["scoreboard"] = md_sb[1:]  # drop the "## ..." heading; README has its own
     if bundle.get("replication"):
         paths_rep, md_rep = audit_art.write_replication_table(bundle["replication"], tables_dir)
         written_paths.extend(paths_rep)
         md_lines.extend(md_rep)
+        readme_blocks["replication"] = md_rep[1:]
+    else:
+        readme_blocks["replication"] = ["*Confirmatory replication still running; this table is filled in by `scripts/generate_artifacts.py` "
+                                        "once `results/run5_h6_replication_XL.json` exists.*"]
+    # README result tables come from the same rows as the paper, between <!-- BEGIN GENERATED:name --> markers.
+    readme_p = tables_dir.parent.parent / "README.md"
+    if audit_art.inject_generated_blocks(readme_p, readme_blocks):
+        written_paths.append(str(readme_p))
 
     macro_p = tables_dir / "generated_macros.tex"
     md_p = tables_dir / "generated_tables.md"
@@ -912,18 +924,18 @@ def _render_twitter_overview(
     ax3.set_xlabel("|z-score| vs. Norm-Matched Rand Neurons")
     _style_dark(ax3, "3. Steering |z| (Green = amended post-hoc pass; 0 literal)")
 
-    # Panel (2,0): Held-Out Selectivity (Dense Native vs Sparsity-Matched Native vs SAE)
+    # Panel (2,0): Held-Out Selectivity (Dense Native vs legacy density-matched Native vs SAE)
     ax4 = fig.add_subplot(gs[2, 0])
     xs = np.arange(len(lks_sae)); w = 0.27
     nat_d = [sae_probes["sae"][k]["seed_runs"][0]["head_to_head"]["native_selectivity_mean"] for k in lks_sae]
     nat_m = [sae_probes["sae"][k]["seed_runs"][0]["head_to_head"].get("native_sparsity_matched_selectivity_mean", nat_d[i]) for i, k in enumerate(lks_sae)]
     sae_v = [sae_probes["sae"][k]["seed_runs"][0]["head_to_head"]["sae_selectivity_mean"] for k in lks_sae]
     ax4.bar(xs - w, nat_d, w, color="#38bdf8", label="Dense Native")
-    ax4.bar(xs, nat_m, w, color="#a78bfa", label="Sparsity-Matched Nat")
+    ax4.bar(xs, nat_m, w, color="#a78bfa", label="Density-Matched Nat (all-latent; biased)")
     ax4.bar(xs + w, sae_v, w, color="#fbbf24", label="BatchTopK SAE")
     ax4.set_ylim(0, max(max(nat_d), max(sae_v)) * 1.35)
     ax4.set_xticks(xs); ax4.set_xticklabels(lks_sae); ax4.set_ylabel("Mean Peak Physical |r|")
-    _style_dark(ax4, f"4. Held-Out Selectivity (Near-Copy={nc_all:.1f}%)")
+    _style_dark(ax4, f"4. Held-Out Selectivity (undertrained SAEs; Near-Copy={nc_all:.1f}%)")
     ax4.legend(fontsize=7.0, facecolor="#0f172a", labelcolor="#f8fafc", edgecolor="#334155", loc="upper left")
 
     # Panel (2,1): Impulse Rollout Persistence (Boundary-Condition Aware!)
@@ -956,9 +968,9 @@ def _render_twitter_overview(
     pca10_s = f"{pca10_1:.2f}×" if pca10_1 is not None else "n/a"
     lines = [
         ("HOLDS (with caveats):", "#34d399", True),
-        (f"• Native beats random-orth Q & random-K at all K (Q/native {r10_gap:.1f}×, K=20%)", "#e2e8f0", False),
+        (f"• Native < Haar-Q & Random-K, all K (10-st Q/nat {r10_gap:.1f}× @20%)", "#e2e8f0", False),
         *([(f"• {rep_line}", "#e2e8f0", False)] if rep_holds else []),
-        (f"• GELU positive tail carries compute ({gelu_neg:.2f}× vs {gelu_pos:.1f}×, pooled)", "#e2e8f0", False),
+        (f"• Zeroing GELU a>0 part: {gelu_pos:.1f}× vs a<0 part: {gelu_neg:.2f}× (pooled)", "#e2e8f0", False),
         (f"• Top-10% recovery FT (S, seed 42): {ft_pre10:.1f}× → {ft_post10:.2f}× 10-st", "#e2e8f0", False),
         ("DOES NOT HOLD / NOT SHOWN:", "#fb7185", True),
         ("• H1 in-distribution (>2× on every ID trajectory); 0 literal H6 passes", "#e2e8f0", False),

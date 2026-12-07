@@ -197,7 +197,12 @@ def h3c_reanalysis(scale_runs: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         metrics[f"neg_native_ratio_top{int(k * 100)}"] = [-{r["k_fraction"]: r["native_ratio"] for r in scale_runs[v]["sparsity"]["topk_sweep"]}[k] for v in order]
     metrics["native_mean_abs_corr"] = [scale_runs[v]["census"]["overall_native_corr_ci"]["mean"] for v in order]
     if all("overall_native_spearman_ci" in scale_runs[v]["census"] for v in order):
+        # Preregistered selectivity (H3a definition): mean over layers of each neuron's max Spearman |rho| over observables.
         metrics["native_mean_abs_spearman"] = [scale_runs[v]["census"]["overall_native_spearman_ci"]["mean"] for v in order]
+        # POST-HOC control (audit 2026-12-07): does the same trend appear for random orthogonal directions?
+        # If yes, a rising native selectivity is not evidence that native neurons specifically become cleaner.
+        metrics["random_mean_abs_spearman"] = [scale_runs[v]["census"]["overall_random_spearman_ci"]["mean"] for v in order]
+        metrics["native_minus_random_mean_abs_spearman"] = [a - b for a, b in zip(metrics["native_mean_abs_spearman"], metrics["random_mean_abs_spearman"])]
     per_ds: Dict[str, List[float]] = {}
     for v in order:
         e10 = {r["k_fraction"]: r for r in scale_runs[v]["sparsity"]["topk_sweep"]}[0.10]
@@ -275,6 +280,16 @@ def h5_reanalysis(evalrec: Dict[str, Any]) -> Dict[str, Any]:
             "native_damage_rel_intact_median": float(np.median([u["ablation_damage_mse"] for u in nat]) / intact),
             "recovery_clip_value_count": int(sum(abs(u["simulation_recovery"] - 1.5) < 1e-9 for u in nat)),
         }
+        # The 40 "native" units mix 20 top-correlated and 20 random native units (selection bias). The preregistered
+        # comparison is better read on the unbiased rand20 subset, which run1_eval_recovery already summarizes.
+        unb = blk.get("summary", {}).get("unbiased_rand_subset")
+        if unb:
+            out[L].update({
+                "unbiased_native_auroc_median": float(unb["native_auroc_median_ci"]["median"]),
+                "unbiased_random_auroc_median": float(unb["random_auroc_median_ci"]["median"]),
+                "unbiased_auroc_mwu_p": float(unb["stat_auroc_native_gt_random"]["p_value"]),
+                "unbiased_n_native": int(unb["n_native"]),
+            })
     return out
 
 

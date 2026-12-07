@@ -59,10 +59,10 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "flagship": True,
         "summary_layman": (
             "Pushes fluid straight UP when turned positive (+) and straight DOWN when turned "
-            "negative (−). Direct weight inspection shows 96% pure vertical-velocity alignment."
+            "negative (−)."
         ),
         "summary_expert": (
-            "Output-block amended post-hoc H6 pass (literal preregistration: fail) (L31, 96% Direct Field Lens alignment with u_y); "
+            "Output-block amended post-hoc H6 pass (literal preregistration: fail on C2 only) (L31); "
             "1-step 100% patch locality is architecturally expected at L31, while step-3 retains 36.9% in the 4x4 halo."
         ),
     },
@@ -89,7 +89,7 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vorticity",
         "nickname": "Counter-Clockwise Swirl Dial",
         "short_tag": "5-Layers-Deep Spin (↺)",
-        "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+        "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
         "flagship": True,
         "summary_layman": (
             "Acts like an invisible swirl spoon 5 layers deep: turning it UP biases fluid toward "
@@ -123,11 +123,11 @@ FEATURED_STEERING_NEURONS: Tuple[Dict[str, Any], ...] = (
         "observable": "vorticity",
         "nickname": "Clockwise Swirl Twin Dial",
         "short_tag": "Opposing Spin Twin (↻)",
-        "category": "Deep Vorticity Actuator (Broadcast H6 Pass)",
+        "category": "Deep Vorticity Actuator (Post-Hoc 'Broadcast' Category; Not an H6 Pass)",
         "flagship": False,
         "summary_layman": (
             "The mirror-image partner of L26 N3787: turning it UP spins fluid CLOCKWISE (↻), "
-            "and firing both twins together adds cleanly with 99.5% linear additivity."
+            "and firing both twins together gives a pair additivity of 0.995 (descriptive; no null distribution)."
         ),
         "summary_expert": (
             "Opposing Layer-26 vorticity unit (z_rn=-14.62, Gaussian controls SW p=0.39, 51.2% 1-step / "
@@ -479,7 +479,7 @@ DATASET_SCENE_GUIDES: Dict[str, Dict[str, Any]] = {
     },
     "turbulent_radiative_layer_2D": {
         "layman_name": "Astrophysical Cooling Cloud (Unseen Physics!)",
-        "expert_name": "Turbulent Radiative Mixing Layer (100% Zero-Shot OOD)",
+        "expert_name": "Turbulent Radiative Mixing Layer (OOD: absent from GPhyT training; pilot-screened)",
         "short_label": "Astrophysics Cloud (Zero-Shot OOD)",
         "regime": "ood_physics",
         "x_label": "Streamwise Axis (x)",

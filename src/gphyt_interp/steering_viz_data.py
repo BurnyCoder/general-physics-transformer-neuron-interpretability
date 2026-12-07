@@ -550,7 +550,9 @@ def export_web_steering_pack(
     out_dir.mkdir(parents=True, exist_ok=True)
     bin_gz_path = out_dir / f"{pack_id}.bin.gz"
     tmp_gz = bin_gz_path.with_name(bin_gz_path.name + ".tmp")
-    with gzip.open(tmp_gz, "wb", compresslevel=6) as fz:
+    # mtime=0 makes the gzip header deterministic, so re-running the generator on unchanged data
+    # leaves the file byte-identical (https://docs.python.org/3/library/gzip.html#gzip.GzipFile).
+    with gzip.GzipFile(tmp_gz, "wb", compresslevel=6, mtime=0) as fz:
         fz.write(blob)
     tmp_gz.replace(bin_gz_path)
 
@@ -756,7 +758,7 @@ def run_featured_steering_sweeps(
     Global context:
         Reads frozen `neuron_std` strictly from `results/run1_steering_verified_{variant}.json`
         and loads held-out midpoint test windows (in-distribution `rayleigh_benard` &
-        `shear_flow`, plus 100% isolated zero-shot OOD `turbulent_radiative_layer_2D`).
+        `shear_flow`, plus the held-out OOD `turbulent_radiative_layer_2D`, absent from GPhyT training).
         Reuses the unsteered `base_frames` rollout per scene so all neurons on the same
         scene compare against the exact same baseline trajectory!
     """

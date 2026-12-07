@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from gphyt_interp.audit_reanalysis import h2b_reanalysis, h6_literal_vs_amended, ratio_aggregates, stratified_bootstrap_ci
+from gphyt_interp.audit_reanalysis import h2b_reanalysis, h3c_reanalysis, h6_literal_vs_amended, ratio_aggregates, stratified_bootstrap_ci
 
 
 def test_pooled_ratio_is_dominated_by_large_denominator_dataset() -> None:
@@ -51,3 +51,16 @@ def test_h6_literal_c2_unattainable_with_100_controls_and_21_candidates() -> Non
     assert abs(c["min_attainable_p_adj_c2"] - 21 / 101) < 1e-12 and not out["literal_c2_attainable_for_any"]
     assert not c["literal"]["c2"] and c["literal"]["c4"] and c["literal"]["c5"]
     assert out["n_literal_pass"] == 0 and out["n_amended_pass_all"] == 21
+
+
+def test_h3c_random_direction_control_flags_non_native_trend() -> None:
+    # Native and random selectivity both rise with scale: each gets rho = +1, so the trend is not native-specific.
+    nat, rnd = [0.44, 0.45, 0.46, 0.47], [0.47, 0.475, 0.48, 0.49]
+    runs = {v: {"num_params": n, "dtype": "bfloat16",
+                "sparsity": {"topk_sweep": [{"k_fraction": k, "native_ratio": 4.0 - i} for k in (0.05, 0.10, 0.20)]},
+                "census": {"overall_native_corr_ci": {"mean": 0.4}, "overall_native_spearman_ci": {"mean": nat[i]},
+                           "overall_random_spearman_ci": {"mean": rnd[i]}}}
+            for i, (v, n) in enumerate(zip(("S", "M", "L", "XL"), (8e6, 1.1e8, 3.8e8, 8e8)))}
+    sx = h3c_reanalysis(runs)["spearman_exact"]
+    assert sx["native_mean_abs_spearman"]["rho"] == 1.0 and sx["random_mean_abs_spearman"]["rho"] == 1.0
+    assert abs(sx["neg_native_ratio_top10"]["p_exact"] - 1 / 24) < 1e-12
